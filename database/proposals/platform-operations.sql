@@ -98,7 +98,7 @@ BEGIN
 END $$;
 CREATE FUNCTION app_platform.support_summary(p_grant uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE actor uuid;g platform_private.support_grants;tenant uuid;event_id uuid;
+DECLARE actor uuid;g platform_private.support_grants;tenant uuid;event_id uuid;result jsonb;
 BEGIN
  actor:=platform_private.assert_operator();
  -- Find only a candidate owned by this operator, then use the same tenant-first lock order as approval/revocation.
@@ -112,9 +112,11 @@ BEGIN
  THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
  -- A successful read never escapes before its append-only access audit commits.
  INSERT INTO platform_private.audit_events(tenant_id,grant_id,actor_id,kind) VALUES(tenant,g.id,actor,'support_summary_read') RETURNING id INTO event_id;
- RETURN jsonb_build_object('tenantId',tenant,'grantId',g.id,'auditId',event_id,
+ result:=jsonb_build_object('tenantId',tenant,'grantId',g.id,'auditId',event_id,
  'listingCount',(SELECT count(*) FROM app_private.listings WHERE tenant_id=tenant),
  'pendingReviewCount',(SELECT count(*) FROM app_private.listing_revisions WHERE tenant_id=tenant AND state='pending'));
+ IF g.expires_at<=clock_timestamp() THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ RETURN result;
 END $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA platform_private,app_platform FROM PUBLIC,api_runtime,platform_runtime,media_coordinator,media_maintenance;
 REVOKE ALL ON FUNCTION app_api.approve_platform_support(uuid,uuid,integer,text),app_api.revoke_platform_support(uuid) FROM PUBLIC,platform_runtime,media_coordinator,media_maintenance;

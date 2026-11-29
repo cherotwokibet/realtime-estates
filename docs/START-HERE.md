@@ -1,3 +1,7 @@
+##493 final SQL expiry guard and formatting correction — 30 November2026 EAT
+
+Initial sourcebaebffa CI46312823635 passed all4 test groups and runtime, including seven platform cases with actual isolated logins and42 total nested PostgreSQL tests. Final verify failed formatting in prior492 docs/security-matrix-acceptance.md; exact failed receipt/log retained. Correct that Markdown and check all new files. Review also found an entry-time-only SQL lease check: add a final check after audit/summary and a real PostgreSQL delayed-audit expiry test that proves the delayed trigger was entered and the access event rolled back. No signed service/UI/complete10-3/production acceptance. Next await corrected exact-source CI, preserve failures separately, then publish truthful partial493 evidence and continue signed operator/consent interface and final wire release checks. Counter57/97/all14 gates unchanged; billing disabled.
+
 ## Published verified59% milestone492 — 30 November2026 EAT
 
 Private dashboard8a00a3955812c0472bb9b1574cfef488ec3e3c2f deployed successfully as appgdep_6b0c988ccce48191a34d981300e0b8e7. Authenticated deployed browser confirms57/97 (59%),0/14 gates; current browser export preserves all1077 prior notes and all manual fields, now1080 notes/27 manual checks. Earlier APK hash unchanged. Source082d1a5 passed all7 CI46310749989 jobs;05-6/10-6 accepted against unchanged task wording. Three dashboard tests and actual export replay passed. Receipt pilot492-publication.json.
