@@ -1,3 +1,7 @@
+## Active platform operations493 — 30 November2026 EAT
+
+492 is published at57/97 (59%); both checkouts clean at start. Implement a separately installed synthetic SQL platform-operations boundary: distinct runtime role/operator registry, read-only tenant status directory, company-admin explicit time-bounded support consent, current-operator/current-approver/company rechecks and append-only access audit before a minimal support summary. No impersonation, data mutation, default migration activation, production grants, provider or billing change. Verify two-company consent/revocation/expiry/role isolation and audit atomicity before adding a signed service/operator surface. Task10-3 remains incomplete until the complete maintained operator slice is verified. Preserve1080 saved browser notes and manual edits; no dashboard baseline edit until a new export is captured. Root only.
+
 ## Published verified59% milestone492 — 30 November2026 EAT
 
 Private dashboard8a00a3955812c0472bb9b1574cfef488ec3e3c2f deployed successfully as appgdep_6b0c988ccce48191a34d981300e0b8e7. Authenticated deployed browser confirms57/97 (59%),0/14 gates; current browser export preserves all1077 prior notes and all manual fields, now1080 notes/27 manual checks. Earlier APK hash unchanged. Source082d1a5 passed all7 CI46310749989 jobs;05-6/10-6 accepted against unchanged task wording. Three dashboard tests and actual export replay passed. Receipt pilot492-publication.json.

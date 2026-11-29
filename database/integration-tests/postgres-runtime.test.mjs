@@ -1,3 +1,4 @@
+import { verifyPlatformOperationsPostgres } from './platform-operations-checks.mjs';
 import { verifyTenantSecurityMatrix } from './tenant-security-matrix-checks.mjs';
 import { verifyStaffCaptureOriginals } from './staff-capture-original-checks.mjs';
 import { verifyPrivateOperationResolution } from './private-operation-resolution-checks.mjs';
@@ -355,6 +356,12 @@ test('real PostgreSQL TCP runtime isolates transactions and serializes concurren
       'two-tenant signed HTTP, COPY export and privilege security matrix',
       async (matrixTest) => {
         await verifyTenantSecurityMatrix(matrixTest, owner, database, context, id);
+      },
+    );
+    await t.test(
+      'separate platform operations with actual restricted logins',
+      async (platformTest) => {
+        await verifyPlatformOperationsPostgres(platformTest, owner, ownerUrl);
       },
     );
     await t.test(
