@@ -1,0 +1,32 @@
+{
+  "policy": "source-only-next-retention-review-v1",
+  "checkpoint": 491,
+  "sourceCommit": "d475dd67e5201925fd1b7b334b3e1af9ed70025e",
+  "sourceInspectionOnly": true,
+  "implementedOrBrowserVerified": false,
+  "sourceHashes": {
+    "apps/admin/lib/use-sealed-recovery.ts": "21c682d715baebca0b0e9b063058e512caf7524b1fb10d602ae503a3e7669d19",
+    "apps/admin/lib/private-recovery-store.ts": "d0f9f99991c0525ee9ed3e21b7ea956e60eb0e37feb3e846c77f14034737f193",
+    "apps/admin/lib/private-recovery-contract.ts": "10599922693ead78a3ef0d8eacaf37205ee3e2084cf577d51d6921dd5e54351d",
+    "scripts/private-recovery-custody.mjs": "db0e0c6caf9ae85cb70fceecbf7ad87bf0a3cc9b75a6ec02f2a7ec7f4ea2e836"
+  },
+  "observations": [
+    "Hook currently supplies window.sessionStorage; closing the tab can remove the only capsule. The491 browser proof intentionally keeps the tab open.",
+    "Store retains ciphertext only after server seal, rechecks slot before set/readback, verifies raw bytes after async open and releases only exact matching command/receipt. Local busy/guard state belongs to one store instance.",
+    "Recovery envelope v1 has scope/kind/operationId/sealed but no explicit key identifier. A new custody bundle also changes profile namespace; silently replacing it cannot be treated as key rotation."
+  ],
+  "nextProofRequirements": [
+    "Choose explicit retention/export policy before deleting any legacy plaintext. Same-tab restart acceptance is not closed-tab or off-host backup acceptance.",
+    "If durable browser ciphertext is introduced, scope access by fresh current authority and never retain raw code/bearer/private command in plaintext.",
+    "Before sharing one slot across tabs, prove exclusion/compare/readback under actual cross-context races; do not blindly swap sessionStorage for localStorage. Recheck after async seal alone is not a browser-wide lock proof.",
+    "Consider a fail-closed cross-context lock or equivalent atomic persistent store for retain/verify/dispatch/release, with no unsupported-runtime fallback. This is a proposed approach, not implementation or browser acceptance.",
+    "Exercise actual tab close/new-tab/reload, concurrent writers, role/identity change, stale receipt, canceled/unknown response, corrupted capsule, missing custody, safe release and no automatic unknown replay.",
+    "Define key-ID/old-key custody and explicit rotation/retirement before any key replacement; preserve unresolved originals."
+  ],
+  "migrationPerformed": false,
+  "plaintextDeleted": false,
+  "closedTabRecoveryAccepted": false,
+  "crossContextRaceAccepted": false,
+  "rotationAccepted": false,
+  "gateAcceptance": "OPEN"
+}

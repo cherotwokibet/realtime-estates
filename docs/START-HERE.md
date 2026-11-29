@@ -1,3 +1,9 @@
+## Reconciled green491 and acceptance focus — 30 November2026 EAT
+
+Final source f3c9d362ce7364bbf34ccb164f2832936306f893 passed all7 CI45058037335 jobs on22 November; evidence/publication had remained unfinished. Retrieved exact logs today without re-running or inventing tests.140 existing browser workflows/3 HTTP smokes plus seven-step full process restart journey passed; local686admin/UI53/Windows DPAPI and Linux682/4skip/labelled wrapping distinguished. All final builds/types/format/Android JS export passed. Fresh owner-private dashboard export realtor-progress-2026-11-29.json preserved1075 notes/27 manual checked tasks without overwrite. Publishing491 now, preserving55/97/all14 open gates/earlier474 APK/billing disabled/KES10,000/live/vendor/signing/resources/exports/credits/plan.
+
+Priority adjustment: stop making additional recovery refinements the only lane. Next finish task05-6 two-tenant regular-user writes, owner/company denial, exports and privilege escalation against actual restricted SQL and signed HTTP, with explicit current-surface coverage and unmodified release criteria. Record gaps honestly before any acceptance; do not inflate counts. Separate device/provider/operator/cutover gates remain open. No new hosted resources or billing. Root only; rebuild/handover unfinished.
+
 ## Published persistent local outcome recovery490 - 22 November2026 EAT
 
 Source8c1b27599053608f3cecad7a238a75540c8cbf88 passed all seven CI45038259035 jobs. Dashboardddc3cd6c0a823e36aca07cbfed5056a9297f9614 deployed successfully as appgdep_6b03257de2ec81918141f220b9f295aa. Three dashboard tests/export replay preserved1012 notes/manual fields; final policy readback owner-only, selected evidence byte-equal, earlier474 ARM64 ZIP hash unchanged, no new progress downloads. Receipt pilot490-publication.json. Authenticated deployed Site browser remains unrun;55/97 and all14 gates OPEN remain unchanged.
