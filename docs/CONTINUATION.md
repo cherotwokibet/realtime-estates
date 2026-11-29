@@ -1,3 +1,9 @@
+## Published verified59% milestone492 — 30 November2026 EAT
+
+Private dashboard8a00a3955812c0472bb9b1574cfef488ec3e3c2f deployed successfully as appgdep_6b0c988ccce48191a34d981300e0b8e7. Authenticated deployed browser confirms57/97 (59%),0/14 gates; current browser export preserves all1077 prior notes and all manual fields, now1080 notes/27 manual checks. Earlier APK hash unchanged. Source082d1a5 passed all7 CI46310749989 jobs;05-6/10-6 accepted against unchanged task wording. Three dashboard tests and actual export replay passed. Receipt pilot492-publication.json.
+
+Exact next:complete separate platform operations10-3 tenant status and audited support access with explicit operator identity, company authorization/consent and immutable audit; do not return to recovery-only refinements as the sole lane. Billing disabled/KES10,000/vendor/live/signing/resources/exports/credits/plan preserved. No complete hosted/session/device/UAT/restore/cutover gate accepted. Root only; rebuild/handover unfinished.
+
 ## Accepted two security deliverables492 — 30 November2026 EAT
 
 Two complete security test deliverables accepted: the two-tenant write/owner/company/export/privilege matrix and cross-company regression across API, media, cache, search, jobs and exports. Real PostgreSQL17.12 COPY exports and restricted login denials passed, alongside all seven current-source CI jobs. Verified deliverables rise from55/97 to57/97 (59% rounded). All14 release gates remain open; billing stays disabled. Source082d1a56892a1012c5ddf7121afcce4202bc81c2, CI46310749989. Evidence: security-matrix-acceptance.md and evidence/2026-11-30-security492.json. Local HTTP2 scenarios and13 planner checks passed separately; no new device/provider/hosted claim.
