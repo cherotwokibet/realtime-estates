@@ -1,3 +1,9 @@
+## Accepted two security deliverables492 — 30 November2026 EAT
+
+Two complete security test deliverables accepted: the two-tenant write/owner/company/export/privilege matrix and cross-company regression across API, media, cache, search, jobs and exports. Real PostgreSQL17.12 COPY exports and restricted login denials passed, alongside all seven current-source CI jobs. Verified deliverables rise from55/97 to57/97 (59% rounded). All14 release gates remain open; billing stays disabled. Source082d1a56892a1012c5ddf7121afcce4202bc81c2, CI46310749989. Evidence: security-matrix-acceptance.md and evidence/2026-11-30-security492.json. Local HTTP2 scenarios and13 planner checks passed separately; no new device/provider/hosted claim.
+
+Next implement a complete separate platform-operations tenant status and audited support-access slice (10-3), with explicit operator identity, company authorization/consent and immutable access audit. Avoid further recovery-only refinements as the sole lane.05-1/05-7 and controlled runtime/storage/device/UAT/cutover gates remain open. Preserve old live/vendor/signing/resources/exports/KES10,000/billing disabled/credits/plan; root only. Rebuild and handover unfinished.
+
 ## Published491; security acceptance492 active — 30 November2026 EAT
 
 Private dashboard491 deployed successfully as appgdep_6b0c946caba08191b02bbad63f4786ce from f555968da9b56fdbd8d247980022ae345368aae2. Preserved1075 browser notes/manual fields and earlier APK; three dashboard tests passed. Source f3c9d36 CI45058037335 passed22 November; no new test pass inferred today. Receipt pilot491-publication.json.55/97/all14 gates remain open.

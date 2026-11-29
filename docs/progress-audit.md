@@ -1,3 +1,7 @@
+# Security acceptance update — checkpoint492
+
+Two complete security test deliverables accepted: the two-tenant write/owner/company/export/privilege matrix and cross-company regression across API, media, cache, search, jobs and exports. Real PostgreSQL17.12 COPY exports and restricted login denials passed, alongside all seven current-source CI jobs. Verified deliverables rise from55/97 to57/97 (59% rounded). All14 release gates remain open; billing stays disabled. The original task wording is unchanged. See [criterion mapping](security-matrix-acceptance.md) and [exact CI execution](evidence/2026-11-30-security492.json). This closes test execution items05-6/10-6; no stage gate is accepted.
+
 # Delivery progress audit — 12 October 2026
 
 Boniface asked why the dashboard remained at13/97 despite continued implementation. The counter measures fully closed, equally weighted checklist items. It does not measure effort, lines of code, tests or percentage of product functionality. Several items combine multiple features, so useful partial work does not close them. The dashboard also labelled the earliest open stage as current focus, obscuring active implementation.
