@@ -1,3 +1,9 @@
+## Published491; security acceptance492 active — 30 November2026 EAT
+
+Private dashboard491 deployed successfully as appgdep_6b0c946caba08191b02bbad63f4786ce from f555968da9b56fdbd8d247980022ae345368aae2. Preserved1075 browser notes/manual fields and earlier APK; three dashboard tests passed. Source f3c9d36 CI45058037335 passed22 November; no new test pass inferred today. Receipt pilot491-publication.json.55/97/all14 gates remain open.
+
+Now implementing whole05-6 two-tenant security acceptance evidence: actual signed HTTP reads/writes with forged role/company/header claims, real network PostgreSQL COPY private exports, direct-write/privileged-role denials, reassignment and live membership revocation. New matrix pending actual PostgreSQL CI; do not mark accepted before current-source proof and coverage review. No billable resources, production/provider/device/cutover claim. Billing remains disabled. Root only.
+
 ## Reconciled green491 and acceptance focus — 30 November2026 EAT
 
 Final source f3c9d362ce7364bbf34ccb164f2832936306f893 passed all7 CI45058037335 jobs on22 November; evidence/publication had remained unfinished. Retrieved exact logs today without re-running or inventing tests.140 existing browser workflows/3 HTTP smokes plus seven-step full process restart journey passed; local686admin/UI53/Windows DPAPI and Linux682/4skip/labelled wrapping distinguished. All final builds/types/format/Android JS export passed. Fresh owner-private dashboard export realtor-progress-2026-11-29.json preserved1075 notes/27 manual checked tasks without overwrite. Publishing491 now, preserving55/97/all14 open gates/earlier474 APK/billing disabled/KES10,000/live/vendor/signing/resources/exports/credits/plan.
