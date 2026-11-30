@@ -1,3 +1,7 @@
+## Corrected generated Next declaration provenance 495 - 30 November 2026 EAT
+
+Initial CI 46377386823 at 4f28e1c passed signed company/operator real PostgreSQL case (45 total reported PostgreSQL tests) and domain/API/admin test groups, then runtime packaging correctly refused sourceDirty=true: the local development browser had regenerated next-env.d.ts to .next/dev imports before commit; CI next build changed it back. Preserve the production-build-generated declarations and rerun exact-source CI. Do not weaken the clean-source/container guard or claim all seven passed. Initial logs retained with initial- prefix. Hosted sessions/durable recovery/wire/concurrency/whole 10-3 stay open; billing disabled.
+
 ## Connected consent workflow locally verified 495 - 30 November 2026 EAT
 
 Company signed commands now approve/read stable originals/revoke; current status and bounded company audit are separate from the immutable original expiry. Maintained company/operator developer views and same-origin loopback BFF are connected. Local 14 reported focused tests plus BFF/SSR tests passed; actual Next development browser approval, operator read, audit refresh, revocation, refused reread and directory succeeded. See docs/platform-operations.md and docs/evidence/2026-11-30-support495-local.json. Do not claim hosted sessions, durable/lost-ack browser recovery, production build, final wire release, concurrency or whole 10-3. All 14 gates remain open, 57/97 accepted, billing disabled.
