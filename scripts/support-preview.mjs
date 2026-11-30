@@ -1,5 +1,5 @@
 /** Loopback-only synthetic consent workflow. No provider account, cloud resource or stored credential. */
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
@@ -101,9 +101,27 @@ try {
         }),
     },
   });
-  const server = createDevelopmentServer((r) =>
-    new URL(r.url).pathname.startsWith('/v1/platform/') ? ops(r) : company(r),
-  );
+  let withheld = false;
+  const server = createDevelopmentServer(async (r) => {
+    const path = new URL(r.url).pathname;
+    const reply = await (path.startsWith('/v1/platform/') ? ops(r) : company(r));
+    // Explicit disposable rehearsal: the write has committed, but its successful reply is withheld.
+    if (
+      process.env.SUPPORT_PREVIEW_WITHHOLD_FIRST_APPROVAL === '1' &&
+      !withheld &&
+      r.method === 'POST' &&
+      /^\/v1\/company\/support\/[0-9a-f-]+$/.test(path) &&
+      reply.status === 200
+    ) {
+      withheld = true;
+      await reply.body?.cancel();
+      return Response.json(
+        { error: 'SYNTHETIC_ACK_WITHHELD' },
+        { status: 503, headers: { 'cache-control': 'no-store' } },
+      );
+    }
+    return reply;
+  });
   servers.push(server);
   const origin = await listen(server);
   const token = (subject, audience) =>
@@ -130,6 +148,9 @@ try {
       env: {
         ...process.env,
         NODE_ENV: 'development',
+        PRIVATE_RECOVERY_MODE: 'synthetic-sealed-original-v1',
+        PRIVATE_RECOVERY_STORAGE_KEY:
+          process.env.PRIVATE_RECOVERY_STORAGE_KEY ?? randomBytes(32).toString('hex'),
         SUPPORT_PREVIEW_MODE: 'synthetic',
         SUPPORT_PREVIEW_INSTANCE: randomUUID(),
         SUPPORT_COMPANY_ORIGIN: origin,

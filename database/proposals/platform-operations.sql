@@ -138,6 +138,17 @@ BEGIN
 END $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA platform_private,app_platform FROM PUBLIC,api_runtime,platform_runtime,media_coordinator,media_maintenance;
 -- Company-owned original facts never include mutable revocation status. Reads are admin-only.
+CREATE FUNCTION app_api.platform_support_admin_authority() RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+BEGIN
+ PERFORM app_private.assert_staff(ARRAY['admin']);
+ PERFORM 1 FROM app_private.tenants WHERE id=app_private.context_tenant() FOR SHARE;
+ PERFORM 1 FROM app_private.memberships WHERE tenant_id=app_private.context_tenant() AND user_id=app_private.context_actor() FOR SHARE;
+ PERFORM app_private.assert_staff(ARRAY['admin']);
+ RETURN jsonb_build_object('tenantId',app_private.context_tenant(),'actorId',app_private.context_actor());
+END $$;
+REVOKE ALL ON FUNCTION app_api.platform_support_admin_authority() FROM PUBLIC,platform_runtime,media_coordinator,media_maintenance;
+GRANT EXECUTE ON FUNCTION app_api.platform_support_admin_authority() TO api_runtime;
 CREATE FUNCTION app_api.platform_support_state(p_grant uuid) RETURNS jsonb
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
 DECLARE g platform_private.support_grants; checked timestamptz; available boolean; events jsonb; total integer;

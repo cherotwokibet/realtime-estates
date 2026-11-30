@@ -54,6 +54,44 @@ export interface SupportApproval {
   readonly durationSeconds: number;
   readonly reason: string;
 }
+export interface SupportApprovalOriginalCommand extends SupportApproval {
+  readonly operationId: string;
+}
+export function validateSupportApprovalOriginalCommand(
+  value: unknown,
+): SupportApprovalOriginalCommand {
+  const v = supportFields(value, ['operationId', 'operatorId', 'durationSeconds', 'reason']);
+  return {
+    operationId: id(v.operationId),
+    ...validateSupportApproval({
+      operatorId: v.operatorId,
+      durationSeconds: v.durationSeconds,
+      reason: v.reason,
+    }),
+  };
+}
+export function validateSupportSession(value: unknown, now: number) {
+  const v = supportFields(value, ['policy', 'tenantId', 'actorId', 'checkedAt', 'expiresAt']);
+  const checkedAt = ms(v.checkedAt),
+    expiresAt = ms(v.expiresAt);
+  if (
+    v.policy !== 'synthetic-company-support-session-v1' ||
+    !Number.isSafeInteger(now) ||
+    now < 0 ||
+    checkedAt > now ||
+    now >= expiresAt ||
+    expiresAt - checkedAt > 15000 ||
+    expiresAt <= checkedAt
+  )
+    throw Error('Current support session required.');
+  return {
+    policy: v.policy,
+    tenantId: id(v.tenantId),
+    actorId: id(v.actorId),
+    checkedAt,
+    expiresAt,
+  };
+}
 export function validateSupportApproval(value: unknown): SupportApproval {
   const v = supportFields(value, ['operatorId', 'durationSeconds', 'reason']);
   if (

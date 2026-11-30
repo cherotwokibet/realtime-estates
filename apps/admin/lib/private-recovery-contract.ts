@@ -3,7 +3,12 @@ import {
   validateStaffCaptureReceipt,
   type StaffCaptureCommand,
 } from '@realtor/api-client';
-import { validatePrivateOperationResolution } from '@realtor/domain';
+import {
+  validatePrivateOperationResolution,
+  validateSupportApprovalOriginalCommand,
+  validateSupportOriginal,
+  type SupportApprovalOriginalCommand,
+} from '@realtor/domain';
 import {
   validateCustomerDeletionReviewCommand,
   validateCustomerDeletionReviewTarget,
@@ -22,6 +27,7 @@ import {
   type ListingReportDecisionCommand,
 } from '@realtor/domain';
 export type RecoveryKind =
+  | 'support-consent'
   | 'settings'
   | 'report'
   | 'deletion-triage'
@@ -29,6 +35,7 @@ export type RecoveryKind =
   | 'capture-admin'
   | 'capture-agent';
 export type RecoveryCommand =
+  | SupportApprovalOriginalCommand
   | StaffCaptureCommand
   | CompanySettingsCommand
   | ListingReportDecisionCommand
@@ -76,6 +83,7 @@ export function recoveryId(value: unknown): string {
 export function recoveryKind(value: unknown): RecoveryKind {
   if (
     ![
+      'support-consent',
       'settings',
       'report',
       'deletion-triage',
@@ -106,6 +114,7 @@ export function sameRecoveryScope(a: RecoveryScope, b: RecoveryScope) {
 }
 export function recoveryCommand(kind: RecoveryKind, input: unknown): RecoveryCommand {
   recoveryKind(kind);
+  if (kind === 'support-consent') return validateSupportApprovalOriginalCommand(input);
   if (kind === 'capture-admin' || kind === 'capture-agent') {
     const command = validateStaffCaptureCommand(input);
     if (command.role !== kind.slice(8)) throw Error('Capture role changed.');
@@ -160,6 +169,23 @@ export function recoveryReceipt(
   receipt: unknown,
 ) {
   const command = recoveryCommand(kind, input);
+  if (kind === 'support-consent') {
+    const expected = validateSupportApprovalOriginalCommand(command),
+      value = validateSupportOriginal(receipt);
+    if (
+      value.tenantId !== scope.tenantId ||
+      value.approverId !== scope.actorId ||
+      value.grantId !== expected.operationId ||
+      JSON.stringify(value.request) !==
+        JSON.stringify({
+          operatorId: expected.operatorId,
+          durationSeconds: expected.durationSeconds,
+          reason: expected.reason,
+        })
+    )
+      throw Error('Receipt does not confirm this original.');
+    return value;
+  }
   if (kind === 'capture-admin' || kind === 'capture-agent')
     return validateStaffCaptureReceipt(receipt, command as StaffCaptureCommand, scope);
   if (

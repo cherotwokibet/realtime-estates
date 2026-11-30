@@ -5,7 +5,14 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import SupportWorkspace from '../dist/tests/components/SupportWorkspace.js';
 test('support screen starts without private facts and explains approval, separate identity, bounded scope and audit limits', () => {
   const html = renderToStaticMarkup(
-    React.createElement(SupportWorkspace, { instanceId: '00000000-0000-4000-8000-000000000099' }),
+    React.createElement(SupportWorkspace, {
+      instanceId: '00000000-0000-4000-8000-000000000099',
+      scope: {
+        instanceId: '00000000-0000-4000-8000-000000000099',
+        tenantId: '00000000-0000-4000-8000-000000000001',
+        actorId: '00000000-0000-4000-8000-000000000010',
+      },
+    }),
   );
   for (const label of [
     'Company admin consent',

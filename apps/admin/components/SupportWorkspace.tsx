@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PLATFORM_SUPPORT_UUID,
   parsePlatformSupportJson,
@@ -11,14 +11,78 @@ import {
   type SupportApproval,
   type SupportState,
 } from '@realtor/domain';
+import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
+import type { RecoveryScope } from '../lib/private-recovery-contract.ts';
+import { validateSupportApprovalOriginalCommand } from '@realtor/domain';
+import { authChangeEffect } from '@realtor/browser-auth/events';
 type Pending = { grantId: string; command: SupportApproval };
-export default function SupportWorkspace({ instanceId }: { instanceId: string }) {
+export default function SupportWorkspace({
+  instanceId,
+  scope,
+}: {
+  instanceId: string;
+  scope: RecoveryScope;
+}) {
+  const [closed, setClosed] = useState(false),
+    close = useCallback(() => setClosed(true), []);
+  useEffect(() => {
+    const channel =
+      typeof BroadcastChannel === 'undefined'
+        ? null
+        : new BroadcastChannel('realtor-hosted-auth-v1');
+    if (channel)
+      channel.onmessage = (e) => {
+        if (authChangeEffect(e.data) !== 'ignore') close();
+      };
+    window.addEventListener('pagehide', close);
+    return () => {
+      channel?.close();
+      window.removeEventListener('pagehide', close);
+    };
+  }, [close]);
+  return closed ? (
+    <section role="alert">
+      <h2>Support access closed</h2>
+      <p>
+        Private forms and pending details have been removed. Encrypted originals remain retained.
+        Reload for a fresh authorized recovery check.
+      </p>
+    </section>
+  ) : (
+    <SupportWorkspaceBody instanceId={instanceId} scope={scope} onDenied={close} />
+  );
+}
+function SupportWorkspaceBody({
+  instanceId,
+  scope,
+  onDenied,
+}: {
+  instanceId: string;
+  scope: RecoveryScope;
+  onDenied: () => void;
+}) {
+  const recovery = useSealedRecovery(scope, 'support-consent', onDenied);
+  const retained = recovery.pending
+    ? validateSupportApprovalOriginalCommand(recovery.pending)
+    : null;
+  const pending: Pending | null = retained
+    ? {
+        grantId: retained.operationId,
+        command: {
+          operatorId: retained.operatorId,
+          durationSeconds: retained.durationSeconds,
+          reason: retained.reason,
+        },
+      }
+    : null;
+  useEffect(() => {
+    if (retained) setGrant(retained.operationId);
+  }, [retained?.operationId]);
   const [operatorId, setOperatorId] = useState(''),
     [reason, setReason] = useState(''),
     [seconds, setSeconds] = useState('900'),
     [consent, setConsent] = useState(false),
     [grant, setGrant] = useState(''),
-    [pending, setPending] = useState<Pending | null>(null),
     [state, setState] = useState<SupportState | null>(null),
     [summary, setSummary] = useState<ReturnType<typeof validateOperatorSupportRead> | null>(null),
     [directory, setDirectory] = useState<ReturnType<typeof validateOperatorDirectory> | null>(null),
@@ -75,8 +139,9 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
     id: string | null,
     action?: 'approve' | 'revoke',
     original?: Pending,
+    caller?: AbortSignal,
   ) {
-    if (locked.current) return;
+    if (locked.current) throw Error('Support operation pending.');
     locked.current = true;
     setBusy(true);
     setState(null);
@@ -107,11 +172,16 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
             : {}),
           cache: 'no-store',
           redirect: 'error',
-          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(12000)]),
+          signal: AbortSignal.any([
+            abort.signal,
+            ...(caller ? [caller] : []),
+            AbortSignal.timeout(12000),
+          ]),
         },
       );
       if (!res.ok) {
         await res.body?.cancel();
+        if (res.status === 401 || res.status === 403) onDenied();
         throw Error('HTTP ' + res.status);
       }
       const raw = await res.text();
@@ -131,12 +201,12 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
         )
           throw Error();
         setState(current);
-        if (expected) setPending(null);
         setMessage(
           current.current.available
             ? 'Consent observed active. Refresh after operator access to see the audit.'
             : 'Consent is inactive, expired or revoked. Original approval is unchanged.',
         );
+        return current.original;
       } else if (id) {
         setSummary(validateOperatorSupportRead(data, id, Date.now()));
         setMessage('Audited support counts received. Access is rechecked on every read.');
@@ -153,6 +223,7 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
             ? 'Outcome unconfirmed. Read the original or retry the exact same approval. Do not create a replacement approval.'
             : 'Current access unavailable. Previous private data is cleared.',
         );
+      if (original) throw Error('Original remains retained.');
     } finally {
       if (n === generation.current) {
         locked.current = false;
@@ -162,19 +233,32 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
   }
   function approve() {
     try {
-      if (!consent || pending || locked.current) return;
+      if (!consent || pending || locked.current || !recovery.ready || recovery.busy) return;
       const command = validateSupportApproval({
           operatorId,
           durationSeconds: Number(seconds),
           reason,
         }),
         p = { grantId: crypto.randomUUID(), command };
-      setPending(p);
       setGrant(p.grantId);
-      void run('company', p.grantId, 'approve', p);
+      void recover(p, 'approve');
     } catch {
       setMessage(
         'Enter a named operator UUID, whole duration from 60 to 3600 seconds and a reason of 1–500 characters.',
+      );
+    }
+  }
+  async function recover(p: Pending, action?: 'approve') {
+    try {
+      await recovery.execute({ operationId: p.grantId, ...p.command }, async (_command, signal) => {
+        const original = await run('company', p.grantId, action, p, signal);
+        if (!original) throw Error('Outcome unconfirmed.');
+        return original;
+      });
+      setConsent(false);
+    } catch {
+      setMessage(
+        'Original remains encrypted and retained. Read its outcome before creating another approval.',
       );
     }
   }
@@ -183,13 +267,15 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
       <p role="status" aria-live="polite">
         {message}
       </p>
+      <p role="status">{recovery.error}</p>
+      {!recovery.ready && <button onClick={recovery.retry}>Retry encrypted recovery</button>}
       <section aria-label="Company admin consent">
         <h2>Company admin consent</h2>
         <p>
           Only a current company admin can approve or revoke. Approval is limited to listing counts;
           it does not permit edits or contact access.
         </p>
-        <fieldset disabled={busy || !!pending}>
+        <fieldset disabled={busy || recovery.busy || !recovery.ready || !!pending}>
           <legend>New approval</legend>
           <label>
             Named operator UUID
@@ -226,19 +312,19 @@ export default function SupportWorkspace({ instanceId }: { instanceId: string })
           <aside role="alert">
             <h3>Approval outcome needs confirmation</h3>
             <p>
-              Original grant: {pending.grantId}. Keep this page open. Pending details are held in
-              memory only; reloading loses this recovery context. Reading or retrying this same
-              original never extends its expiry.
+              Original grant: {pending.grantId}. This exact original is retained as authenticated
+              ciphertext in this tab’s session storage before submission. Reloading rechecks current
+              admin access before decrypting it. Reading or retrying never extends its expiry.
             </p>
             <button
-              disabled={busy}
-              onClick={() => void run('company', pending.grantId, undefined, pending)}
+              disabled={busy || recovery.busy || !recovery.ready}
+              onClick={() => void recover(pending)}
             >
               Read original approval
             </button>
             <button
-              disabled={busy}
-              onClick={() => void run('company', pending.grantId, 'approve', pending)}
+              disabled={busy || recovery.busy || !recovery.ready}
+              onClick={() => void recover(pending, 'approve')}
             >
               Retry exact approval
             </button>

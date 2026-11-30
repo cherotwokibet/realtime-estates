@@ -1,4 +1,5 @@
 import { enquiryAccessLeaseConfiguration } from './enquiry-preview-server.ts';
+import { supportRecoveryRequest } from './support-recovery-server.ts';
 import {
   deletionTriageConfiguration,
   deletionPrivacyConfiguration,
@@ -36,6 +37,8 @@ export async function privateRecoveryRequest(
   env: Readonly<Record<string, string | undefined>> = process.env,
   transport?: typeof fetch,
 ) {
+  if (kindInput === 'support-consent')
+    return supportRecoveryRequest(request, action, env, transport);
   let kind;
   try {
     kind = recoveryKind(kindInput);

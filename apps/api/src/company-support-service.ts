@@ -5,6 +5,7 @@ import {
   validateSupportApproval,
   validateSupportState,
   supportFields,
+  validateSupportSession,
 } from '@realtor/domain';
 import type { VerifiedIdentity } from './auth.js';
 import type { TransactionDatabase } from './database.js';
@@ -45,12 +46,13 @@ export function createCompanySupportService(options: {
     let writeStarted = false;
     try {
       const url = new URL(request.url),
+        session = url.pathname === '/v1/company/support-session',
         match = /^\/v1\/company\/support\/([0-9a-f-]+)(\/revoke)?$/.exec(url.pathname);
-      if (!match || !PLATFORM_SUPPORT_UUID.test(match[1]!))
+      if (!session && (!match || !PLATFORM_SUPPORT_UUID.test(match[1]!)))
         return reply(404, { error: 'UNAVAILABLE' });
-      const revoke = !!match[2],
-        allow = revoke ? 'POST' : 'GET, POST';
-      if (!['POST', ...(revoke ? [] : ['GET'])].includes(request.method))
+      const revoke = !!match?.[2],
+        allow = session ? 'GET' : revoke ? 'POST' : 'GET, POST';
+      if (!(session ? ['GET'] : ['POST', ...(revoke ? [] : ['GET'])]).includes(request.method))
         return reply(405, { error: 'METHOD_NOT_ALLOWED' }, allow);
       let bad = false;
       request.headers.forEach((_v, k) => {
@@ -102,6 +104,42 @@ export function createCompanySupportService(options: {
         }
       };
       const principal = await verify();
+      if (session) {
+        const context = {
+          tenantId: options.tenantId,
+          actorId: principal.actorId,
+          correlationId: randomUUID(),
+        };
+        const check = () =>
+          options.database.transaction(context, async (q) => {
+            const rows = await q.query(
+              'SELECT app_api.platform_support_admin_authority() AS value',
+            );
+            if (rows.rows.length !== 1) throw new Refusal(502);
+            const v = supportFields(rows.rows[0]!.value, ['tenantId', 'actorId']);
+            if (v.tenantId !== context.tenantId || v.actorId !== context.actorId)
+              throw new Refusal(502);
+          });
+        await check();
+        const fresh = await verify();
+        if (fresh.actorId !== principal.actorId || fresh.expiresAt !== principal.expiresAt)
+          throw new Refusal(401);
+        await check();
+        const checkedAt = clock();
+        return reply(
+          200,
+          validateSupportSession(
+            {
+              policy: 'synthetic-company-support-session-v1',
+              tenantId: context.tenantId,
+              actorId: context.actorId,
+              checkedAt,
+              expiresAt: Math.min(principal.expiresAt, checkedAt + 15000),
+            },
+            clock(),
+          ),
+        );
+      }
       let command: ReturnType<typeof validateSupportApproval> | undefined;
       if (request.method === 'POST') {
         if (request.headers.get('content-type') !== 'application/json') throw new Refusal(400);
@@ -159,7 +197,7 @@ export function createCompanySupportService(options: {
           actorId: principal.actorId,
           correlationId: randomUUID(),
         },
-        grant = match[1]!;
+        grant = match![1]!;
       const result = await options.database.transaction(context, async (q) => {
         if (request.method === 'POST') {
           writeStarted = true;

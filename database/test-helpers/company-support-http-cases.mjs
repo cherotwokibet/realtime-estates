@@ -96,6 +96,15 @@ export async function verifyCompanySupportHttp({
         ...(body === undefined ? {} : { body: raw ? body : JSON.stringify(body) }),
         redirect: 'error',
       });
+    let leaseResponse = await call('/v1/company/support-session');
+    assert.equal(leaseResponse.status, 200);
+    const lease = await leaseResponse.json();
+    assert.equal(lease.tenantId, tenant);
+    assert.equal(lease.actorId, admin);
+    assert.ok(lease.expiresAt > Date.now());
+    assert.ok(lease.expiresAt - lease.checkedAt <= 15000);
+    assert.equal((await call('/v1/company/support-session', 'agent')).status, 403);
+    assert.equal((await call('/v1/company/support-session', 'operator')).status, 401);
     assert.equal((await call(path, 'agent', command)).status, 403);
     assert.equal((await call(path, 'operator', command)).status, 401);
     assert.equal(

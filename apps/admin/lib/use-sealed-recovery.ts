@@ -20,9 +20,14 @@ type Resource = {
   abort: AbortController | null;
 };
 /** One live scope; retaining/readback precedes mutation, and only an exact receipt may release it. */
-export function useSealedRecovery(inputScope: RecoveryScope, kind: RecoveryKind) {
+export function useSealedRecovery(
+  inputScope: RecoveryScope,
+  kind: RecoveryKind,
+  onDenied?: () => void,
+) {
   const scope = captureRecoveryScope(inputScope),
-    clear = usePrivateWorkspaceClear(),
+    contextClear = usePrivateWorkspaceClear(),
+    clear = onDenied ?? contextClear,
     current = useRef<Resource | null>(null);
   const [ready, setReady] = useState(false),
     [pending, setPending] = useState<RecoveryCommand | null>(null),

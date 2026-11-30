@@ -1,3 +1,13 @@
+## Support original recovery locally verified 496 - 30 November 2026 EAT
+
+The support screen now seals and verifies retention before approval, restores the exact encrypted original after reload and releases it only after the matching stable company/actor receipt. Fresh signed admin checks gate seal/open/check; recovery never renews consent. Local 19 recovery + six API/domain + one SSR reports passed after correcting assertion/scope fixtures. Actual controlled committed-success withholding, reload, exact read and confirmed release passed in the Next development browser. Initial readiness refusal is recorded; broader restart/session/expiry/wire/concurrency proof is not inferred. See docs/platform-operations.md and support496-local evidence.
+
+Next exact-source CI, preserve generated production Next declarations, then update/publish existing private tracker with all 1,086 notes/manual fields retained. Follow with stable-key/full-process restart, hosted sessions and held/logout/expiry races before whole 10-3 acceptance. Billing disabled, 57/97 accepted, all 14 gates open; root continues.
+
+## Active encrypted support original recovery 496 - 30 November 2026 EAT
+
+Both checkouts are clean after checkpoint 495 (c9e1885/73bc6aa). Root is connecting company/actor-bound sealed retention before approval, with fresh signed admin authority for seal/open/check and exact-original receipt release. Preserve uncertain intent across reload; never renew an approval during recovery. Verify scope/key/tamper/refusal and restart paths without claiming hosted identity or whole 10-3. Billing remains disabled; all 14 gates open, 57/97 accepted.
+
 ## Published connected consent workflow 495 - 30 November 2026 EAT
 
 Private dashboard 73bc6aaacb02992bada4c0b21cbbab489d115fa3/version 399 deployed successfully as appgdep_6b0d316eb9bc81919948d431ab98607b. Saved source and authenticated dashboard browser heading/progress verified. All 1,084 prior browser notes and 27 manual checked tasks/fields survived; 1,086 notes exported without overwriting earlier files. Three tracker tests, actual export replay, selected proof bytes and Android 474 archive hash passed. Receipt: docs/evidence/pilot495-publication.json.

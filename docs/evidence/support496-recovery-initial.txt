@@ -1,0 +1,38 @@
+✔ settings cipher preserves normalized original across fresh instances without exposing command/key, with a fresh nonce (12.7801ms)
+✔ settings ciphertext-only store survives disposal and current-authorized reopening; retaining the same original is idempotent (3.9106ms)
+✔ report cipher preserves normalized original across fresh instances without exposing command/key, with a fresh nonce (1.5746ms)
+✔ report ciphertext-only store survives disposal and current-authorized reopening; retaining the same original is idempotent (2.4351ms)
+✔ authenticated envelopes refuse wrong key, IV/tag/ciphertext tamper, metadata substitution, malformed encoding and unbounded inputs (1.7065ms)
+✔ recovery BFF defaults closed, pins same-origin nonce and refuses authority/cookies/duplicates before releasing any plaintext (33.9675ms)
+✔ BFF rechecks SQL-derived role/actor after a body read and does not decrypt on denied, expired or changed authority (6.3773ms)
+✔ browser recovery client fixes paths, strips credentials and rejects scope/operation/redirect substitution (2.5587ms)
+✔ sealed store refuses replacement, concurrent preparation and failed persistence/readback without a write permission claim (7.1434ms)
+✔ store abort/denial preserves stored ciphertext and no cached callback can load or replace it (0.9211ms)
+✔ settings confirmed release requires complete original, current actor and intact matching ciphertext (1.3706ms)
+✔ report confirmed release requires complete original, current actor and intact matching ciphertext (0.8046ms)
+✔ confirmed release refuses a replacement during current-authorized reopening and preserves the replacement bytes (1.487ms)
+✔ recovery readiness verifies captured scope and key configuration without returning a command or mutation permission (1.219ms)
+✔ browser decoded JSON permits standard compression with bounded decoded bytes and rejects wire/framing/duplicate ambiguity (1.6617ms)
+✔ settings: terminal resolution releases only the exact current-scope original; malformed or substituted retirement preserves ciphertext (1.677ms)
+✔ report: terminal resolution releases only the exact current-scope original; malformed or substituted retirement preserves ciphertext (0.7785ms)
+✔ support recovery freshly checks server-bound company/admin before and after sealing, denies changed or expired identity, and never mutates consent (52.1389ms)
+✖ support intent survives fresh cipher/store instances as ciphertext and only an exact stable scoped approval releases it (3.3838ms)
+ℹ tests 19
+ℹ suites 0
+ℹ pass 18
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 312.5726
+
+✖ failing tests:
+
+test at apps\admin\tests\support-recovery.test.mjs:136:1
+✖ support intent survives fresh cipher/store instances as ciphertext and only an exact stable scoped approval releases it (3.3838ms)
+  Error: Receipt does not confirm this original.
+      at recoveryReceipt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-contract.js:111:19)
+      at Object.releaseConfirmed (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-store.js:81:71)
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/support-recovery.test.mjs:174:32)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
