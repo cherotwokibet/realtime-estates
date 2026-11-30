@@ -40,6 +40,18 @@ const closeServer = (s) =>
     s.close(resolve);
   });
 export async function startRecoveryLedgerFixture(input) {
+  if (
+    (input.holdFirstSupportReply !== undefined &&
+      typeof input.holdFirstSupportReply !== 'boolean') ||
+    ((input.holdFirstSupportReply === true ||
+      input.companyCredentialLifetimeSeconds !== undefined) &&
+      input.supportConsent !== true) ||
+    (input.companyCredentialLifetimeSeconds !== undefined &&
+      (!Number.isInteger(input.companyCredentialLifetimeSeconds) ||
+        input.companyCredentialLifetimeSeconds < 15 ||
+        input.companyCredentialLifetimeSeconds > 120))
+  )
+    throw Error('Unsupported owned support control.');
   const root = await ownedLedgerRoot(input.root),
     path = join(root, 'pgdata'),
     servers = [];
@@ -122,6 +134,8 @@ export async function startRecoveryLedgerFixture(input) {
       jwksUrl: issuer + '/jwks',
       allowLoopbackHttpForTests: true,
     });
+    const companyCredentialExpiresAt =
+      (Math.floor(Date.now() / 1000) + (input.companyCredentialLifetimeSeconds ?? 300)) * 1000;
     const subject = id(input.subject ?? 10),
       bearerToken = await new SignJWT({})
         .setProtectedHeader({ alg: 'RS256', kid })
@@ -129,11 +143,13 @@ export async function startRecoveryLedgerFixture(input) {
         .setAudience(audience)
         .setSubject(subject)
         .setIssuedAt()
-        .setExpirationTime('5m')
+        .setExpirationTime(companyCredentialExpiresAt / 1000)
         .sign(keys.privateKey);
     let queue = Promise.resolve(),
       corrupt = input.corruptFirstReply === true,
-      writeRequests = 0;
+      writeRequests = 0,
+      holdNextSupportReply = input.holdFirstSupportReply === true,
+      heldSupportRelease = null;
     const database = {
       transaction: (context, fn) => {
         const run = queue.then(() => asActor(db, context.tenantId, context.actorId, () => fn(db)));
@@ -232,6 +248,13 @@ export async function startRecoveryLedgerFixture(input) {
         : operator && path.startsWith('/v1/platform/')
           ? operator(request)
           : service(request, source));
+      if (holdNextSupportReply && isWrite && response.status === 200) {
+        holdNextSupportReply = false;
+        await new Promise((resolve) => {
+          heldSupportRelease = resolve;
+        });
+        return response;
+      }
       if (corrupt && isWrite && response.status === 200) {
         corrupt = false;
         await response.body?.cancel();
@@ -252,6 +275,14 @@ export async function startRecoveryLedgerFixture(input) {
       bearerToken,
       operatorBearerToken,
       subject,
+      companyCredentialExpiresAt,
+      heldSupportReply: () => heldSupportRelease !== null,
+      releaseSupportReply: () => {
+        const release = heldSupportRelease;
+        heldSupportRelease = null;
+        release?.();
+        return !!release;
+      },
       signingFingerprint: createHash('sha256').update(JSON.stringify(jwk)).digest('hex'),
       writeRequests: () => writeRequests,
       inspect: async () => {
@@ -288,6 +319,9 @@ export async function startRecoveryLedgerFixture(input) {
         };
       },
       close: async () => {
+        const release = heldSupportRelease;
+        heldSupportRelease = null;
+        release?.();
         for (const s of servers.reverse()) await closeServer(s);
         await queue;
         await db.close();

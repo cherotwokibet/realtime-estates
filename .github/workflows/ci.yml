@@ -120,6 +120,10 @@ jobs:
         run: node scripts/verify-browser-session-lifecycle.mjs
       - name: Verify owned settings SQL and Next browser restart recovery
         run: node scripts/verify-settings-recovery-browser.mjs --stdout-only
+      - name: Verify actual support approval acknowledgement across logout and signed credential expiry
+        run: |
+          node scripts/verify-support-approval-browser.mjs logout
+          node scripts/verify-support-approval-browser.mjs expiry
       - run: node --test scripts/stage-runtime-packages.test.mjs
       - name: Verify real disposable PostgreSQL connections
         run: node --test database/integration-tests/postgres-runtime.test.mjs

@@ -65,6 +65,14 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     options.port > 65535
   )
     fail();
+  if (
+    (!supportConsent &&
+      (options.holdFirstSupportReply !== undefined ||
+        options.companyCredentialLifetimeSeconds !== undefined)) ||
+    (options.holdFirstSupportReply !== undefined &&
+      typeof options.holdFirstSupportReply !== 'boolean')
+  )
+    fail();
   await ownedLedgerRoot(options.root);
   let fixture,
     child,
@@ -103,6 +111,12 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
       initialize,
       corruptFirstReply: initialize && options.loseFirstReply === true,
       supportConsent,
+      ...(supportConsent
+        ? {
+            holdFirstSupportReply: initialize && options.holdFirstSupportReply === true,
+            companyCredentialLifetimeSeconds: options.companyCredentialLifetimeSeconds,
+          }
+        : {}),
       ...controls,
     });
     const inherited = Object.fromEntries(
@@ -180,6 +194,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
       instanceId: custody.instances.staff,
       signingFingerprint: fixture.signingFingerprint,
       nextPid: child.pid,
+      companyCredentialExpiresAt: fixture.companyCredentialExpiresAt,
     });
   }
   let current;
@@ -198,6 +213,8 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     },
     inspect: () => fixture?.inspect(),
     writes: () => fixture?.writeRequests(),
+    heldSupportReply: () => fixture?.heldSupportReply() ?? false,
+    releaseSupportReply: () => fixture?.releaseSupportReply() ?? false,
     restart(controls = {}) {
       if (
         !controls ||

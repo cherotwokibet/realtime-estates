@@ -1,0 +1,454 @@
+/** Actual owned Chromium + unproxied Next/API/file-backed SQL held approval rehearsal. Synthetic only. */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { access, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { initializeOwnedSettingsRecovery } from './settings-recovery-preview.mjs';
+import { ownedLedgerRoot } from '../apps/api/dev/recovery-ledger-preview.mjs';
+import { ledgerTestProtection } from '../apps/admin/tests/helpers/recovery-ledger-protection.mjs';
+import { randomBytes } from 'node:crypto';
+const mode = process.argv[2];
+assert.ok(
+  process.argv.length === 3 && ['logout', 'expiry'].includes(mode),
+  'Choose one owned support case.',
+);
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, label, ms = 45000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (await fn()) return;
+    await pause(100);
+  }
+  if (socket?.readyState === WebSocket.OPEN && session) {
+    try {
+      console.error(
+        JSON.stringify({
+          phase: label,
+          text: await evaluate('document.body.innerText'),
+          wire: wire.slice(-16),
+          credentialExpiresAt: preview?.current?.companyCredentialExpiresAt,
+          now: Date.now(),
+        }),
+      );
+    } catch {}
+  }
+  throw Error('Timed out: ' + label);
+}
+async function port() {
+  const server = createServer();
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const value = server.address().port;
+  await new Promise((r) => server.close(r));
+  return value;
+}
+let preview, chrome, socket, bundle;
+const pending = new Map();
+let serial = 0,
+  session;
+let worker, launchOptions;
+const workerPath = fileURLToPath(
+  new URL('../apps/admin/tests/helpers/settings-browser-worker.mjs', import.meta.url),
+);
+let ipcId = 0;
+const ipcPending = new Map();
+function rpc(action, fields = {}) {
+  return new Promise((resolve, reject) => {
+    const id = ++ipcId,
+      timer = setTimeout(() => {
+        ipcPending.delete(id);
+        reject(Error('Owned launcher IPC deadline.'));
+      }, 60000);
+    ipcPending.set(id, { resolve, reject, timer });
+    worker.send({ id, action, ...fields });
+  });
+}
+async function stopWorker() {
+  if (!worker) return;
+  const active = worker;
+  try {
+    await rpc('close');
+  } finally {
+    const exited = once(active, 'exit');
+    active.disconnect();
+    let timer;
+    try {
+      await Promise.race([
+        exited,
+        new Promise((resolve) => {
+          timer = setTimeout(() => {
+            active.kill();
+            resolve();
+          }, 5000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+      worker = null;
+    }
+  }
+}
+async function startWorker(membershipRole) {
+  worker = spawn(process.execPath, [workerPath], {
+    env: { ...process.env, NODE_ENV: 'development' },
+    windowsHide: true,
+    stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+  });
+  worker.on('message', (m) => {
+    const entry = ipcPending.get(m.id);
+    if (!entry) return;
+    ipcPending.delete(m.id);
+    clearTimeout(entry.timer);
+    m.ok ? entry.resolve(m.value) : entry.reject(Error('Owned launcher worker failed.'));
+  });
+  worker.on('error', () => {
+    for (const entry of ipcPending.values()) {
+      clearTimeout(entry.timer);
+      entry.reject(Error('Owned launcher process failed.'));
+    }
+    ipcPending.clear();
+  });
+  return rpc('start', {
+    options: {
+      ...launchOptions,
+      ...(membershipRole ? { membershipRole } : {}),
+      initialize: membershipRole === null,
+    },
+  });
+}
+const wire = [];
+const checks = [];
+function send(method, params = {}, sessionId = session) {
+  return new Promise((resolve, reject) => {
+    const id = ++serial,
+      timer = setTimeout(() => {
+        pending.delete(id);
+        reject(Error('CDP deadline: ' + method));
+      }, 30000);
+    pending.set(id, { resolve, reject, timer });
+    socket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }));
+  });
+}
+async function evaluate(expression) {
+  const r = await send('Runtime.evaluate', {
+    expression,
+    awaitPromise: true,
+    returnByValue: true,
+    userGesture: true,
+  });
+  if (r.exceptionDetails) throw Error('Owned browser evaluation failed.');
+  return r.result.value;
+}
+const storage =
+  "Object.fromEntries(Object.entries(sessionStorage).filter(([key])=>key.startsWith('realtor.sealed-recovery.v1:support-consent:')))";
+const visible = 'document.body.innerText';
+const pendingVisible = "document.body.innerText.includes('Approval outcome needs confirmation')";
+async function click(label) {
+  assert.equal(
+    await evaluate(
+      `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)});if(!b||b.disabled)return false;b.click();return true;})()`,
+    ),
+    true,
+    'Enabled ' + label,
+  );
+}
+async function reload() {
+  await evaluate('globalThis.__ownedReloadMarker = crypto.randomUUID()');
+  await send('Page.reload', { ignoreCache: true });
+  await until(async () => {
+    try {
+      return await evaluate(
+        "!Object.hasOwn(globalThis, '__ownedReloadMarker') && document.readyState === 'complete'",
+      );
+    } catch {
+      return false;
+    }
+  }, 'fresh document after reload');
+}
+try {
+  const testWrappingKey =
+    process.platform === 'win32' ? undefined : randomBytes(32).toString('hex');
+  const custodyOptions = ledgerTestProtection(testWrappingKey);
+  bundle = await initializeOwnedSettingsRecovery(custodyOptions);
+  launchOptions = {
+    ...bundle,
+    policy: 'owned-support-rehearsal-v1',
+    port: await port(),
+    holdFirstSupportReply: true,
+    companyCredentialLifetimeSeconds: mode === 'expiry' ? 45 : undefined,
+    testWrappingKey,
+  };
+  let current = await startWorker(null);
+  preview = {
+    get current() {
+      return current;
+    },
+    inspect: () => rpc('inspect'),
+    writes: async () => (await rpc('inspect')).writes,
+    restart: async (controls = {}) => {
+      await stopWorker();
+      current = await startWorker(controls.membershipRole);
+      return current;
+    },
+    close: stopWorker,
+  };
+  let executable = process.env.CHROME_PATH;
+  if (!executable) {
+    for (const candidate of process.platform === 'win32'
+      ? [
+          'C:/Program Files/Google/Chrome/Application/chrome.exe',
+          'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+        ]
+      : ['/usr/bin/google-chrome', '/usr/bin/chromium']) {
+      try {
+        await access(candidate);
+        executable = candidate;
+        break;
+      } catch {}
+    }
+  }
+  assert.ok(executable, 'Installed Chromium required; no silent skip.');
+  const profile = join(bundle.root, 'browser-profile');
+  await mkdir(profile);
+  chrome = spawn(
+    executable,
+    [
+      '--headless=new',
+      '--remote-debugging-port=0',
+      '--remote-debugging-address=127.0.0.1',
+      '--user-data-dir=' + profile,
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-background-networking',
+      '--disable-sync',
+      '--disable-extensions',
+      ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+      'about:blank',
+    ],
+    { windowsHide: true, stdio: 'ignore' },
+  );
+  let endpoint;
+  await until(async () => {
+    try {
+      const rows = (await readFile(join(profile, 'DevToolsActivePort'), 'utf8'))
+        .trim()
+        .split(/\r?\n/);
+      endpoint = 'ws://127.0.0.1:' + rows[0] + rows[1];
+      return true;
+    } catch {
+      return false;
+    }
+  }, 'owned Chromium');
+  socket = new WebSocket(endpoint);
+  await once(socket, 'open');
+  socket.addEventListener('message', (event) => {
+    const m = JSON.parse(event.data);
+    if (m.id) {
+      const p = pending.get(m.id);
+      if (!p) return;
+      pending.delete(m.id);
+      clearTimeout(p.timer);
+      m.error ? p.reject(Error('Owned CDP command refused.')) : p.resolve(m.result);
+    } else if (m.method === 'Page.javascriptDialogOpening') {
+      void send('Page.handleJavaScriptDialog', { accept: true }, m.sessionId).catch(() => {});
+    } else if (m.method === 'Network.responseReceived') {
+      const u = new URL(m.params.response.url);
+      if (u.origin === preview.current.origin && u.pathname.startsWith('/api/'))
+        wire.push({ path: u.pathname, status: m.params.response.status });
+    }
+  });
+  const browser = (await send('Browser.getVersion', {}, undefined)).product,
+    target = (await send('Target.createTarget', { url: 'about:blank' }, undefined)).targetId;
+  session = (await send('Target.attachToTarget', { targetId: target, flatten: true }, undefined))
+    .sessionId;
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Network.setCacheDisabled', { cacheDisabled: true });
+  await send('Page.navigate', { url: preview.current.origin + '/support' });
+  await until(
+    () => evaluate("location.pathname==='/support' && document.readyState==='complete'"),
+    'support document',
+  );
+  const initialUnavailableReload = await evaluate(
+    "document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
+  );
+  if (initialUnavailableReload) await reload();
+  await until(
+    () =>
+      evaluate(
+        "!![...document.querySelectorAll('label')].find(l=>l.textContent.startsWith('Named operator UUID'))?.querySelector('input:not(:disabled)')",
+      ),
+    'fresh authorized support form',
+  );
+  const canary = 'PRIVATE_OWNED_SUPPORT500_CANARY';
+  assert.equal(
+    await evaluate(
+      `(()=>{for(const [label,value] of [['Named operator UUID','00000000-0000-4000-8000-000000000080'],['Reason',${JSON.stringify(canary)}]]){const l=[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith(label)),e=l?.querySelector('input,textarea');if(!e)return false;Object.getOwnPropertyDescriptor(e instanceof HTMLTextAreaElement?HTMLTextAreaElement.prototype:HTMLInputElement.prototype,'value').set.call(e,value);e.dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`,
+    ),
+    true,
+  );
+  await evaluate(
+    `document.querySelector('section[aria-label="Company admin consent"] fieldset input[type=checkbox]').click()`,
+  );
+  await until(
+    () =>
+      evaluate(
+        "!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Approve limited support'&&!b.disabled)",
+      ),
+    'approve enabled',
+  );
+  await click('Approve limited support');
+  await until(
+    async () => (await rpc('support-reply-held')).held,
+    'committed approval response held',
+  );
+  const retained = await evaluate(storage);
+  assert.equal(Object.keys(retained).length, 1);
+  assert.ok(!JSON.stringify(retained).includes(canary));
+  const envelope = JSON.parse(Object.values(retained)[0]);
+  assert.equal(envelope.kind, 'support-consent');
+  const firstLedger = await preview.inspect();
+  assert.equal(firstLedger.count, 1);
+  assert.equal(firstLedger.writes, 1);
+  assert.deepEqual(firstLedger.audits, [{ kind: 'approved', count: 1 }]);
+  checks.push(
+    'Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.',
+  );
+  if (mode === 'logout')
+    await evaluate(
+      "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
+    );
+  await until(
+    () => evaluate("document.body.innerText.includes('Support access closed')"),
+    'closed support access',
+    70000,
+  );
+  if (mode === 'expiry') {
+    await until(
+      () => Date.now() >= preview.current.companyCredentialExpiresAt,
+      'actual signed credential expiry',
+    );
+    assert.equal(
+      await evaluate(
+        `fetch('/api/support-preview/company/lease',{headers:{'x-preview-instance':${JSON.stringify(preview.current.instanceId)}},credentials:'omit',cache:'no-store'}).then(r=>r.status)`,
+      ),
+      403,
+    );
+    assert.ok(
+      wire.some((r) => r.path === '/api/support-preview/company/lease' && r.status === 403),
+      'actual expired signed credential refused by unproxied lease BFF',
+    );
+  }
+  assert.equal(await evaluate("!!document.querySelector('textarea')"), false);
+  assert.deepEqual(await evaluate(storage), retained);
+  assert.ok(!(await evaluate(visible)).includes(canary));
+  assert.equal((await rpc('release-support-reply')).released, true);
+  await pause(200);
+  assert.deepEqual(await evaluate(storage), retained);
+  assert.ok((await evaluate(visible)).includes('Support access closed'));
+  assert.ok(
+    !wire.some((r) => r.path === '/api/support-preview/company' && r.status === 200),
+    'held POST success was not delivered to closed browser work',
+  );
+  assert.equal((await preview.inspect()).receiptDigest, firstLedger.receiptDigest);
+  checks.push(
+    mode === 'expiry'
+      ? 'Actual signed company credential expiry closes idle private work and withholds the committed acknowledgement while preserving its exact envelope.'
+      : 'Logout notification closes private work before release of the actual committed approval acknowledgement; the exact envelope is preserved.',
+  );
+  const old = preview.current;
+  delete launchOptions.companyCredentialLifetimeSeconds;
+  await preview.restart();
+  assert.notEqual(preview.current.signingFingerprint, old.signingFingerprint);
+  assert.equal(preview.current.instanceId, old.instanceId);
+  await reload();
+  const postRestartUnavailableReload = await evaluate(
+    "document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
+  );
+  if (postRestartUnavailableReload) await reload();
+  try {
+    await until(
+      () => evaluate(pendingVisible),
+      'same tab original restored under fresh signed admin',
+    );
+  } catch (error) {
+    console.error(
+      JSON.stringify({
+        phase: 'restored-recovery',
+        text: await evaluate(visible),
+        wire: wire.slice(-16),
+        currentExpiry: preview.current.companyCredentialExpiresAt,
+        now: Date.now(),
+        capsules: Object.keys(await evaluate(storage)).length,
+      }),
+    );
+    throw error;
+  }
+  assert.deepEqual(await evaluate(storage), retained);
+  assert.equal(await preview.writes(), 0);
+  await click('Read original approval');
+  await until(
+    async () =>
+      !(await evaluate(pendingVisible)) && Object.keys(await evaluate(storage)).length === 0,
+    'matching original confirmed and released',
+  );
+  const after = await preview.inspect();
+  assert.equal(after.count, 1);
+  assert.equal(after.writes, 0);
+  assert.equal(after.receiptDigest, firstLedger.receiptDigest);
+  assert.deepEqual(after.audits, [{ kind: 'approved', count: 1 }]);
+  assert.ok((await evaluate(visible)).includes(canary));
+  checks.push(
+    'Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals.',
+  );
+  const evidence = {
+    policy: 'owned-support-approval-ack-browser-v1',
+    initialUnavailableReload,
+    postRestartUnavailableReload,
+    mode,
+    browser,
+    tests: checks,
+    networkInterceptionUsed: false,
+    actualFileBackedPGlite: true,
+    actualNextAndSignedApi: true,
+    companyCredentialExpiryVerified: mode === 'expiry',
+    logoutNotificationVerified: mode === 'logout',
+    approvalRows: 1,
+    approvalAudits: 1,
+    initialApprovalPosts: 1,
+    recoveryApprovalPosts: 0,
+    originalDigestBeforeAndAfter: firstLedger.receiptDigest,
+    wire,
+    protection:
+      process.platform === 'win32' ? 'windows-current-user-dpapi-v1' : 'owned-disposable-test-v1',
+    managedProviderVerified: false,
+    nativeDeviceVerified: false,
+    concurrentRevocationVerified: false,
+    powerLossOrCrashVerified: false,
+    closedTabRestoreVerified: false,
+  };
+  console.log(JSON.stringify(evidence));
+} finally {
+  if (socket?.readyState === WebSocket.OPEN) {
+    await send('Browser.close', {}, null).catch(() => {});
+    socket.close();
+  }
+  for (const p of pending.values()) {
+    clearTimeout(p.timer);
+    p.reject(Error('Owned browser closed.'));
+  }
+  pending.clear();
+  if (chrome && chrome.exitCode === null) {
+    chrome.kill();
+    await once(chrome, 'exit').catch(() => {});
+  }
+  await preview?.close();
+  if (bundle) {
+    await ownedLedgerRoot(bundle.root);
+    await rm(bundle.root, { recursive: true, force: false });
+  }
+}

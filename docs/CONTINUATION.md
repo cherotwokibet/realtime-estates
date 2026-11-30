@@ -1,3 +1,9 @@
+## Held support approval verified locally 500 - 30 November 2026 EAT
+
+Two actual Windows Chromium/compiled Next cohorts now use unproxied signed API and file-backed PGlite. Each approval POST commits one grant/audit while its success is held; logout notification or actual signed company credential expiry closes private work without dropping ciphertext. After release and full API/Next process replacement with fresh signing keys, the same tab recovers by GET, releases only the matching original and has one unchanged SQL digest/expiry with zero replay POSTs. No network interception or clock substitution. The expiry cohort also directly observes a 403 from the expired-credential lease endpoint. Fourteen existing regression reports passed, zero skipped. Raw logs and local metadata are under support500. Three earlier startup/restoration readiness refusals remain retained; no general readiness reliability fix is claimed.
+
+Next exact-source CI including both owned browser cohorts, then private publication preserving 1,094 notes/manual fields. Managed company/operator identities, operator credential expiry and final Node/socket/concurrent revocation remain open, as do crash/power-loss and tab-close restoration. Whole 10-3 stays open, 57/97 (59%) accepted, all 14 gates open; billing disabled, vendor/live resources preserved. Root continues.
+
 ## Published bounded support display 499 - 30 November 2026 EAT
 
 Private dashboard e602e02d22a4d39777713efadac848af6e17fa45/version 403 deployed successfully as appgdep_6b0dc82200308191841d302bd338ecd2; saved source and authenticated browser heading/progress verified. All 1,092 prior notes and 27 manual checked tasks/fields survived; 1,094 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and existing Android archive hash passed. Receipt: docs/evidence/pilot499-publication.json.

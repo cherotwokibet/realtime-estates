@@ -24,6 +24,10 @@ process.on('message', (message) => {
         value = { ...preview.current, launcherPid: process.pid };
       } else if (action === 'inspect' && preview)
         value = { ...(await preview.inspect()), writes: preview.writes() };
+      else if (action === 'support-reply-held' && preview)
+        value = { held: preview.heldSupportReply() };
+      else if (action === 'release-support-reply' && preview)
+        value = { released: preview.releaseSupportReply() };
       else if (action === 'refuse-control' && preview) {
         let refused = false;
         try {
