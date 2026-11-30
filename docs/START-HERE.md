@@ -1,3 +1,7 @@
+## Correcting browser test encoding 499 - 30 November 2026 EAT
+
+CI 46444933408 at 5193e74 failed before new support cases: an unintended Windows text decoding edit changed the existing capture button arrow label. Restore the exact original Unicode label; preserve initial runtime and metadata under initial-ci499 files. Web/admin tests passed, but new browser cases and whole CI remain unverified. No product authority, timers, sandbox or test gates weakened. Next push corrected source and verify all checks before private publication; keep 1,092 browser notes and billing disabled.
+
 ## Bounded support display locally implemented 499 - 30 November 2026 EAT
 
 The maintained support screen now waits for a bounded current admin observation before mounting private forms or decrypting pending originals. Existing monotonic lease renewal/expiry, synchronous close on logout/denial/pagehide and current-scope matching dispose pending work without deleting retained ciphertext. A same-origin GET endpoint derives scope from the signed company API; browser identities/cookies are refused. Three new lease route/client reports plus ten existing support regression reports passed (13/13), and one updated initial-render report passed. Five compiled-browser cases are added but NOT YET verified. Initial formatting failure is retained separately and corrected.

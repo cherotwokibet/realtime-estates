@@ -1,0 +1,464 @@
+{
+  "run": 46444933408,
+  "sourceCommit": "5193e74bcb6f1cf43d6370f4d46472852bdd897b",
+  "status": "in_progress",
+  "runAttempt": 1,
+  "conclusion": null,
+  "url": "https://github.com/cherotwokibet/realtime-estates/actions/runs/46444933408",
+  "jobs": [
+    {
+      "id": 141939703002,
+      "runAttempt": 1,
+      "name": "plan",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-30T14:58:40Z",
+          "completed_at": "2026-11-30T14:58:40Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-30T14:58:40Z",
+          "completed_at": "2026-11-30T14:58:44Z"
+        },
+        {
+          "name": "Run node scripts/ci/plan.mjs",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-30T14:58:44Z",
+          "completed_at": "2026-11-30T14:58:44Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-11-30T14:58:44Z",
+          "completed_at": "2026-11-30T14:58:45Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 7,
+          "started_at": "2026-11-30T14:58:45Z",
+          "completed_at": "2026-11-30T14:58:45Z"
+        }
+      ]
+    },
+    {
+      "id": 141939808683,
+      "runAttempt": 1,
+      "name": "Linux staging runtime verification",
+      "status": "completed",
+      "conclusion": "failure",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-30T14:58:49Z",
+          "completed_at": "2026-11-30T14:58:52Z"
+        },
+        {
+          "name": "Initialize containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-30T14:58:52Z",
+          "completed_at": "2026-11-30T14:59:05Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-30T14:59:05Z",
+          "completed_at": "2026-11-30T14:59:12Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-11-30T14:59:12Z",
+          "completed_at": "2026-11-30T14:59:18Z"
+        },
+        {
+          "name": "Run npm ci --no-audit --no-fund",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-11-30T14:59:18Z",
+          "completed_at": "2026-11-30T14:59:27Z"
+        },
+        {
+          "name": "Run npm run build:web",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 6,
+          "started_at": "2026-11-30T14:59:27Z",
+          "completed_at": "2026-11-30T15:00:00Z"
+        },
+        {
+          "name": "Verify actual browser logout and expiry against synthetic authority",
+          "status": "completed",
+          "conclusion": "failure",
+          "number": 7,
+          "started_at": "2026-11-30T15:00:00Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Verify owned settings SQL and Next browser restart recovery",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 8,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Run node --test scripts/stage-runtime-packages.test.mjs",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 9,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Verify real disposable PostgreSQL connections",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 10,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Assemble and verify detached Linux runtimes",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 11,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "skipped",
+          "number": 20,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 21,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Stop containers",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 22,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 23,
+          "started_at": "2026-11-30T15:02:35Z",
+          "completed_at": "2026-11-30T15:02:35Z"
+        }
+      ]
+    },
+    {
+      "id": 141939808693,
+      "runAttempt": 1,
+      "name": "Tests (web-admin)",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-30T14:58:49Z",
+          "completed_at": "2026-11-30T14:58:51Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-30T14:58:51Z",
+          "completed_at": "2026-11-30T14:58:57Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-30T14:58:57Z",
+          "completed_at": "2026-11-30T14:59:02Z"
+        },
+        {
+          "name": "Run npm ci --no-audit --no-fund",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-11-30T14:59:02Z",
+          "completed_at": "2026-11-30T14:59:12Z"
+        },
+        {
+          "name": "Run node scripts/ci/test-suite-group.mjs 'web-admin'",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-11-30T14:59:12Z",
+          "completed_at": "2026-11-30T15:00:20Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-11-30T15:00:20Z",
+          "completed_at": "2026-11-30T15:00:20Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-11-30T15:00:20Z",
+          "completed_at": "2026-11-30T15:00:20Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-11-30T15:00:20Z",
+          "completed_at": "2026-11-30T15:00:21Z"
+        }
+      ]
+    },
+    {
+      "id": 141939808754,
+      "runAttempt": 1,
+      "name": "Tests (domain-api)",
+      "status": "completed",
+      "conclusion": "success",
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-30T14:58:50Z",
+          "completed_at": "2026-11-30T14:58:50Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-30T14:58:50Z",
+          "completed_at": "2026-11-30T14:58:54Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-30T14:58:54Z",
+          "completed_at": "2026-11-30T14:59:03Z"
+        },
+        {
+          "name": "Run npm ci --no-audit --no-fund",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-11-30T14:59:03Z",
+          "completed_at": "2026-11-30T14:59:17Z"
+        },
+        {
+          "name": "Run node scripts/ci/test-suite-group.mjs 'domain-api'",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 5,
+          "started_at": "2026-11-30T14:59:17Z",
+          "completed_at": "2026-11-30T15:03:04Z"
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 9,
+          "started_at": "2026-11-30T15:03:04Z",
+          "completed_at": "2026-11-30T15:03:04Z"
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 10,
+          "started_at": "2026-11-30T15:03:04Z",
+          "completed_at": "2026-11-30T15:03:04Z"
+        },
+        {
+          "name": "Complete job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 11,
+          "started_at": "2026-11-30T15:03:04Z",
+          "completed_at": "2026-11-30T15:03:04Z"
+        }
+      ]
+    },
+    {
+      "id": 141939808817,
+      "runAttempt": 1,
+      "name": "Tests (previews-mobile-media)",
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-30T14:58:50Z",
+          "completed_at": "2026-11-30T14:58:52Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-30T14:58:52Z",
+          "completed_at": "2026-11-30T14:58:58Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-30T14:58:58Z",
+          "completed_at": "2026-11-30T14:59:08Z"
+        },
+        {
+          "name": "Run npm ci --no-audit --no-fund",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-11-30T14:59:08Z",
+          "completed_at": "2026-11-30T14:59:17Z"
+        },
+        {
+          "name": "Run node scripts/ci/test-suite-group.mjs 'previews-mobile-media'",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 5,
+          "started_at": "2026-11-30T14:59:17Z",
+          "completed_at": null
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "pending",
+          "conclusion": null,
+          "number": 9,
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "pending",
+          "conclusion": null,
+          "number": 10,
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    },
+    {
+      "id": 141939809071,
+      "runAttempt": 1,
+      "name": "Tests (sdk-database)",
+      "status": "in_progress",
+      "conclusion": null,
+      "steps": [
+        {
+          "name": "Set up job",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 1,
+          "started_at": "2026-11-30T14:58:49Z",
+          "completed_at": "2026-11-30T14:58:51Z"
+        },
+        {
+          "name": "Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 2,
+          "started_at": "2026-11-30T14:58:51Z",
+          "completed_at": "2026-11-30T14:58:58Z"
+        },
+        {
+          "name": "Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 3,
+          "started_at": "2026-11-30T14:58:58Z",
+          "completed_at": "2026-11-30T14:59:04Z"
+        },
+        {
+          "name": "Run npm ci --no-audit --no-fund",
+          "status": "completed",
+          "conclusion": "success",
+          "number": 4,
+          "started_at": "2026-11-30T14:59:04Z",
+          "completed_at": "2026-11-30T14:59:14Z"
+        },
+        {
+          "name": "Run node scripts/ci/test-suite-group.mjs 'sdk-database'",
+          "status": "in_progress",
+          "conclusion": null,
+          "number": 5,
+          "started_at": "2026-11-30T14:59:14Z",
+          "completed_at": null
+        },
+        {
+          "name": "Post Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+          "status": "pending",
+          "conclusion": null,
+          "number": 9,
+          "started_at": null,
+          "completed_at": null
+        },
+        {
+          "name": "Post Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+          "status": "pending",
+          "conclusion": null,
+          "number": 10,
+          "started_at": null,
+          "completed_at": null
+        }
+      ]
+    }
+  ]
+}

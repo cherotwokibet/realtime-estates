@@ -2686,10 +2686,10 @@ try {
     await page.evaljs(
       `(()=>{const values=['Synthetic Capture','synthetic@example.test'];document.querySelectorAll('section.intake-card input:not([type=checkbox])').forEach((e,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,values[i]);e.dispatchEvent(new Event('input',{bubbles:true}));});const e=document.querySelector('section.intake-card textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'PRIVATE_CAPTURE_CANARY');e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('section.intake-card input[type=checkbox]').click();})()`,
     );
-    await waitButton(page, 'Save synthetic enquiry â†’');
+    await waitButton(page, 'Save synthetic enquiry →');
     const before = captureWrites,
       posts = capturePosts;
-    await page.click('Save synthetic enquiry â†’');
+    await page.click('Save synthetic enquiry →');
     await until(() => page.held(), kind + ' committed reply held');
     assert.equal(model.retainedBeforeDispatch, true);
     assert.equal(captureWrites, before + 1);
