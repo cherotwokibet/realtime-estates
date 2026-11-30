@@ -1,4 +1,5 @@
 import 'server-only';
+import { currentObservationTime } from './current-observation-time.ts';
 import {
   PLATFORM_SUPPORT_UUID,
   supportFields,
@@ -153,7 +154,7 @@ export async function supportPreviewBoundary(
       return reply(200, { policy: data.policy, state });
     }
     if (grant) validateOperatorSupportRead(payload, grant, Date.now());
-    else validateOperatorDirectory(payload);
+    else validateOperatorDirectory(payload, await currentObservationTime(payload, signal));
     return reply(200, payload);
   } catch {
     return reply(checkingAuthority ? 403 : 502, {

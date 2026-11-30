@@ -126,6 +126,8 @@ jobs:
           node scripts/verify-support-approval-browser.mjs expiry
       - name: Verify actual operator credential expiry and held summary refusal
         run: node scripts/verify-support-approval-browser.mjs operator-expiry
+      - name: Verify bounded directory display and actual operator credential expiry
+        run: node scripts/verify-support-approval-browser.mjs operator-directory
       - run: node --test scripts/stage-runtime-packages.test.mjs
       - name: Verify real disposable PostgreSQL connections
         run: node --test database/integration-tests/postgres-runtime.test.mjs

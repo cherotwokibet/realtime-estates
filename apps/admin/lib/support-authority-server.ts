@@ -1,4 +1,5 @@
 import 'server-only';
+import { currentObservationTime } from './current-observation-time.ts';
 import { validateSupportSession } from '@realtor/domain';
 import { supportPreviewConfiguration } from './support-preview-configuration.ts';
 import { captureRecoveryScope } from './private-recovery-contract.ts';
@@ -25,7 +26,8 @@ export async function readSupportRecoveryScope(
     await r.body?.cancel();
     throw Error('Current admin authority unavailable.');
   }
-  const session = validateSupportSession(await readReferenceJson(r, 4096, signal), Date.now());
+  const raw = await readReferenceJson(r, 4096, signal);
+  const session = validateSupportSession(raw, await currentObservationTime(raw, signal));
   return {
     scope: captureRecoveryScope({
       instanceId: config.instanceId,

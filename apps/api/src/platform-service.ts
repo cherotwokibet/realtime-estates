@@ -242,16 +242,18 @@ export function createPlatformOperationsService(
         )
           throw new Refusal(403);
       });
+      const directoryValidUntil = Math.min(principal.expiresAt, started + 15000);
       const outgoing = response(200, {
-        policy: grant ? 'synthetic-platform-support-v1' : 'synthetic-platform-directory-v1',
+        policy: grant ? 'synthetic-platform-support-v1' : 'synthetic-platform-directory-lease-v1',
         ...(grant
           ? { summary: data, validUntil: Math.min(principal.expiresAt, originalLease!.validUntil) }
-          : { items: data, limit, after }),
+          : { items: data, limit, after, checkedAt: started, validUntil: directoryValidUntil }),
       });
       const finished = time();
       if (
         finished < started ||
         finished >= principal.expiresAt ||
+        (!grant && finished >= directoryValidUntil) ||
         (originalLease && finished >= originalLease.validUntil)
       )
         throw new Refusal(403);

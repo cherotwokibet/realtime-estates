@@ -148,7 +148,9 @@ test('directory uses a separate verified operator context, bounded sorted projec
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await r.json(), {
-    policy: 'synthetic-platform-directory-v1',
+    policy: 'synthetic-platform-directory-lease-v1',
+    checkedAt: start,
+    validUntil: start + 15000,
     items: [{ tenantId: tenant, slug: 'synthetic-a', displayName: 'Synthetic A', enabled: true }],
     limit: 1,
     after: null,
@@ -167,6 +169,23 @@ test('directory uses a separate verified operator context, bounded sorted projec
     assert.equal(x.queries.length, 0);
   }
 });
+test('directory lifetime is capped by the signed operator and refuses a slow response after its observation budget', async () => {
+  const short = setup({ verify: async () => ({ actorId: subject, expiresAt: start + 1000 }) });
+  const response = await short.service(request('/v1/platform/tenants'));
+  assert.equal(response.status, 200);
+  assert.equal((await response.json()).validUntil, start + 1000);
+  let now = start;
+  const slow = setup({
+    clock: () => now,
+    committed: (n) => {
+      if (n === 2) now = start + 15000;
+    },
+  });
+  const denied = await slow.service(request('/v1/platform/tenants'));
+  assert.equal(denied.status, 403);
+  assert.doesNotMatch(await denied.text(), /Synthetic A|tenantId/);
+});
+
 test('support summaries bind exact grant/company and commit an audit before fresh identity and SQL release checks', async () => {
   const f = setup();
   const r = await f.service(request());

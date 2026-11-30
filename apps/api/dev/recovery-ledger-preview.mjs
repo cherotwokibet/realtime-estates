@@ -263,7 +263,7 @@ export async function startRecoveryLedgerFixture(input) {
       if (
         holdNextOperatorReply &&
         request.method === 'GET' &&
-        /^\/v1\/platform\/support\/[0-9a-f-]+$/.test(path) &&
+        (path === '/v1/platform/tenants' || /^\/v1\/platform\/support\/[0-9a-f-]+$/.test(path)) &&
         response.status === 200
       ) {
         holdNextOperatorReply = false;

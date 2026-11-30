@@ -14,6 +14,7 @@ import {
 import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
 import type { RecoveryScope } from '../lib/private-recovery-contract.ts';
 import { validateSupportApprovalOriginalCommand } from '@realtor/domain';
+import { currentObservationTime } from '../lib/current-observation-time.ts';
 import { flushSync } from 'react-dom';
 import { createBoundedPrivateLease } from '../lib/bounded-private-lease.ts';
 import {
@@ -178,13 +179,23 @@ function SupportWorkspaceBody({
   }, [summary]);
   // Company status and audit are snapshots, cleared after 30s rather than presented as a live lease.
   useEffect(() => {
-    if (!state && !directory) return;
+    if (!state) return;
     const timer = setTimeout(() => {
       setState(null);
-      setDirectory(null);
     }, 30000);
     return () => clearTimeout(timer);
-  }, [state, directory]);
+  }, [state]);
+  useEffect(() => {
+    if (!directory) return;
+    const timer = setTimeout(
+      () => {
+        setDirectory(null);
+        setMessage('Directory display expired. Read again for current operator access.');
+      },
+      Math.max(0, directory.validUntil - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [directory]);
   async function run(
     profile: 'company' | 'operator',
     id: string | null,
@@ -262,7 +273,12 @@ function SupportWorkspaceBody({
         setSummary(validateOperatorSupportRead(data, id, Date.now()));
         setMessage('Audited support counts received. Access is rechecked on every read.');
       } else {
-        setDirectory(validateOperatorDirectory(data));
+        const current = validateOperatorDirectory(
+          data,
+          await currentObservationTime(data, abort.signal),
+        );
+        if (n !== generation.current || document.hidden) return;
+        setDirectory(current);
         setMessage(
           'First 25 company status records. This directory does not grant support access.',
         );
@@ -467,8 +483,8 @@ function SupportWorkspaceBody({
           Read audited support counts
         </button>
         {directory && (
-          <ul>
-            {directory.map((t) => (
+          <ul aria-label="Company status directory">
+            {directory.items.map((t) => (
               <li key={t.tenantId}>
                 {t.displayName} · {t.enabled ? 'Enabled' : 'Disabled'} · {t.tenantId}
               </li>

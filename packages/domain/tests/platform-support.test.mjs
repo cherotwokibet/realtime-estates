@@ -5,6 +5,7 @@ import {
   validateSupportApproval,
   validateSupportState,
   validateOperatorSupportRead,
+  validateOperatorDirectory,
 } from '../dist/index.js';
 const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const command = { operatorId: id(80), durationSeconds: 60, reason: 'Synthetic support' };
@@ -22,6 +23,34 @@ const state = {
   audit: [{ eventId: id(1), actorId: id(10), kind: 'approved', occurredAt: 100000 }],
   auditTruncated: false,
 };
+
+test('operator directories require a current bounded lease and reject legacy, future and overlong projections', () => {
+  const value = {
+    policy: 'synthetic-platform-directory-lease-v1',
+    items: [],
+    after: null,
+    limit: 25,
+    checkedAt: 100000,
+    validUntil: 115000,
+  };
+  assert.deepEqual(validateOperatorDirectory(value, 100000), {
+    items: [],
+    checkedAt: 100000,
+    validUntil: 115000,
+  });
+  for (const [data, now] of [
+    [value, 115000],
+    [value, 99999],
+    [value, NaN],
+    [{ ...value, validUntil: 115001 }, 100000],
+    [{ ...value, validUntil: 100000 }, 100000],
+    [{ ...value, policy: 'synthetic-platform-directory-v1' }, 100000],
+    [{ ...value, validUntil: '115000' }, 100000],
+    [{ ...value, privateToken: 'PRIVATE' }, 100000],
+    [{ policy: 'synthetic-platform-directory-v1', items: [], after: null, limit: 25 }, 100000],
+  ])
+    assert.throws(() => validateOperatorDirectory(data, now));
+});
 test('support contract separates stable original facts from current status and rejects private or contradictory projections', () => {
   assert.deepEqual(validateSupportState(state), state);
   assert.deepEqual(

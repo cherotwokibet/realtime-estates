@@ -12,7 +12,8 @@ import { ledgerTestProtection } from '../apps/admin/tests/helpers/recovery-ledge
 import { randomBytes } from 'node:crypto';
 const mode = process.argv[2];
 assert.ok(
-  process.argv.length === 3 && ['logout', 'expiry', 'operator-expiry'].includes(mode),
+  process.argv.length === 3 &&
+    ['logout', 'expiry', 'operator-expiry', 'operator-directory'].includes(mode),
   'Choose one owned support case.',
 );
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -168,6 +169,152 @@ async function reload() {
     }
   }, 'fresh document after reload');
 }
+async function verifyOperatorDirectoryExpiry(browser, canary) {
+  const shown = '!!document.querySelector(\'ul[aria-label="Company status directory"]\')';
+  const ready =
+    "!![...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID'))?.querySelector('input:not(:disabled)')";
+  await until(
+    async () =>
+      (await evaluate(visible)).includes(canary) &&
+      Object.keys(await evaluate(storage)).length === 0,
+    'approval acknowledged before directory rehearsal',
+  );
+  const directoryReloads = [];
+  async function readyDocument(label) {
+    await until(
+      () =>
+        evaluate(
+          ready +
+            " || document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
+        ),
+      label + ' resolved render',
+    );
+    const freshReload = await evaluate(
+      "document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
+    );
+    if (freshReload) await reload();
+    directoryReloads.push({ label, freshReload });
+    await until(() => evaluate(ready), label);
+  }
+  const original = await preview.inspect();
+  assert.equal(original.count, 1);
+  assert.equal(original.writes, 1);
+  assert.deepEqual(original.audits, [{ kind: 'approved', count: 1 }]);
+  await click('Read company status directory');
+  await until(() => evaluate(shown), 'bounded owned directory displayed');
+  await until(
+    async () => !(await evaluate(shown)),
+    '15-second directory observation expires',
+    20000,
+  );
+  checks.push(
+    'The signed SQL directory displays only for its bounded 15-second observation, even while the operator credential remains current.',
+  );
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt - 2500,
+    'directory read near real operator expiry',
+    100000,
+  );
+  await click('Read company status directory');
+  await until(() => evaluate(shown), 'directory displayed under remaining short credential');
+  assert.ok(Date.now() < preview.current.operatorCredentialExpiresAt);
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt,
+    'actual directory credential expiry',
+    5000,
+  );
+  await until(
+    async () => !(await evaluate(shown)),
+    'idle directory removed at signed credential expiry',
+  );
+  await click('Read company status directory');
+  await until(
+    () => evaluate("document.body.innerText.includes('Support access closed')"),
+    'expired directory read denied',
+  );
+  assert.ok(wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 401));
+  assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
+  checks.push(
+    'A directory read near actual operator credential expiry clears at that expiry; an expired request returns 401 without granting summary access or altering consent.',
+  );
+  launchOptions.operatorCredentialLifetimeSeconds = 45;
+  const prior = preview.current;
+  await preview.restart();
+  assert.notEqual(preview.current.signingFingerprint, prior.signingFingerprint);
+  assert.equal(preview.current.instanceId, prior.instanceId);
+  await reload();
+  await readyDocument('fresh directory document');
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt - 2500,
+    'held directory pre-expiry window',
+    60000,
+  );
+  assert.equal((await rpc('arm-operator-reply')).armed, true);
+  await click('Read company status directory');
+  await until(
+    async () => (await rpc('operator-reply-held')).held,
+    'actual successful directory held',
+    5000,
+  );
+  assert.ok(Date.now() < preview.current.operatorCredentialExpiresAt);
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt + 100,
+    'directory response held across signed expiry',
+    5000,
+  );
+  assert.equal((await rpc('release-operator-reply')).released, true);
+  await until(
+    () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 502),
+    'expired held directory refused by actual BFF',
+  );
+  assert.equal(await evaluate(shown), false);
+  assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
+  checks.push(
+    'A successful SQL directory held across actual credential expiry is refused by the unproxied BFF with 502; no directory rows render.',
+  );
+  delete launchOptions.operatorCredentialLifetimeSeconds;
+  await preview.restart();
+  await reload();
+  await readyDocument('fresh directory recovery document');
+  await click('Read company status directory');
+  await until(() => evaluate(shown), 'fresh signed operator directory');
+  const final = await preview.inspect();
+  assert.equal(final.count, 1);
+  assert.equal(final.writes, 0);
+  assert.equal(final.receiptDigest, original.receiptDigest);
+  assert.deepEqual(final.audits, [{ kind: 'approved', count: 1 }]);
+  checks.push(
+    'Fresh API/Next processes and signing keys restore bounded directory access while the original approval and sole approval audit remain unchanged; no summary-read audit or approval replay is created.',
+  );
+  console.log(
+    JSON.stringify({
+      policy: 'owned-operator-directory-expiry-browser-v1',
+      mode,
+      directoryReloads,
+      browser,
+      tests: checks,
+      networkInterceptionUsed: false,
+      clockSubstitutionUsed: false,
+      actualFileBackedPGlite: true,
+      actualNextAndSignedApi: true,
+      operatorCredentialExpiryVerified: true,
+      directoryExpiryVerified: true,
+      approvalRows: 1,
+      approvalAudits: 1,
+      summaryReadAudits: 0,
+      recoveryApprovalPosts: 0,
+      originalDigestBeforeAndAfter: original.receiptDigest,
+      wire,
+      protection:
+        process.platform === 'win32' ? 'windows-current-user-dpapi-v1' : 'owned-disposable-test-v1',
+      managedProviderVerified: false,
+      nativeDeviceVerified: false,
+      concurrentRevocationVerified: false,
+      finalSocketReleaseVerified: false,
+    }),
+  );
+}
+
 async function verifyOperatorExpiry(browser, canary) {
   const counts = "document.body.innerText.includes('Company support counts')";
   await until(
@@ -332,8 +479,8 @@ try {
     ...bundle,
     policy: 'owned-support-rehearsal-v1',
     port: await port(),
-    holdFirstSupportReply: mode !== 'operator-expiry',
-    operatorCredentialLifetimeSeconds: mode === 'operator-expiry' ? 90 : undefined,
+    holdFirstSupportReply: ['logout', 'expiry'].includes(mode),
+    operatorCredentialLifetimeSeconds: mode.startsWith('operator-') ? 90 : undefined,
     companyCredentialLifetimeSeconds: mode === 'expiry' ? 45 : undefined,
     testWrappingKey,
   };
@@ -429,6 +576,13 @@ try {
     () => evaluate("location.pathname==='/support' && document.readyState==='complete'"),
     'support document',
   );
+  await until(
+    () =>
+      evaluate(
+        "!![...document.querySelectorAll('label')].find(l=>l.textContent.startsWith('Named operator UUID'))?.querySelector('input:not(:disabled)') || document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
+      ),
+    'resolved initial support render',
+  );
   const initialUnavailableReload = await evaluate(
     "document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
   );
@@ -458,7 +612,9 @@ try {
     'approve enabled',
   );
   await click('Approve limited support');
-  if (mode === 'operator-expiry') {
+  if (mode === 'operator-directory') {
+    await verifyOperatorDirectoryExpiry(browser, canary);
+  } else if (mode === 'operator-expiry') {
     await verifyOperatorExpiry(browser, canary);
   } else {
     await until(

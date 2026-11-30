@@ -1,3 +1,4 @@
+import { currentObservationTime } from './current-observation-time.ts';
 import { validateSupportSession } from '@realtor/domain';
 import { captureRecoveryScope, recoveryObject } from './private-recovery-contract.ts';
 import { readBrowserDecodedJson } from './browser-decoded-json.ts';
@@ -52,7 +53,8 @@ export async function readSupportDisplayLease(
       throw Error('Support access unavailable.');
     }
   }
-  return validateSupportDisplayLease(await readBrowserDecodedJson(r, 4096, combined), Date.now());
+  const value = await readBrowserDecodedJson(r, 4096, combined);
+  return validateSupportDisplayLease(value, await currentObservationTime(value, combined));
 }
 
 export function validateObservedSupportDisplayLease(input: unknown, now: number) {

@@ -187,10 +187,17 @@ export function validateOperatorSupportRead(value: unknown, grant: string, now: 
     },
   };
 }
-export function validateOperatorDirectory(value: unknown) {
-  const v = supportFields(value, ['policy', 'items', 'after', 'limit']);
+export function validateOperatorDirectory(value: unknown, now: number) {
+  const v = supportFields(value, ['policy', 'items', 'after', 'limit', 'checkedAt', 'validUntil']);
+  const checkedAt = ms(v.checkedAt),
+    validUntil = ms(v.validUntil);
   if (
-    v.policy !== 'synthetic-platform-directory-v1' ||
+    v.policy !== 'synthetic-platform-directory-lease-v1' ||
+    !Number.isSafeInteger(now) ||
+    now < checkedAt ||
+    now >= validUntil ||
+    validUntil <= checkedAt ||
+    validUntil - checkedAt > 15000 ||
     v.limit !== 25 ||
     v.after !== null ||
     !Array.isArray(v.items) ||
@@ -198,7 +205,7 @@ export function validateOperatorDirectory(value: unknown) {
   )
     throw Error('Invalid operator directory.');
   let previous = '';
-  return v.items.map((x) => {
+  const items = v.items.map((x) => {
     const r = supportFields(x, ['tenantId', 'slug', 'displayName', 'enabled']),
       tenantId = id(r.tenantId);
     if (
@@ -217,6 +224,7 @@ export function validateOperatorDirectory(value: unknown) {
     previous = tenantId;
     return { tenantId, slug: r.slug, displayName: r.displayName, enabled: r.enabled };
   });
+  return { items, checkedAt, validUntil };
 }
 export function validateSupportState(value: unknown): SupportState {
   const v = supportFields(value, ['original', 'current', 'audit', 'auditTruncated']),

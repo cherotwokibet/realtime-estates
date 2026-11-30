@@ -180,7 +180,15 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
           signal: AbortSignal.timeout(3000),
         });
         if (response.status === 200) {
-          await response.body?.cancel();
+          // A 200 unavailable screen is not readiness for an intended authorized support rehearsal.
+          // Explicit agent-denial rehearsals still need their refused page to be reachable.
+          if (supportConsent && controls.membershipRole !== 'agent') {
+            const html = await response.text();
+            if (html.length > 256000 || !html.includes('Checking current support admin access')) {
+              await new Promise((r) => setTimeout(r, 100));
+              continue;
+            }
+          } else await response.body?.cancel();
           ready = true;
           break;
         }
