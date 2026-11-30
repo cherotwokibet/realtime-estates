@@ -1,0 +1,373 @@
+{
+  "checkpoint": 500,
+  "actualLocalWindowsBrowserCohortsPassed": 2,
+  "existingRegressionReportsPassed": 14,
+  "regressionSkipped": 0,
+  "networkInterceptionUsed": false,
+  "engine": "Owned file-backed PGlite; not network PostgreSQL concurrency",
+  "cohorts": {
+    "logout": {
+      "policy": "owned-support-approval-ack-browser-v1",
+      "mode": "logout",
+      "browser": "Chrome/158.0.8127.37",
+      "tests": [
+        "Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.",
+        "Logout notification closes private work before release of the actual committed approval acknowledgement; the exact envelope is preserved.",
+        "Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals."
+      ],
+      "networkInterceptionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "companyCredentialExpiryVerified": false,
+      "logoutNotificationVerified": true,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "initialApprovalPosts": 1,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "707a9c7ff4458d81ab0322446f3b3f71ade116cb236a405ab0d92615869ff385",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        }
+      ],
+      "protection": "windows-current-user-dpapi-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "powerLossOrCrashVerified": false,
+      "closedTabRestoreVerified": false
+    },
+    "expiry": {
+      "policy": "owned-support-approval-ack-browser-v1",
+      "initialUnavailableReload": false,
+      "postRestartUnavailableReload": false,
+      "mode": "expiry",
+      "browser": "Chrome/158.0.8127.37",
+      "tests": [
+        "Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.",
+        "Actual signed company credential expiry closes idle private work and withholds the committed acknowledgement while preserving its exact envelope.",
+        "Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals."
+      ],
+      "networkInterceptionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "companyCredentialExpiryVerified": true,
+      "logoutNotificationVerified": false,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "initialApprovalPosts": 1,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "e80458ee7e3ccb9dd63f3dff15661acb22bd3ebe03c03fc05b9703347d8b4824",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 502
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 403
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        }
+      ],
+      "protection": "windows-current-user-dpapi-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "powerLossOrCrashVerified": false,
+      "closedTabRestoreVerified": false
+    }
+  },
+  "earlierReadinessFailuresRetained": [
+    "initial-support500-expiry-browser.txt",
+    "second-support500-expiry-browser.txt",
+    "third-support500-expiry-browser.txt"
+  ],
+  "readinessReliabilityFixClaimed": false,
+  "linuxCiVerified": true,
+  "managedProviderVerified": false,
+  "nativeDeviceVerified": false,
+  "whole10_3Accepted": false,
+  "acceptedDeliverables": 57,
+  "openGates": 14,
+  "billingChangesMade": false,
+  "sourceCommit": "73a06e6fcb642f8098970da47b02ebb10ca9869d",
+  "ciRun": 46503513139,
+  "ciUrl": "https://github.com/cherotwokibet/realtime-estates/actions/runs/46503513139",
+  "allCiJobsPassed": 7,
+  "actualLinuxBrowserCohortsPassed": 2,
+  "linuxCohorts": {
+    "logout": {
+      "policy": "owned-support-approval-ack-browser-v1",
+      "initialUnavailableReload": false,
+      "postRestartUnavailableReload": false,
+      "mode": "logout",
+      "browser": "Chrome/158.0.8127.36",
+      "tests": [
+        "Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.",
+        "Logout notification closes private work before release of the actual committed approval acknowledgement; the exact envelope is preserved.",
+        "Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals."
+      ],
+      "networkInterceptionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "companyCredentialExpiryVerified": false,
+      "logoutNotificationVerified": true,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "initialApprovalPosts": 1,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "7789c351a3955b1043576bcf7acfd23b2a7477870d9a0a3985406e787a69a3b7",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        }
+      ],
+      "protection": "owned-disposable-test-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "powerLossOrCrashVerified": false,
+      "closedTabRestoreVerified": false
+    },
+    "expiry": {
+      "policy": "owned-support-approval-ack-browser-v1",
+      "initialUnavailableReload": false,
+      "postRestartUnavailableReload": false,
+      "mode": "expiry",
+      "browser": "Chrome/158.0.8127.36",
+      "tests": [
+        "Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.",
+        "Actual signed company credential expiry closes idle private work and withholds the committed acknowledgement while preserving its exact envelope.",
+        "Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals."
+      ],
+      "networkInterceptionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "companyCredentialExpiryVerified": true,
+      "logoutNotificationVerified": false,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "initialApprovalPosts": 1,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "de04c9902fda040ae89b2e55a2c2b2961c3c50d662dc0730fce3a405091b44bd",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 502
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 403
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        }
+      ],
+      "protection": "owned-disposable-test-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "powerLossOrCrashVerified": false,
+      "closedTabRestoreVerified": false
+    }
+  },
+  "existingNetworkPostgresReportedTests": 45
+}
