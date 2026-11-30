@@ -18,6 +18,18 @@ test('owned settings CLI refuses production, missing mode and ambiguous initiali
   for (const [environment, args] of [
     ['production', ['--mode', 'owned-settings-rehearsal-v1', '--initialize', 'new-disposable-v1']],
     ['development', ['--initialize', 'new-disposable-v1']],
+    ['production', ['--mode', 'owned-support-rehearsal-v1', '--initialize', 'new-disposable-v1']],
+    [
+      'development',
+      [
+        '--mode',
+        'owned-support-rehearsal-v1',
+        '--initialize',
+        'new-disposable-v1',
+        '--root',
+        directory,
+      ],
+    ],
     [
       'development',
       [

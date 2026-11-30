@@ -11,6 +11,8 @@ import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
 import { createApiService } from '../dist/service.js';
 import { createDevelopmentServer } from '../dist/http.js';
 import { createIdentityVerifier, parseBearerHeader } from '../dist/auth.js';
+import { createCompanySupportService } from '../dist/company-support-service.js';
+import { createPlatformOperationsService } from '../dist/platform-service.js';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const marker = 'owned-disposable-recovery-ledger-v1\n';
 export async function ownedLedgerRoot(root) {
@@ -76,6 +78,21 @@ export async function startRecoveryLedgerFixture(input) {
           'INSERT INTO app_private.memberships(tenant_id,user_id,role) VALUES($1,$2,$3)',
           [id(1), id(actor), role],
         );
+      if (input.supportConsent === true) {
+        await db.exec(
+          await readFile(
+            new URL('../../../database/proposals/platform-operations.sql', import.meta.url),
+            'utf8',
+          ),
+        );
+        await db.query('INSERT INTO platform_private.operators(user_id) VALUES($1)', [id(80)]);
+      }
+    }
+    if (input.supportConsent === true) {
+      const exists = await db.query(
+        "SELECT to_regprocedure('app_api.platform_support_state(uuid)') IS NOT NULL AS installed",
+      );
+      if (exists.rows[0]?.installed !== true) throw Error('Owned support ledger unavailable.');
     }
     if (input.membershipRole !== undefined) {
       if (!['admin', 'agent'].includes(input.membershipRole)) throw Error('Invalid fixture role');
@@ -117,6 +134,70 @@ export async function startRecoveryLedgerFixture(input) {
     let queue = Promise.resolve(),
       corrupt = input.corruptFirstReply === true,
       writeRequests = 0;
+    const database = {
+      transaction: (context, fn) => {
+        const run = queue.then(() => asActor(db, context.tenantId, context.actorId, () => fn(db)));
+        queue = run.catch(() => {});
+        return run;
+      },
+    };
+    const support =
+      input.supportConsent === true
+        ? createCompanySupportService({
+            mode: 'synthetic-platform-operations-v1',
+            tenantId: id(1),
+            verifyAuthorization: (r) =>
+              verify(parseBearerHeader(r.headers.get('authorization') ?? undefined)),
+            database,
+          })
+        : null;
+    const operatorAudience = 'owned-support-operator497';
+    const operatorVerifier = createIdentityVerifier({
+      issuer,
+      audience: operatorAudience,
+      jwksUrl: issuer + '/jwks',
+      allowLoopbackHttpForTests: true,
+    });
+    const operatorBearerToken =
+      input.supportConsent === true
+        ? await new SignJWT({})
+            .setProtectedHeader({ alg: 'RS256', kid })
+            .setIssuer(issuer)
+            .setAudience(operatorAudience)
+            .setSubject(id(80))
+            .setIssuedAt()
+            .setExpirationTime('5m')
+            .sign(keys.privateKey)
+        : null;
+    const operator =
+      input.supportConsent === true
+        ? createPlatformOperationsService({
+            mode: 'synthetic-platform-operations-v1',
+            verifyAuthorization: (r) =>
+              operatorVerifier(parseBearerHeader(r.headers.get('authorization') ?? undefined)),
+            database: {
+              transaction: (context, fn) => {
+                const run = queue.then(async () => {
+                  await db.exec('BEGIN;SET LOCAL ROLE platform_runtime');
+                  try {
+                    await db.query(
+                      "SELECT set_config('realtor.platform_actor_id',$1,true),set_config('realtor.tenant_id','',true),set_config('realtor.actor_id','',true)",
+                      [context.operatorId],
+                    );
+                    const value = await fn(db);
+                    await db.exec('COMMIT');
+                    return value;
+                  } catch (e) {
+                    await db.exec('ROLLBACK');
+                    throw e;
+                  }
+                });
+                queue = run.catch(() => {});
+                return run;
+              },
+            },
+          })
+        : null;
     const service = createApiService({
       tenantId: id(1),
       privacyNoticeVersion: audience,
@@ -139,17 +220,27 @@ export async function startRecoveryLedgerFixture(input) {
       },
     });
     const server = createDevelopmentServer(async (request, source) => {
+      const path = new URL(request.url).pathname;
       const isWrite =
         request.method === 'POST' &&
-        new URL(request.url).pathname.startsWith('/v2/staff/company-settings/operations/');
+        (input.supportConsent === true
+          ? /^\/v1\/company\/support\/[0-9a-f-]+$/.test(path)
+          : path.startsWith('/v2/staff/company-settings/operations/'));
       if (isWrite) writeRequests++;
-      const response = await service(request, source);
+      const response = await (support && path.startsWith('/v1/company/')
+        ? support(request)
+        : operator && path.startsWith('/v1/platform/')
+          ? operator(request)
+          : service(request, source));
       if (corrupt && isWrite && response.status === 200) {
         corrupt = false;
         await response.body?.cancel();
         return Response.json(
           { syntheticReplyCorruption: true },
-          { headers: { 'Cache-Control': 'no-store' } },
+          {
+            status: input.supportConsent === true ? 503 : 200,
+            headers: { 'Cache-Control': 'no-store' },
+          },
         );
       }
       return response;
@@ -159,11 +250,31 @@ export async function startRecoveryLedgerFixture(input) {
     return {
       origin,
       bearerToken,
+      operatorBearerToken,
       subject,
       signingFingerprint: createHash('sha256').update(JSON.stringify(jwk)).digest('hex'),
       writeRequests: () => writeRequests,
       inspect: async () => {
         await queue;
+        if (input.supportConsent === true) {
+          const rows = (
+            await db.query(
+              'SELECT id,tenant_id,operator_id,approver_id,duration_seconds,reason,approved_at,expires_at,revoked_at FROM platform_private.support_grants ORDER BY id',
+            )
+          ).rows;
+          const audits = (
+            await db.query(
+              'SELECT kind,count(*)::int AS count FROM platform_private.audit_events GROUP BY kind ORDER BY kind',
+            )
+          ).rows;
+          return {
+            count: rows.length,
+            receiptDigest: rows.length
+              ? createHash('sha256').update(JSON.stringify(rows[0])).digest('hex')
+              : null,
+            audits,
+          };
+        }
         const rows = (
           await db.query(
             'SELECT app_private.company_settings_record_json(r) AS receipt FROM app_private.company_settings_records r ORDER BY version',

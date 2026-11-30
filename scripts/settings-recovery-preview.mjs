@@ -50,9 +50,16 @@ async function stopChild(child) {
   }
 }
 export async function startSettingsRecoveryPreview(options) {
+  return startOwnedRecoveryPreview(options, false);
+}
+export async function startSupportRecoveryPreview(options) {
+  return startOwnedRecoveryPreview(options, true);
+}
+async function startOwnedRecoveryPreview(options, supportConsent) {
   if (
     process.env.NODE_ENV === 'production' ||
-    options?.policy !== 'owned-settings-rehearsal-v1' ||
+    options?.policy !==
+      (supportConsent ? 'owned-support-rehearsal-v1' : 'owned-settings-rehearsal-v1') ||
     !Number.isInteger(options.port) ||
     options.port < 1024 ||
     options.port > 65535
@@ -95,11 +102,13 @@ export async function startSettingsRecoveryPreview(options) {
       root: options.root,
       initialize,
       corruptFirstReply: initialize && options.loseFirstReply === true,
+      supportConsent,
       ...controls,
     });
     const inherited = Object.fromEntries(
       Object.entries(process.env).filter(
-        ([k]) => !/^(?:STAFF_|WEB_|PRIVATE_RECOVERY_|API_ORIGIN$|ALLOW_LOOPBACK_API$)/i.test(k),
+        ([k]) =>
+          !/^(?:SUPPORT_|STAFF_|WEB_|PRIVATE_RECOVERY_|API_ORIGIN$|ALLOW_LOOPBACK_API$)/i.test(k),
       ),
     );
     child = spawn(
@@ -126,6 +135,16 @@ export async function startSettingsRecoveryPreview(options) {
           STAFF_PREVIEW_TOKEN: fixture.bearerToken,
           STAFF_PREVIEW_INSTANCE: custody.instances.staff,
           ...custody.environment,
+          ...(supportConsent
+            ? {
+                SUPPORT_PREVIEW_MODE: 'synthetic',
+                SUPPORT_PREVIEW_INSTANCE: custody.instances.staff,
+                SUPPORT_COMPANY_ORIGIN: fixture.origin,
+                SUPPORT_OPERATOR_ORIGIN: fixture.origin,
+                SUPPORT_COMPANY_TOKEN: fixture.bearerToken,
+                SUPPORT_OPERATOR_TOKEN: fixture.operatorBearerToken,
+              }
+            : {}),
         },
       },
     );
@@ -141,7 +160,9 @@ export async function startSettingsRecoveryPreview(options) {
     while (Date.now() < deadline) {
       if (spawnFailure || child.exitCode !== null) break;
       try {
-        const response = await fetch(origin + '/settings', { signal: AbortSignal.timeout(3000) });
+        const response = await fetch(origin + (supportConsent ? '/support' : '/settings'), {
+          signal: AbortSignal.timeout(3000),
+        });
         if (response.status === 200) {
           await response.body?.cancel();
           ready = true;
@@ -228,7 +249,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         fail();
       flags.set(args[i], args[i + 1]);
     }
-    if (flags.get('--mode') !== 'owned-settings-rehearsal-v1') fail();
+    const selectedMode = flags.get('--mode');
+    if (!['owned-settings-rehearsal-v1', 'owned-support-rehearsal-v1'].includes(selectedMode))
+      fail();
     const initialize = flags.get('--initialize');
     if (initialize !== undefined && initialize !== 'new-disposable-v1') fail();
     let bundle;
@@ -241,9 +264,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         file: flags.get('--file'),
         custodyId: flags.get('--custody-id'),
       };
-    preview = await startSettingsRecoveryPreview({
+    const start =
+      selectedMode === 'owned-support-rehearsal-v1'
+        ? startSupportRecoveryPreview
+        : startSettingsRecoveryPreview;
+    preview = await start({
       ...bundle,
-      policy: 'owned-settings-rehearsal-v1',
+      policy: selectedMode,
       port: Number(flags.get('--port') ?? '3001'),
       initialize: !!initialize,
     });
@@ -251,7 +278,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     process.once('SIGTERM', interrupt);
     console.log(
       JSON.stringify({
-        policy: 'owned-settings-rehearsal-v1',
+        policy: selectedMode,
         ...bundle,
         origin: preview.current.origin,
       }),

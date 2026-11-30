@@ -1,3 +1,13 @@
+## Support full-process recovery locally verified 497 - 30 November 2026 EAT
+
+Owned file-backed support rehearsal reuses protected custody and the maintained screen. Two new subprocess tests and twelve existing regression reports passed. Actual Windows DPAPI plus compiled Next browser preserved a withheld-success approval across complete launcher/API/Next process replacement, denied agent-role recovery, then restored the same grant/expiry under current admin access with one ledger/audit and zero replay writes. Confirmed release survived reload. See docs/platform-operations.md and support497-local proof. Graceful restart is verified; crash/power loss, tab closure, held/logout/idle-expiry races, actual hosted sessions and wire/concurrency are not.
+
+Next exact-source CI and private tracker publication preserving all 1,088 browser notes/manual fields. Then close held-response/logout/idle-expiry and hosted identity gaps before whole 10-3. Billing disabled, 57/97 accepted, all 14 gates open; root continues.
+
+## Active full-process support recovery verification 497 - 30 November 2026 EAT
+
+Both checkouts are clean after 496 (5cab628/6dc72f9). Root will reuse the owned file-backed SQL ledger and protected recovery custody to verify support approval retention across replacement API/Next launcher processes, including fresh signing keys and current admin role denial/restoration. Keep default preview ephemeral; add only explicit owned-disposable rehearsal. Never claim crash/power-loss, tab-close restore or managed-provider/device verification. Preserve billing disabled, 57/97 accepted, all 14 gates open, 1,088 browser notes and all earlier exports.
+
 ## Published encrypted support recovery 496 - 30 November 2026 EAT
 
 Private dashboard 6dc72f9b2bb69bc1637e8d0e2efe94c4eaf1d077/version 400 deployed successfully as appgdep_6b0d3e2fce8c81918f869a16fae19d41. Exact saved source and authenticated browser heading/progress verified. All 1,086 prior browser notes and 27 checked tasks/manual fields survived; 1,088 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and earlier Android 474 archive hash passed. Receipt: docs/evidence/pilot496-publication.json.

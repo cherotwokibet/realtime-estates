@@ -32,7 +32,8 @@
     "test:admin-audit-screen": "npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/api && npm run build --workspace=@realtor/api-client && tsc -p apps/admin/tsconfig.tests.json && node --conditions=react-server --test --test-concurrency=1 apps/admin/tests/admin-audit.test.mjs apps/admin/integration-tests/admin-audit-flow.test.mjs && node --test apps/admin/ui-tests/admin-audit-ui.test.mjs",
     "dev:admin-audit": "npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/api && npm run build --workspace=@realtor/api-client && node --max-old-space-size=512 scripts/admin-audit-preview.mjs",
     "dev:floor-plan-preview": "npm run build:packages && npm run build --workspace=@realtor/api && node scripts/floor-plan-preview.mjs",
-    "dev:support-preview": "npm run build:packages && npm run build --workspace=@realtor/api && node scripts/support-preview.mjs"
+    "dev:support-preview": "npm run build:packages && npm run build --workspace=@realtor/api && node scripts/support-preview.mjs",
+    "dev:support-recovery-preview": "npm run build:packages && npm run build --workspace=@realtor/api && npm run build --workspace=@realtor/admin && node scripts/settings-recovery-preview.mjs --mode owned-support-rehearsal-v1 --initialize new-disposable-v1 --port 3007"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",

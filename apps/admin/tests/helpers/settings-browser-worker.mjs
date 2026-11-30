@@ -1,5 +1,8 @@
 /** Owned IPC worker for replacing the entire local API/Next launcher process. No secret output. */
-import { startSettingsRecoveryPreview } from '../../../../scripts/settings-recovery-preview.mjs';
+import {
+  startSettingsRecoveryPreview,
+  startSupportRecoveryPreview,
+} from '../../../../scripts/settings-recovery-preview.mjs';
 import { ledgerTestProtection } from './recovery-ledger-protection.mjs';
 let preview,
   queue = Promise.resolve();
@@ -10,7 +13,11 @@ process.on('message', (message) => {
       let value;
       if (action === 'start' && !preview) {
         const { testWrappingKey, ...options } = message.options;
-        preview = await startSettingsRecoveryPreview({
+        const start =
+          options.policy === 'owned-support-rehearsal-v1'
+            ? startSupportRecoveryPreview
+            : startSettingsRecoveryPreview;
+        preview = await start({
           ...options,
           custodyOptions: ledgerTestProtection(testWrappingKey),
         });
