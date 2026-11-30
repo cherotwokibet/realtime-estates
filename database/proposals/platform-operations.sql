@@ -96,9 +96,9 @@ BEGIN
   INSERT INTO platform_private.audit_events(tenant_id,grant_id,actor_id,kind) VALUES(prior.tenant_id,prior.id,app_private.context_actor(),'revoked');
  END IF;
 END $$;
-CREATE FUNCTION app_platform.support_summary(p_grant uuid) RETURNS jsonb
+CREATE FUNCTION platform_private.authorized_support_grant(p_grant uuid) RETURNS platform_private.support_grants
 LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
-DECLARE actor uuid;g platform_private.support_grants;tenant uuid;event_id uuid;result jsonb;
+DECLARE actor uuid;g platform_private.support_grants;tenant uuid;
 BEGIN
  actor:=platform_private.assert_operator();
  -- Find only a candidate owned by this operator, then use the same tenant-first lock order as approval/revocation.
@@ -110,6 +110,23 @@ BEGIN
  PERFORM 1 FROM app_private.memberships WHERE tenant_id=tenant AND user_id=g.approver_id AND active AND role='admin' FOR SHARE;
  IF NOT FOUND OR g.revoked_at IS NOT NULL OR g.expires_at<=clock_timestamp()
  THEN RAISE EXCEPTION 'Access denied' USING ERRCODE='42501'; END IF;
+ RETURN g;
+END $$;
+CREATE FUNCTION app_platform.operator_authority() RETURNS uuid
+LANGUAGE sql SECURITY DEFINER SET search_path=pg_catalog AS $$ SELECT platform_private.assert_operator() $$;
+CREATE FUNCTION app_platform.support_authority(p_grant uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE g platform_private.support_grants;
+BEGIN
+ g:=platform_private.authorized_support_grant(p_grant);
+ RETURN jsonb_build_object('tenantId',g.tenant_id,'grantId',g.id,'operatorId',g.operator_id,'validUntil',floor(extract(epoch FROM g.expires_at)*1000)::bigint);
+END $$;
+CREATE FUNCTION app_platform.support_summary(p_grant uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE actor uuid;g platform_private.support_grants;tenant uuid;event_id uuid;result jsonb;
+BEGIN
+ g:=platform_private.authorized_support_grant(p_grant);
+ actor:=g.operator_id;tenant:=g.tenant_id;
  -- A successful read never escapes before its append-only access audit commits.
  INSERT INTO platform_private.audit_events(tenant_id,grant_id,actor_id,kind) VALUES(tenant,g.id,actor,'support_summary_read') RETURNING id INTO event_id;
  result:=jsonb_build_object('tenantId',tenant,'grantId',g.id,'auditId',event_id,
@@ -121,5 +138,5 @@ END $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA platform_private,app_platform FROM PUBLIC,api_runtime,platform_runtime,media_coordinator,media_maintenance;
 REVOKE ALL ON FUNCTION app_api.approve_platform_support(uuid,uuid,integer,text),app_api.revoke_platform_support(uuid) FROM PUBLIC,platform_runtime,media_coordinator,media_maintenance;
 GRANT EXECUTE ON FUNCTION app_api.approve_platform_support(uuid,uuid,integer,text),app_api.revoke_platform_support(uuid) TO api_runtime;
-GRANT EXECUTE ON FUNCTION app_platform.tenant_statuses(uuid,integer),app_platform.support_summary(uuid) TO platform_runtime;
+GRANT EXECUTE ON FUNCTION app_platform.tenant_statuses(uuid,integer),app_platform.support_summary(uuid),app_platform.operator_authority(),app_platform.support_authority(uuid) TO platform_runtime;
 COMMIT;

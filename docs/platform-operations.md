@@ -29,3 +29,15 @@ The separate operator registry has no application enrollment endpoint. Provision
 5. Verify late-expiry during a delayed audit, real concurrent revocation and role/approver changes, signed wrong-audience/company/actor headers, audit rollback, current original recovery and actual browser sessions. Only then review full 10-3 acceptance; retain independent provider/IAM/device/UAT/cutover gates.
 
 The approval result currently combines stable original approval facts with current `revokedAt`. The connected contract must keep immutable approval facts separate from current lease status; a status change is not permission to replace or renew the original. Successful support refreshes deliberately append separate access events, even when counts are unchanged.
+
+## Connected operator read service 494 (verification in progress)
+
+`apps/api/src/platform-service.ts` now implements standalone GET `/v1/platform/tenants` and `/v1/platform/support/{grant}`. It is default-off, refuses production and is not mounted in the ordinary company API. A trusted dedicated verifier must supply a current canonical operator identity and expiry. Company/role/actor claims and posted authority headers never select SQL context. Strict bounded contracts reject crossed grants/companies, unsafe counts, malformed pages and unexpected private fields; responses use no-store.
+
+`PlatformRuntimeDatabase` independently attests the actual login/profile before installing only the verified operator context. Owner, ordinary API, inherited/administrative, raw-table-access and schema-owner profiles refuse. Every transaction clears ordinary company/actor context. A failed rollback destroys the connection. No provider pool or real credential is provisioned.
+
+The service checks identity and current operator/consent authority again after the audited data transaction commits, then constructs the bounded response and checks expiry before returning it. A committed audit describes an authorized SQL read attempt; it does not prove that a browser received withheld data. Pure authority reads do not create duplicate access audits. Millisecond lease projection rounds down conservatively. Actual Node HTTP/socket release, concurrent revocation and operator/company UI lifetimes still need verification.
+
+Local focused19/19 passed: isolated profile guards, post-commit identity/revocation/expiry and malformed projections, actual RS256/JWKS/HTTP with restricted-role PGlite, plus the maintained SQL cases. An initial missing fixture export and DOM-library Headers.keys build error were corrected. The network PostgreSQL runner now includes a real signed HTTP service backed by an isolated platform pool, ordinary API-pool refusal and post-commit consent revocation; that new path is pending current-source CI.
+
+Next complete the maintained company consent/status/audit and separate operator screens with signed routing/session/original recovery, then verify actual browser and final wire/concurrent-revocation behavior before reviewing whole10-3. The read service alone does not close that task.57/97 (59%) and all14 release gates remain unchanged; billing stays disabled.

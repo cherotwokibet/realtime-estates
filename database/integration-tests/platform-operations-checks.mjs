@@ -1,3 +1,9 @@
+import { createServer } from 'node:http';
+import { generateKeyPair, exportJWK, SignJWT } from 'jose';
+import { createPlatformOperationsService } from '../../apps/api/dist/platform-service.js';
+import { PlatformRuntimeDatabase } from '../../apps/api/dist/platform-database.js';
+import { createIdentityVerifier, parseBearerHeader } from '../../apps/api/dist/auth.js';
+import { createDevelopmentServer } from '../../apps/api/dist/http.js';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -95,6 +101,136 @@ export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
           await owner.query(
             'DROP TRIGGER delay_test ON platform_private.audit_events; DROP FUNCTION platform_private.delay_test_audit()',
           );
+        }
+      },
+    );
+
+    await t.test(
+      'signed operator HTTP binds real isolated platform pool and rechecks consent after commit',
+      async () => {
+        const id = (n) => '00000000-0000-4000-8000-' + String(n + 493000).padStart(12, '0');
+        const servers = [];
+        const url = new URL(ownerUrl);
+        url.username = 'staging_ci_platform_runtime';
+        url.password = 'synthetic-ci-platform-only';
+        const pool = new pg.Pool({
+          connectionString: url.href,
+          max: 2,
+          connectionTimeoutMillis: 5000,
+          statement_timeout: 10000,
+        });
+        const runtime = new PlatformRuntimeDatabase(pool);
+        const listen = (s) =>
+          new Promise((resolve, reject) => {
+            s.once('error', reject);
+            s.listen(0, '127.0.0.1', () => resolve('http://127.0.0.1:' + s.address().port));
+          });
+        const close = (s) =>
+          new Promise((resolve) => {
+            s.closeAllConnections();
+            s.close(resolve);
+          });
+        try {
+          for (const grant of [104, 105])
+            await runner('api_runtime', id(1), id(10), () =>
+              db.query('SELECT app_api.approve_platform_support($1,$2,900,$3)', [
+                id(grant),
+                id(80),
+                'Synthetic signed platform HTTP',
+              ]),
+            );
+          const keys = await generateKeyPair('RS256'),
+            jwk = {
+              ...(await exportJWK(keys.publicKey)),
+              alg: 'RS256',
+              kid: 'platform494-network',
+              use: 'sig',
+            };
+          const jwks = createServer((_req, res) => {
+            res.writeHead(200, { 'content-type': 'application/json' });
+            res.end(JSON.stringify({ keys: [jwk] }));
+          });
+          servers.push(jwks);
+          const issuer = await listen(jwks);
+          const verify = createIdentityVerifier({
+            issuer,
+            audience: 'synthetic-platform494-network',
+            jwksUrl: issuer + '/jwks',
+            allowLoopbackHttpForTests: true,
+          });
+          let revokeAfterCommit = false,
+            captured = false;
+          const service = createPlatformOperationsService({
+            mode: 'synthetic-platform-operations-v1',
+            verifyAuthorization: (r) =>
+              verify(parseBearerHeader(r.headers.get('authorization') ?? undefined)),
+            database: {
+              transaction: async (ctx, fn) => {
+                const result = await runtime.transaction(ctx, fn);
+                if (revokeAfterCommit && !captured) {
+                  captured = true;
+                  await runner('api_runtime', id(1), id(10), () =>
+                    db.query('SELECT app_api.revoke_platform_support($1)', [id(105)]),
+                  );
+                }
+                return result;
+              },
+            },
+          });
+          const server = createDevelopmentServer(service);
+          servers.push(server);
+          const origin = await listen(server);
+          const token = (subject = id(80), audience = 'synthetic-platform494-network') =>
+            new SignJWT({ role: 'admin', tenantId: id(2), actorId: id(10) })
+              .setProtectedHeader({ alg: 'RS256', kid: jwk.kid })
+              .setIssuer(issuer)
+              .setAudience(audience)
+              .setSubject(subject)
+              .setIssuedAt()
+              .setExpirationTime('5m')
+              .sign(keys.privateKey);
+          const request = async (path, subject, audience) =>
+            fetch(origin + path, {
+              headers: { authorization: 'Bearer ' + (await token(subject, audience)) },
+              redirect: 'error',
+            });
+          let r = await request('/v1/platform/tenants?after=' + id(0) + '&limit=1');
+          assert.equal(r.status, 200);
+          assert.equal((await r.json()).items[0].tenantId, id(1));
+          r = await request('/v1/platform/support/' + id(104));
+          assert.equal(r.status, 200);
+          assert.equal((await r.json()).summary.listingCount, 2);
+          assert.equal((await request('/v1/platform/tenants', id(10))).status, 403);
+          assert.equal(
+            (await request('/v1/platform/tenants', id(80), 'synthetic-company-audience')).status,
+            401,
+          );
+          revokeAfterCommit = true;
+          r = await request('/v1/platform/support/' + id(105));
+          assert.equal(r.status, 403);
+          assert.ok(!(await r.text()).includes('listingCount'));
+          const apiUrl = new URL(ownerUrl);
+          apiUrl.username = 'staging_ci_runtime';
+          apiUrl.password = 'synthetic-ci-runtime-only';
+          const apiPool = new pg.Pool({
+            connectionString: apiUrl.href,
+            max: 1,
+            connectionTimeoutMillis: 5000,
+          });
+          try {
+            await assert.rejects(
+              new PlatformRuntimeDatabase(apiPool).transaction(
+                { operatorId: id(80), correlationId: id(999) },
+                (q) => q.query('SELECT app_platform.tenant_statuses(NULL,1)'),
+              ),
+              (e) => e.code === 'UNSAFE_PLATFORM_DATABASE_ROLE',
+            );
+          } finally {
+            await apiPool.end();
+          }
+        } finally {
+          for (const server of servers.reverse()) await close(server);
+          await pool.end();
         }
       },
     );

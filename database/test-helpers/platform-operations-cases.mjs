@@ -158,6 +158,18 @@ export async function verifyPlatformOperationsCandidate(
     'successful support read exposes only scoped minimal counts and creates an immutable audit first',
     async () => {
       const a = await summary(db);
+      const current = await operator(db, 80, () =>
+        scalar(db, 'SELECT app_platform.support_authority($1)', [id(100)]),
+      );
+      assert.equal(current.tenantId, id(1));
+      assert.equal(current.grantId, id(100));
+      assert.equal(current.operatorId, id(80));
+      assert.ok(Number.isSafeInteger(current.validUntil) && current.validUntil > Date.now());
+      assert.equal(
+        await operator(db, 80, () => scalar(db, 'SELECT app_platform.operator_authority()')),
+        id(80),
+      );
+
       assert.deepEqual(Object.keys(a).sort(), [
         'auditId',
         'grantId',

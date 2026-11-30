@@ -1,3 +1,9 @@
+##494 operator service locally verified; network CI next - 30 November 2026 EAT
+
+Standalone default-off/production-refusing signed operator directory/support service and separate attested platform-pool adapter now compile. Local focused19/19 and full formatting passed. Actual local RS256/JWKS/HTTP/PGlite tests cover audience, registry vs signed company-role claims, scoped counts and post-commit revocation withholding. Pure operator/consent guards recheck live SQL authority after commit; identity/expiry are checked after constructing the bounded response. Current-source network pool/service case is added but unrun locally; CI must verify it. No company-consent HTTP/UI, operator screen, final Node/socket release, concurrent/browser or whole10-3 pass.57/97/all14 gates/billing disabled unchanged.
+
+Next await exact-source CI, publish truthful bounded service evidence, then complete maintained company consent/status/audit and separate operator screens with verified session/original recovery, final wire release and actual browser/concurrent revocation tests. Do not substitute this read service for whole10-3 acceptance. Root only.
+
 ## Published platform support foundation 493 - 30 November 2026 EAT
 
 Private dashboard89e74ca348790c8c743714a0463f8bf002250e64/version397 deployed successfully as appgdep_6b0ca1e8299881918fb2b6445eb5af91. Exact version/source/status reconciled after the client result-store wrapper error; no duplicate save. Authenticated deployed browser verifies the corrected checkpoint heading/punctuation,57/97 (59%),0/14 gates and27 manual checks. All1080 prior browser notes/manual fields preserved, now1082 notes; export retained without overwrite. Three dashboard tests and actual export replay passed; selected proof/doc bytes and earlier474 APK hash match. Receipt pilot493-publication.json.
