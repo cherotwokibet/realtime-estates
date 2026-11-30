@@ -1,3 +1,11 @@
+## Published signed operator read service 494 - 30 November 2026 EAT
+
+The private dashboard at commit 0e21d5000ea33c14f0526fad09a4de92e07f0c15, version 398, deployed successfully as appgdep_6b0cf79dd46081918f51860ff96f9973. Exact saved source and authenticated browser heading/progress verified. All 1,082 earlier browser notes and 27 manual checked tasks/fields survived; 1,084 notes now exported without overwriting prior files. Three dashboard tests, actual export replay, proof bytes and earlier Android 474 archive hash passed. Receipt: docs/evidence/pilot494-publication.json.
+
+Source 15661a6 passed all seven CI 46350005827 jobs. Local focused 19/19 and the real isolated PostgreSQL 17.12 signed HTTP case passed; 44 reported nested PostgreSQL tests include existing cases. This closes the standalone operator read service verification checkpoint; whole 10-3 stays open. No normal migration, ordinary API route, production, billing, provider or device activation occurred. Published acceptance remains 57/97 (59%); all 14 stage gates remain open.
+
+Exact next: implement company consent/status/audit commands and both maintained company/operator views as a connected workflow. Separate stable approval originals from current revoked/expired state; recover uncertain outcomes without renewing access. Verify actual sessions, final Node/socket release and concurrent revocation before accepting whole 10-3. Keep billing disabled and preserve vendor/live/signing resources, earlier exports and KES 10,000 monthly baseline. Rebuild and handover remain unfinished; root continues.
+
 ## Verified separately signed operator reads 494 - 30 November 2026 EAT
 
 Source15661a6e5c1c0a2f67685d45a789ce5eb083d527 passed all7 CI46350005827 jobs. Local focused19/19, full formatting/API build and real RS256/JWKS/HTTP over isolated PostgreSQL17.12 platform pool passed. New network case rejects ordinary API pool and wrong audience/company-admin role claims, binds scoped directory/counts and withholds captured results after current consent is revoked following commit. Pure authority reads add no duplicate access audits.44 total nested network tests passed including existing cases, not44 new workflows. Service and pool adapter are default-off/synthetic/production-refusing; no normal migration/API route or cloud resource activated.
