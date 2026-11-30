@@ -12,6 +12,19 @@ test('support BFF keeps identities server-side, fences cross-origin writes and b
     let body = '';
     req.on('data', (v) => (body += v));
     req.on('end', () => {
+      if (req.url === '/v1/company/support-session') {
+        res.writeHead(200, { 'content-type': 'application/json' });
+        res.end(
+          JSON.stringify({
+            policy: 'synthetic-company-support-session-v1',
+            tenantId: id(1),
+            actorId: id(10),
+            checkedAt: Date.now(),
+            expiresAt: Date.now() + 14000,
+          }),
+        );
+        return;
+      }
       seen.push({ path: req.url, bearer: req.headers.authorization, body });
       res.writeHead(403, { 'content-type': 'application/json' });
       res.end('{"error":"private upstream detail"}');

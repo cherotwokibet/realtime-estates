@@ -1,3 +1,9 @@
+## Support buffered-response authority locally verified 498 - 30 November 2026 EAT
+
+Company support BFF now captures current bounded signed admin scope before forwarding a command/read, then rechecks it after buffering the upstream result. Changed role/actor/tenant, elapsed initial observation, abort and mismatched ledger tenant withhold the private success and preserve read-original-before-retry guidance. The shared authority reader/configuration are extracted without weakening existing recovery checks. Seven new actual HTTP fixture cases plus three existing BFF/recovery reports passed (10/10, zero skipped); admin production build passed. These use controlled HTTP authority, not hosted identity/SQL concurrency or a browser logout proof. No automatic replay or replacement write.
+
+Exact next: exact-source CI, private tracker publication preserving 1,090 notes/manual fields; then idle display closure and held browser logout/session expiry, actual distinct hosted identities and final socket/concurrent revocation. 57/97 accepted (59%), all 14 gates open; billing disabled, vendor/live resources untouched. Root continues.
+
 ## Published support full-process recovery 497 - 30 November 2026 EAT
 
 Private dashboard dac3f2853a23b39d5fcfb1670e889c12dee29f11/version 401 deployed as appgdep_6b0d73eb0f388191a9250c3691817fe3; saved source and authenticated browser heading/progress verified. All 1,088 prior browser notes and 27 manual checked tasks/fields survived; 1,090 notes exported without overwriting previous exports. Three tracker tests, actual export replay, selected proof bytes and existing Android archive hash passed. Receipt: docs/evidence/pilot497-publication.json.

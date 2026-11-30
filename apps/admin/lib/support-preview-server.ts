@@ -8,23 +8,13 @@ import {
   validateOperatorDirectory,
   validateOperatorSupportRead,
 } from '@realtor/domain';
-import { assertPreviewRequest, previewConfiguration } from './staff-preview-policy.ts';
+import { assertPreviewRequest } from './staff-preview-policy.ts';
+import { supportPreviewConfiguration } from './support-preview-configuration.ts';
+export { supportPreviewConfiguration } from './support-preview-configuration.ts';
+import { readSupportRecoveryScope } from './support-authority-server.ts';
+import { sameRecoveryScope } from './private-recovery-contract.ts';
+
 type Env = Readonly<Record<string, string | undefined>>;
-export function supportPreviewConfiguration(
-  profile: 'company' | 'operator',
-  env: Env = process.env,
-) {
-  if (env.SUPPORT_PREVIEW_MODE !== 'synthetic') throw Error('Support preview disabled.');
-  return previewConfiguration({
-    ...env,
-    STAFF_PREVIEW_MODE: 'synthetic',
-    STAFF_PREVIEW_API_ORIGIN:
-      env[profile === 'company' ? 'SUPPORT_COMPANY_ORIGIN' : 'SUPPORT_OPERATOR_ORIGIN'],
-    STAFF_PREVIEW_TOKEN:
-      env[profile === 'company' ? 'SUPPORT_COMPANY_TOKEN' : 'SUPPORT_OPERATOR_TOKEN'],
-    STAFF_PREVIEW_INSTANCE: env.SUPPORT_PREVIEW_INSTANCE,
-  });
-}
 async function text(body: Request | Response, max: number) {
   const reader = body.body?.getReader();
   if (!reader) throw Error('Empty support response.');
@@ -60,6 +50,7 @@ export async function supportPreviewBoundary(
       status,
       headers: { 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' },
     });
+  let checkingAuthority = false;
   try {
     let config;
     try {
@@ -111,6 +102,10 @@ export async function supportPreviewBoundary(
         : grant
           ? '/v1/platform/support/' + grant
           : '/v1/platform/tenants?limit=25';
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(10000)]);
+    checkingAuthority = profile === 'company';
+    const initial = checkingAuthority ? await readSupportRecoveryScope(env, fetch, signal) : null;
+    checkingAuthority = false;
     const upstream = await fetch(config.origin + path, {
       method: request.method,
       headers: {
@@ -122,7 +117,7 @@ export async function supportPreviewBoundary(
       cache: 'no-store',
       credentials: 'omit',
       redirect: 'error',
-      signal: AbortSignal.any([request.signal, AbortSignal.timeout(10000)]),
+      signal,
     });
     if (!upstream.ok) {
       await upstream.body?.cancel();
@@ -141,13 +136,27 @@ export async function supportPreviewBoundary(
       if (data.policy !== 'synthetic-company-support-v1') throw Error();
       const state = validateSupportState(data.state);
       if (state.original.grantId !== grant) throw Error();
+      checkingAuthority = true;
+      const current = await readSupportRecoveryScope(env, fetch, signal);
+      checkingAuthority = false;
+      if (
+        !initial ||
+        state.original.tenantId !== initial.scope.tenantId ||
+        signal.aborted ||
+        !sameRecoveryScope(initial.scope, current.scope) ||
+        Date.now() >= Math.min(initial.expiresAt, current.expiresAt)
+      )
+        return reply(403, {
+          error: 'SUPPORT_UNAVAILABLE',
+          ...(request.method === 'POST' ? { outcome: 'READ_ORIGINAL_BEFORE_RETRY' } : {}),
+        });
       return reply(200, { policy: data.policy, state });
     }
     if (grant) validateOperatorSupportRead(payload, grant, Date.now());
     else validateOperatorDirectory(payload);
     return reply(200, payload);
   } catch {
-    return reply(502, {
+    return reply(checkingAuthority ? 403 : 502, {
       error: 'SUPPORT_UNAVAILABLE',
       ...(request.method === 'POST' ? { outcome: 'READ_ORIGINAL_BEFORE_RETRY' } : {}),
     });
