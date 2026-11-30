@@ -1,3 +1,9 @@
+## Support browser closure verified locally 499 - 30 November 2026 EAT
+
+All five new actual Windows Chromium/compiled Next support cases passed with controlled HTTP authority. Initial current admin check gates form/original mounting; logout and bounded idle expiry close the view and cancel held successful replies without changing ciphertext; denied refresh closes idle work; a deliberate authorized page recovers the same original/expiry and releases it with zero approval writes. Raw proof: support499-local-browser.txt. The earlier Linux attempt reached a cancelled Chromium interception; accept only that exact cancellation after asserting closure and identical bytes, and propagate every other error. Existing-label failure and second runtime failure remain separately retained. No product authority/timer/sandbox guard weakened.
+
+Next verify corrected exact source on Linux CI before private publication preserving 1,092 notes/manual fields. Hosted identities, operator credential expiry and final wire/concurrency remain open; 57/97 accepted, all 14 gates open, billing disabled. Root continues.
+
 ## Correcting browser test encoding 499 - 30 November 2026 EAT
 
 CI 46444933408 at 5193e74 failed before new support cases: an unintended Windows text decoding edit changed the existing capture button arrow label. Restore the exact original Unicode label; preserve initial runtime and metadata under initial-ci499 files. Web/admin tests passed, but new browser cases and whole CI remain unverified. No product authority, timers, sandbox or test gates weakened. Next push corrected source and verify all checks before private publication; keep 1,092 browser notes and billing disabled.

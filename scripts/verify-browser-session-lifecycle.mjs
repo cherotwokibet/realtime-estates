@@ -3068,6 +3068,7 @@ try {
     );
   }
   {
+    console.log('support499: beginning explicit bounded support browser cases');
     const scope = { instanceId: id(900), tenantId: tenant, actorId: actor },
       command = { operationId: id(7880), ...supportOriginal.request };
     const response = await fetch(
@@ -3123,9 +3124,21 @@ try {
         await page.evaljs(
           "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
         );
+      console.log('support499: waiting for ' + reason + ' closure');
       await closed(page);
       assert.equal(await snap(page), bytes);
-      await page.held()();
+      try {
+        await page.held()();
+      } catch (error) {
+        // The already-closed view aborted this exact held request; only Chromium's
+        // precise cancelled interception result is expected here. All other failures propagate.
+        assert.deepEqual(JSON.parse(error.message), {
+          code: -32602,
+          message: 'Invalid InterceptionId.',
+        });
+        evidence.support499CancelledLateReplies =
+          (evidence.support499CancelledLateReplies ?? 0) + 1;
+      }
       await pause(100);
       assert.equal(await page.visible(), false);
       assert.equal(await page.evaljs("!!document.querySelector('textarea')"), false);
