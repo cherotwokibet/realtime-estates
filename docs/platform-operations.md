@@ -30,7 +30,7 @@ The separate operator registry has no application enrollment endpoint. Provision
 
 The approval result currently combines stable original approval facts with current `revokedAt`. The connected contract must keep immutable approval facts separate from current lease status; a status change is not permission to replace or renew the original. Successful support refreshes deliberately append separate access events, even when counts are unchanged.
 
-## Connected operator read service 494 (verification in progress)
+## Connected operator read service 494 (verified synthetic backend)
 
 `apps/api/src/platform-service.ts` now implements standalone GET `/v1/platform/tenants` and `/v1/platform/support/{grant}`. It is default-off, refuses production and is not mounted in the ordinary company API. A trusted dedicated verifier must supply a current canonical operator identity and expiry. Company/role/actor claims and posted authority headers never select SQL context. Strict bounded contracts reject crossed grants/companies, unsafe counts, malformed pages and unexpected private fields; responses use no-store.
 
@@ -38,6 +38,6 @@ The approval result currently combines stable original approval facts with curre
 
 The service checks identity and current operator/consent authority again after the audited data transaction commits, then constructs the bounded response and checks expiry before returning it. A committed audit describes an authorized SQL read attempt; it does not prove that a browser received withheld data. Pure authority reads do not create duplicate access audits. Millisecond lease projection rounds down conservatively. Actual Node HTTP/socket release, concurrent revocation and operator/company UI lifetimes still need verification.
 
-Local focused19/19 passed: isolated profile guards, post-commit identity/revocation/expiry and malformed projections, actual RS256/JWKS/HTTP with restricted-role PGlite, plus the maintained SQL cases. An initial missing fixture export and DOM-library Headers.keys build error were corrected. The network PostgreSQL runner now includes a real signed HTTP service backed by an isolated platform pool, ordinary API-pool refusal and post-commit consent revocation; that new path is pending current-source CI.
+Local focused19/19 passed: isolated profile guards, post-commit identity/revocation/expiry and malformed projections, actual RS256/JWKS/HTTP with restricted-role PGlite, plus the maintained SQL cases. An initial missing fixture export and DOM-library Headers.keys build error were corrected. The network PostgreSQL runner now includes a real signed HTTP service backed by an isolated platform pool, ordinary API-pool refusal and post-commit consent revocation; it passed on PostgreSQL17.12 with the real isolated platform login in all-green CI46350005827 at source15661a6e5c1c0a2f67685d45a789ce5eb083d527. The complete network process reported44 passed including existing nested tests; counts overlap local19 and are not a completion percentage.
 
 Next complete the maintained company consent/status/audit and separate operator screens with signed routing/session/original recovery, then verify actual browser and final wire/concurrent-revocation behavior before reviewing whole10-3. The read service alone does not close that task.57/97 (59%) and all14 release gates remain unchanged; billing stays disabled.
