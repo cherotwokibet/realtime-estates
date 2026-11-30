@@ -1,3 +1,7 @@
+## Verified support full-process recovery 497 - 30 November 2026 EAT
+
+Source 0d4d83c76c750d1cf018d48112e3a1664d16223c passed all seven CI 46395346035 jobs after one bounded failed-job retry. Initial headless Chromium startup timeout is preserved separately; no bypass or skipped browser check. Two new subprocess tests and twelve existing regression reports passed locally. Actual Windows DPAPI/compiled Next browser recovered the identical support approval and expiry across full launcher/API/Next replacement and fresh signing keys, denied current agent access, then recovered under current admin authority, with one approval/audit and zero replay writes. Existing restricted PostgreSQL suite reported 45 nested tests, not 45 new support cases. Abrupt crash/power loss, tab closure, hosted identities, held/logout/idle-expiry races and final wire/concurrency remain open. Billing disabled; 57/97 accepted (59%), all 14 gates open.
+
 ## Owned support full-process recovery 497 - local verification
 
 The explicit owned recovery launcher now also supports company consent. It reuses the guarded file-backed SQL ledger and protected owner-custody key/instance namespace. The ordinary `dev:support-preview` remains ephemeral; support persistence is enabled only with `npm run dev:support-recovery-preview` (new owned disposable state) or the exact existing root/file/custody-ID CLI options. Existing state may not be reinitialized or silently replaced. Settings rehearsal remains available under its original explicit mode.

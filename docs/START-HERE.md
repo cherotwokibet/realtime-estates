@@ -1,3 +1,17 @@
+## Published support full-process recovery 497 - 30 November 2026 EAT
+
+Private dashboard dac3f2853a23b39d5fcfb1670e889c12dee29f11/version 401 deployed as appgdep_6b0d73eb0f388191a9250c3691817fe3; saved source and authenticated browser heading/progress verified. All 1,088 prior browser notes and 27 manual checked tasks/fields survived; 1,090 notes exported without overwriting previous exports. Three tracker tests, actual export replay, selected proof bytes and existing Android archive hash passed. Receipt: docs/evidence/pilot497-publication.json.
+
+Source 0d4d83c passed all seven CI 46395346035 jobs on attempt 2 after one bounded failed-job retry; initial Chromium startup failure retained. Two new subprocess tests plus twelve existing reports and actual Windows DPAPI/Next browser verified same approval and expiry after full graceful launcher/API/Next replacement and current role denial/restoration, with one approval/audit and zero replay writes.
+
+Exact next: held-response/logout/idle-expiry races, actual distinct hosted identities and final wire/concurrent-revocation proof. Crash/power loss and tab closure are unverified. Whole 10-3 and all 14 gates remain open; 57/97 (59%) accepted, billing disabled, KES 10,000 baseline and vendor/live/signing resources preserved. Root continues.
+
+## Verified support full-process recovery 497 - 30 November 2026 EAT
+
+Source 0d4d83c76c750d1cf018d48112e3a1664d16223c passed all seven CI 46395346035 jobs after one bounded failed-job retry. Initial headless Chromium startup timeout is preserved separately; no bypass or skipped browser check. Two new subprocess tests and twelve existing regression reports passed locally. Actual Windows DPAPI/compiled Next browser recovered the identical support approval and expiry across full launcher/API/Next replacement and fresh signing keys, denied current agent access, then recovered under current admin authority, with one approval/audit and zero replay writes. Existing restricted PostgreSQL suite reported 45 nested tests, not 45 new support cases. Abrupt crash/power loss, tab closure, hosted identities, held/logout/idle-expiry races and final wire/concurrency remain open. Billing disabled; 57/97 accepted (59%), all 14 gates open.
+
+Next publish existing private tracker preserving all 1,088 browser notes and manual fields. Then verify held/logout/idle-expiry races and actual distinct hosted identities before final wire/concurrency and whole 10-3. Root continues.
+
 ## Support full-process recovery locally verified 497 - 30 November 2026 EAT
 
 Owned file-backed support rehearsal reuses protected custody and the maintained screen. Two new subprocess tests and twelve existing regression reports passed. Actual Windows DPAPI plus compiled Next browser preserved a withheld-success approval across complete launcher/API/Next process replacement, denied agent-role recovery, then restored the same grant/expiry under current admin access with one ledger/audit and zero replay writes. Confirmed release survived reload. See docs/platform-operations.md and support497-local proof. Graceful restart is verified; crash/power loss, tab closure, held/logout/idle-expiry races, actual hosted sessions and wire/concurrency are not.
