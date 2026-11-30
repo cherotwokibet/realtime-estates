@@ -12,7 +12,7 @@ import { ledgerTestProtection } from '../apps/admin/tests/helpers/recovery-ledge
 import { randomBytes } from 'node:crypto';
 const mode = process.argv[2];
 assert.ok(
-  process.argv.length === 3 && ['logout', 'expiry'].includes(mode),
+  process.argv.length === 3 && ['logout', 'expiry', 'operator-expiry'].includes(mode),
   'Choose one owned support case.',
 );
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -168,6 +168,161 @@ async function reload() {
     }
   }, 'fresh document after reload');
 }
+async function verifyOperatorExpiry(browser, canary) {
+  const counts = "document.body.innerText.includes('Company support counts')";
+  await until(
+    async () =>
+      (await evaluate(visible)).includes(canary) &&
+      Object.keys(await evaluate(storage)).length === 0,
+    'approval acknowledged and matching ciphertext released',
+  );
+  const grant = await evaluate(
+    "[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID')).querySelector('input').value",
+  );
+  const original = await preview.inspect();
+  assert.equal(original.count, 1);
+  assert.equal(original.writes, 1);
+  assert.deepEqual(original.audits, [{ kind: 'approved', count: 1 }]);
+  await click('Read audited support counts');
+  await until(() => evaluate(counts), 'first actual audited operator summary');
+  assert.ok(
+    (await evaluate(visible)).includes(
+      new Date(preview.current.operatorCredentialExpiresAt).toISOString(),
+    ),
+    'summary display bound to actual operator JWT expiry',
+  );
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt,
+    'actual idle operator expiry',
+    100000,
+  );
+  await until(async () => !(await evaluate(counts)), 'expired idle operator counts cleared');
+  await click('Read audited support counts');
+  await until(
+    () => evaluate("document.body.innerText.includes('Support access closed')"),
+    'expired operator request closes view',
+  );
+  assert.ok(wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 401));
+  assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
+  const afterIdle = await preview.inspect();
+  assert.deepEqual(afterIdle.audits, [
+    { kind: 'approved', count: 1 },
+    { kind: 'support_summary_read', count: 1 },
+  ]);
+  checks.push(
+    'Actual signed operator credential expiry clears an idle support summary; the expired read returns 401 without another SQL read audit or changing the grant.',
+  );
+
+  launchOptions.operatorCredentialLifetimeSeconds = 45;
+  const previous = preview.current;
+  await preview.restart();
+  assert.notEqual(preview.current.signingFingerprint, previous.signingFingerprint);
+  assert.equal(preview.current.instanceId, previous.instanceId);
+  await reload();
+  await until(
+    () =>
+      evaluate(
+        "!![...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID'))?.querySelector('input:not(:disabled)')",
+      ),
+    'fresh authorized company form',
+  );
+  assert.equal(
+    await evaluate(
+      `(()=>{const e=[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(grant)});e.dispatchEvent(new Event('input',{bubbles:true}));return true})()`,
+    ),
+    true,
+  );
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt - 2500,
+    'short pre-expiry operator window',
+    60000,
+  );
+  assert.equal((await rpc('arm-operator-reply')).armed, true);
+  await click('Read audited support counts');
+  await until(
+    async () => (await rpc('operator-reply-held')).held,
+    'successful signed SQL operator summary held',
+    5000,
+  );
+  assert.ok(
+    Date.now() < preview.current.operatorCredentialExpiresAt,
+    'SQL read completed before operator expiry',
+  );
+  assert.deepEqual((await preview.inspect()).audits, [
+    { kind: 'approved', count: 1 },
+    { kind: 'support_summary_read', count: 2 },
+  ]);
+  await until(
+    () => Date.now() >= preview.current.operatorCredentialExpiresAt + 100,
+    'operator expiry while summary response held',
+    5000,
+  );
+  assert.equal((await rpc('release-operator-reply')).released, true);
+  await until(
+    () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 502),
+    'expired buffered summary refused by real BFF',
+  );
+  assert.equal(await evaluate(counts), false);
+  assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
+  assert.equal(await preview.writes(), 0);
+  checks.push(
+    'A successful signed SQL summary held across actual operator expiry is refused by the unproxied BFF with 502; no counts render, and the committed access audit remains recorded.',
+  );
+
+  delete launchOptions.operatorCredentialLifetimeSeconds;
+  await preview.restart();
+  await reload();
+  await until(
+    () =>
+      evaluate(
+        "!![...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID'))?.querySelector('input:not(:disabled)')",
+      ),
+    'fresh operator recovery document',
+  );
+  await evaluate(
+    `(()=>{const e=[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID')).querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(grant)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+  );
+  await click('Read audited support counts');
+  await until(() => evaluate(counts), 'fresh signed operator reads unchanged grant');
+  const final = await preview.inspect();
+  assert.equal(final.receiptDigest, original.receiptDigest);
+  assert.equal(final.count, 1);
+  assert.equal(final.writes, 0);
+  assert.deepEqual(final.audits, [
+    { kind: 'approved', count: 1 },
+    { kind: 'support_summary_read', count: 3 },
+  ]);
+  checks.push(
+    'Fresh signing keys and API/Next processes read the same original grant with zero approval writes; three actual summary reads have three durable access audits.',
+  );
+  console.log(
+    JSON.stringify({
+      policy: 'owned-operator-expiry-browser-v1',
+      mode,
+      browser,
+      tests: checks,
+      networkInterceptionUsed: false,
+      clockSubstitutionUsed: false,
+      actualFileBackedPGlite: true,
+      actualNextAndSignedApi: true,
+      operatorCredentialExpiryVerified: true,
+      approvalRows: 1,
+      approvalAudits: 1,
+      summaryReadAudits: 3,
+      recoveryApprovalPosts: 0,
+      originalDigestBeforeAndAfter: original.receiptDigest,
+      wire,
+      protection:
+        process.platform === 'win32' ? 'windows-current-user-dpapi-v1' : 'owned-disposable-test-v1',
+      managedProviderVerified: false,
+      nativeDeviceVerified: false,
+      concurrentRevocationVerified: false,
+      directoryExpiryVerified: false,
+      finalSocketReleaseVerified: false,
+    }),
+  );
+}
+
 try {
   const testWrappingKey =
     process.platform === 'win32' ? undefined : randomBytes(32).toString('hex');
@@ -177,7 +332,8 @@ try {
     ...bundle,
     policy: 'owned-support-rehearsal-v1',
     port: await port(),
-    holdFirstSupportReply: true,
+    holdFirstSupportReply: mode !== 'operator-expiry',
+    operatorCredentialLifetimeSeconds: mode === 'operator-expiry' ? 90 : undefined,
     companyCredentialLifetimeSeconds: mode === 'expiry' ? 45 : undefined,
     testWrappingKey,
   };
@@ -302,136 +458,140 @@ try {
     'approve enabled',
   );
   await click('Approve limited support');
-  await until(
-    async () => (await rpc('support-reply-held')).held,
-    'committed approval response held',
-  );
-  const retained = await evaluate(storage);
-  assert.equal(Object.keys(retained).length, 1);
-  assert.ok(!JSON.stringify(retained).includes(canary));
-  const envelope = JSON.parse(Object.values(retained)[0]);
-  assert.equal(envelope.kind, 'support-consent');
-  const firstLedger = await preview.inspect();
-  assert.equal(firstLedger.count, 1);
-  assert.equal(firstLedger.writes, 1);
-  assert.deepEqual(firstLedger.audits, [{ kind: 'approved', count: 1 }]);
-  checks.push(
-    'Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.',
-  );
-  if (mode === 'logout')
-    await evaluate(
-      "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
-    );
-  await until(
-    () => evaluate("document.body.innerText.includes('Support access closed')"),
-    'closed support access',
-    70000,
-  );
-  if (mode === 'expiry') {
+  if (mode === 'operator-expiry') {
+    await verifyOperatorExpiry(browser, canary);
+  } else {
     await until(
-      () => Date.now() >= preview.current.companyCredentialExpiresAt,
-      'actual signed credential expiry',
+      async () => (await rpc('support-reply-held')).held,
+      'committed approval response held',
     );
-    assert.equal(
+    const retained = await evaluate(storage);
+    assert.equal(Object.keys(retained).length, 1);
+    assert.ok(!JSON.stringify(retained).includes(canary));
+    const envelope = JSON.parse(Object.values(retained)[0]);
+    assert.equal(envelope.kind, 'support-consent');
+    const firstLedger = await preview.inspect();
+    assert.equal(firstLedger.count, 1);
+    assert.equal(firstLedger.writes, 1);
+    assert.deepEqual(firstLedger.audits, [{ kind: 'approved', count: 1 }]);
+    checks.push(
+      'Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.',
+    );
+    if (mode === 'logout')
       await evaluate(
-        `fetch('/api/support-preview/company/lease',{headers:{'x-preview-instance':${JSON.stringify(preview.current.instanceId)}},credentials:'omit',cache:'no-store'}).then(r=>r.status)`,
-      ),
-      403,
-    );
-    assert.ok(
-      wire.some((r) => r.path === '/api/support-preview/company/lease' && r.status === 403),
-      'actual expired signed credential refused by unproxied lease BFF',
-    );
-  }
-  assert.equal(await evaluate("!!document.querySelector('textarea')"), false);
-  assert.deepEqual(await evaluate(storage), retained);
-  assert.ok(!(await evaluate(visible)).includes(canary));
-  assert.equal((await rpc('release-support-reply')).released, true);
-  await pause(200);
-  assert.deepEqual(await evaluate(storage), retained);
-  assert.ok((await evaluate(visible)).includes('Support access closed'));
-  assert.ok(
-    !wire.some((r) => r.path === '/api/support-preview/company' && r.status === 200),
-    'held POST success was not delivered to closed browser work',
-  );
-  assert.equal((await preview.inspect()).receiptDigest, firstLedger.receiptDigest);
-  checks.push(
-    mode === 'expiry'
-      ? 'Actual signed company credential expiry closes idle private work and withholds the committed acknowledgement while preserving its exact envelope.'
-      : 'Logout notification closes private work before release of the actual committed approval acknowledgement; the exact envelope is preserved.',
-  );
-  const old = preview.current;
-  delete launchOptions.companyCredentialLifetimeSeconds;
-  await preview.restart();
-  assert.notEqual(preview.current.signingFingerprint, old.signingFingerprint);
-  assert.equal(preview.current.instanceId, old.instanceId);
-  await reload();
-  const postRestartUnavailableReload = await evaluate(
-    "document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
-  );
-  if (postRestartUnavailableReload) await reload();
-  try {
+        "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
+      );
     await until(
-      () => evaluate(pendingVisible),
-      'same tab original restored under fresh signed admin',
+      () => evaluate("document.body.innerText.includes('Support access closed')"),
+      'closed support access',
+      70000,
     );
-  } catch (error) {
-    console.error(
-      JSON.stringify({
-        phase: 'restored-recovery',
-        text: await evaluate(visible),
-        wire: wire.slice(-16),
-        currentExpiry: preview.current.companyCredentialExpiresAt,
-        now: Date.now(),
-        capsules: Object.keys(await evaluate(storage)).length,
-      }),
+    if (mode === 'expiry') {
+      await until(
+        () => Date.now() >= preview.current.companyCredentialExpiresAt,
+        'actual signed credential expiry',
+      );
+      assert.equal(
+        await evaluate(
+          `fetch('/api/support-preview/company/lease',{headers:{'x-preview-instance':${JSON.stringify(preview.current.instanceId)}},credentials:'omit',cache:'no-store'}).then(r=>r.status)`,
+        ),
+        403,
+      );
+      assert.ok(
+        wire.some((r) => r.path === '/api/support-preview/company/lease' && r.status === 403),
+        'actual expired signed credential refused by unproxied lease BFF',
+      );
+    }
+    assert.equal(await evaluate("!!document.querySelector('textarea')"), false);
+    assert.deepEqual(await evaluate(storage), retained);
+    assert.ok(!(await evaluate(visible)).includes(canary));
+    assert.equal((await rpc('release-support-reply')).released, true);
+    await pause(200);
+    assert.deepEqual(await evaluate(storage), retained);
+    assert.ok((await evaluate(visible)).includes('Support access closed'));
+    assert.ok(
+      !wire.some((r) => r.path === '/api/support-preview/company' && r.status === 200),
+      'held POST success was not delivered to closed browser work',
     );
-    throw error;
+    assert.equal((await preview.inspect()).receiptDigest, firstLedger.receiptDigest);
+    checks.push(
+      mode === 'expiry'
+        ? 'Actual signed company credential expiry closes idle private work and withholds the committed acknowledgement while preserving its exact envelope.'
+        : 'Logout notification closes private work before release of the actual committed approval acknowledgement; the exact envelope is preserved.',
+    );
+    const old = preview.current;
+    delete launchOptions.companyCredentialLifetimeSeconds;
+    await preview.restart();
+    assert.notEqual(preview.current.signingFingerprint, old.signingFingerprint);
+    assert.equal(preview.current.instanceId, old.instanceId);
+    await reload();
+    const postRestartUnavailableReload = await evaluate(
+      "document.body.innerText.includes('Support preview unavailable') || document.body.innerText.includes('Support access closed')",
+    );
+    if (postRestartUnavailableReload) await reload();
+    try {
+      await until(
+        () => evaluate(pendingVisible),
+        'same tab original restored under fresh signed admin',
+      );
+    } catch (error) {
+      console.error(
+        JSON.stringify({
+          phase: 'restored-recovery',
+          text: await evaluate(visible),
+          wire: wire.slice(-16),
+          currentExpiry: preview.current.companyCredentialExpiresAt,
+          now: Date.now(),
+          capsules: Object.keys(await evaluate(storage)).length,
+        }),
+      );
+      throw error;
+    }
+    assert.deepEqual(await evaluate(storage), retained);
+    assert.equal(await preview.writes(), 0);
+    await click('Read original approval');
+    await until(
+      async () =>
+        !(await evaluate(pendingVisible)) && Object.keys(await evaluate(storage)).length === 0,
+      'matching original confirmed and released',
+    );
+    const after = await preview.inspect();
+    assert.equal(after.count, 1);
+    assert.equal(after.writes, 0);
+    assert.equal(after.receiptDigest, firstLedger.receiptDigest);
+    assert.deepEqual(after.audits, [{ kind: 'approved', count: 1 }]);
+    assert.ok((await evaluate(visible)).includes(canary));
+    checks.push(
+      'Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals.',
+    );
+    const evidence = {
+      policy: 'owned-support-approval-ack-browser-v1',
+      initialUnavailableReload,
+      postRestartUnavailableReload,
+      mode,
+      browser,
+      tests: checks,
+      networkInterceptionUsed: false,
+      actualFileBackedPGlite: true,
+      actualNextAndSignedApi: true,
+      companyCredentialExpiryVerified: mode === 'expiry',
+      logoutNotificationVerified: mode === 'logout',
+      approvalRows: 1,
+      approvalAudits: 1,
+      initialApprovalPosts: 1,
+      recoveryApprovalPosts: 0,
+      originalDigestBeforeAndAfter: firstLedger.receiptDigest,
+      wire,
+      protection:
+        process.platform === 'win32' ? 'windows-current-user-dpapi-v1' : 'owned-disposable-test-v1',
+      managedProviderVerified: false,
+      nativeDeviceVerified: false,
+      concurrentRevocationVerified: false,
+      powerLossOrCrashVerified: false,
+      closedTabRestoreVerified: false,
+    };
+    console.log(JSON.stringify(evidence));
   }
-  assert.deepEqual(await evaluate(storage), retained);
-  assert.equal(await preview.writes(), 0);
-  await click('Read original approval');
-  await until(
-    async () =>
-      !(await evaluate(pendingVisible)) && Object.keys(await evaluate(storage)).length === 0,
-    'matching original confirmed and released',
-  );
-  const after = await preview.inspect();
-  assert.equal(after.count, 1);
-  assert.equal(after.writes, 0);
-  assert.equal(after.receiptDigest, firstLedger.receiptDigest);
-  assert.deepEqual(after.audits, [{ kind: 'approved', count: 1 }]);
-  assert.ok((await evaluate(visible)).includes(canary));
-  checks.push(
-    'Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals.',
-  );
-  const evidence = {
-    policy: 'owned-support-approval-ack-browser-v1',
-    initialUnavailableReload,
-    postRestartUnavailableReload,
-    mode,
-    browser,
-    tests: checks,
-    networkInterceptionUsed: false,
-    actualFileBackedPGlite: true,
-    actualNextAndSignedApi: true,
-    companyCredentialExpiryVerified: mode === 'expiry',
-    logoutNotificationVerified: mode === 'logout',
-    approvalRows: 1,
-    approvalAudits: 1,
-    initialApprovalPosts: 1,
-    recoveryApprovalPosts: 0,
-    originalDigestBeforeAndAfter: firstLedger.receiptDigest,
-    wire,
-    protection:
-      process.platform === 'win32' ? 'windows-current-user-dpapi-v1' : 'owned-disposable-test-v1',
-    managedProviderVerified: false,
-    nativeDeviceVerified: false,
-    concurrentRevocationVerified: false,
-    powerLossOrCrashVerified: false,
-    closedTabRestoreVerified: false,
-  };
-  console.log(JSON.stringify(evidence));
 } finally {
   if (socket?.readyState === WebSocket.OPEN) {
     await send('Browser.close', {}, null).catch(() => {});

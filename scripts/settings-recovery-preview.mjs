@@ -68,7 +68,8 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
   if (
     (!supportConsent &&
       (options.holdFirstSupportReply !== undefined ||
-        options.companyCredentialLifetimeSeconds !== undefined)) ||
+        options.companyCredentialLifetimeSeconds !== undefined ||
+        options.operatorCredentialLifetimeSeconds !== undefined)) ||
     (options.holdFirstSupportReply !== undefined &&
       typeof options.holdFirstSupportReply !== 'boolean')
   )
@@ -115,6 +116,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
         ? {
             holdFirstSupportReply: initialize && options.holdFirstSupportReply === true,
             companyCredentialLifetimeSeconds: options.companyCredentialLifetimeSeconds,
+            operatorCredentialLifetimeSeconds: options.operatorCredentialLifetimeSeconds,
           }
         : {}),
       ...controls,
@@ -195,6 +197,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
       signingFingerprint: fixture.signingFingerprint,
       nextPid: child.pid,
       companyCredentialExpiresAt: fixture.companyCredentialExpiresAt,
+      operatorCredentialExpiresAt: fixture.operatorCredentialExpiresAt,
     });
   }
   let current;
@@ -215,6 +218,9 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     writes: () => fixture?.writeRequests(),
     heldSupportReply: () => fixture?.heldSupportReply() ?? false,
     releaseSupportReply: () => fixture?.releaseSupportReply() ?? false,
+    armOperatorReply: () => fixture?.armOperatorReply(),
+    heldOperatorReply: () => fixture?.heldOperatorReply() ?? false,
+    releaseOperatorReply: () => fixture?.releaseOperatorReply() ?? false,
     restart(controls = {}) {
       if (
         !controls ||

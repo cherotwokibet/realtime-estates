@@ -28,6 +28,13 @@ process.on('message', (message) => {
         value = { held: preview.heldSupportReply() };
       else if (action === 'release-support-reply' && preview)
         value = { released: preview.releaseSupportReply() };
+      else if (action === 'arm-operator-reply' && preview) {
+        preview.armOperatorReply();
+        value = { armed: true };
+      } else if (action === 'operator-reply-held' && preview)
+        value = { held: preview.heldOperatorReply() };
+      else if (action === 'release-operator-reply' && preview)
+        value = { released: preview.releaseOperatorReply() };
       else if (action === 'refuse-control' && preview) {
         let refused = false;
         try {

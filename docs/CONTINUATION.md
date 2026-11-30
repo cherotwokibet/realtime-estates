@@ -1,3 +1,9 @@
+## Operator credential expiry verified locally 501 - 1 December 2026 EAT
+
+One actual Windows Chromium/compiled Next/signed API/file-backed PGlite cohort passes with no clock substitution or browser network interception. Idle audited counts clear at real operator credential expiry; an expired read returns 401 without adding an SQL audit. A successful SQL summary held across expiry is refused by the unproxied BFF with 502 and never renders. Full API/Next/signing-key replacement reads the same grant with zero approval writes. One approval and all three successful SQL summary-read audits persist. The hold is after the API service returned its successful Response, not a final Node/socket concurrency proof. One new fixture guard report plus four existing regression reports passed, zero skipped. No product or provider activation.
+
+Next exact-source CI including the same operator cohort and both prior approval cases, then private publication preserving 1,096 notes/manual fields. Managed company/operator identity binding, directory credential/display expiry and final Node/socket release/concurrent revocation remain open. Whole 10-3 stays open, 57/97 (59%) accepted, all 14 gates open; billing disabled. Root continues.
+
 ## Published owned approval recovery 500 - 30 November 2026 EAT
 
 Private dashboard 883d79469c9f7dfbc52ce768de8678e3234e3d75/version 404 deployed successfully as appgdep_6b0ddc7fa3c881919ba1833bcdb69a6d. Saved source, authenticated heading and 59% progress verified. All 1,094 prior notes and every manual field/27 checked tasks survived; 1,096 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot500-publication.json.

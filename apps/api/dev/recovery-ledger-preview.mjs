@@ -52,6 +52,14 @@ export async function startRecoveryLedgerFixture(input) {
         input.companyCredentialLifetimeSeconds > 120))
   )
     throw Error('Unsupported owned support control.');
+  if (
+    input.operatorCredentialLifetimeSeconds !== undefined &&
+    (input.supportConsent !== true ||
+      !Number.isInteger(input.operatorCredentialLifetimeSeconds) ||
+      input.operatorCredentialLifetimeSeconds < 15 ||
+      input.operatorCredentialLifetimeSeconds > 120)
+  )
+    throw Error('Unsupported owned operator control.');
   const root = await ownedLedgerRoot(input.root),
     path = join(root, 'pgdata'),
     servers = [];
@@ -150,6 +158,8 @@ export async function startRecoveryLedgerFixture(input) {
       writeRequests = 0,
       holdNextSupportReply = input.holdFirstSupportReply === true,
       heldSupportRelease = null;
+    let holdNextOperatorReply = false,
+      heldOperatorRelease = null;
     const database = {
       transaction: (context, fn) => {
         const run = queue.then(() => asActor(db, context.tenantId, context.actorId, () => fn(db)));
@@ -174,6 +184,8 @@ export async function startRecoveryLedgerFixture(input) {
       jwksUrl: issuer + '/jwks',
       allowLoopbackHttpForTests: true,
     });
+    const operatorCredentialExpiresAt =
+      (Math.floor(Date.now() / 1000) + (input.operatorCredentialLifetimeSeconds ?? 300)) * 1000;
     const operatorBearerToken =
       input.supportConsent === true
         ? await new SignJWT({})
@@ -182,7 +194,7 @@ export async function startRecoveryLedgerFixture(input) {
             .setAudience(operatorAudience)
             .setSubject(id(80))
             .setIssuedAt()
-            .setExpirationTime('5m')
+            .setExpirationTime(operatorCredentialExpiresAt / 1000)
             .sign(keys.privateKey)
         : null;
     const operator =
@@ -248,6 +260,18 @@ export async function startRecoveryLedgerFixture(input) {
         : operator && path.startsWith('/v1/platform/')
           ? operator(request)
           : service(request, source));
+      if (
+        holdNextOperatorReply &&
+        request.method === 'GET' &&
+        /^\/v1\/platform\/support\/[0-9a-f-]+$/.test(path) &&
+        response.status === 200
+      ) {
+        holdNextOperatorReply = false;
+        await new Promise((resolve) => {
+          heldOperatorRelease = resolve;
+        });
+        return response;
+      }
       if (holdNextSupportReply && isWrite && response.status === 200) {
         holdNextSupportReply = false;
         await new Promise((resolve) => {
@@ -276,6 +300,19 @@ export async function startRecoveryLedgerFixture(input) {
       operatorBearerToken,
       subject,
       companyCredentialExpiresAt,
+      operatorCredentialExpiresAt,
+      armOperatorReply: () => {
+        if (input.supportConsent !== true || holdNextOperatorReply || heldOperatorRelease)
+          throw Error('Owned operator hold unavailable.');
+        holdNextOperatorReply = true;
+      },
+      heldOperatorReply: () => heldOperatorRelease !== null,
+      releaseOperatorReply: () => {
+        const release = heldOperatorRelease;
+        heldOperatorRelease = null;
+        release?.();
+        return !!release;
+      },
       heldSupportReply: () => heldSupportRelease !== null,
       releaseSupportReply: () => {
         const release = heldSupportRelease;
@@ -319,6 +356,9 @@ export async function startRecoveryLedgerFixture(input) {
         };
       },
       close: async () => {
+        const operatorRelease = heldOperatorRelease;
+        heldOperatorRelease = null;
+        operatorRelease?.();
         const release = heldSupportRelease;
         heldSupportRelease = null;
         release?.();
