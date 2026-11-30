@@ -14,6 +14,13 @@ import {
 import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
 import type { RecoveryScope } from '../lib/private-recovery-contract.ts';
 import { validateSupportApprovalOriginalCommand } from '@realtor/domain';
+import { flushSync } from 'react-dom';
+import { createBoundedPrivateLease } from '../lib/bounded-private-lease.ts';
+import {
+  readSupportDisplayLease,
+  validateObservedSupportDisplayLease,
+} from '../lib/support-display-lease-client.ts';
+import { sameRecoveryScope } from '../lib/private-recovery-contract.ts';
 import { authChangeEffect } from '@realtor/browser-auth/events';
 type Pending = { grantId: string; command: SupportApproval };
 export default function SupportWorkspace({
@@ -24,23 +31,65 @@ export default function SupportWorkspace({
   scope: RecoveryScope;
 }) {
   const [closed, setClosed] = useState(false),
-    close = useCallback(() => setClosed(true), []);
+    [ready, setReady] = useState(false);
+  const scopeKey = JSON.stringify([instanceId, scope.instanceId, scope.tenantId, scope.actorId]);
+  const mountedScope = useRef(scopeKey);
+  const done = useRef(false),
+    cleanup = useRef<() => void>(() => {});
+  const close = useCallback(() => {
+    if (done.current) return;
+    done.current = true;
+    cleanup.current();
+    setReady(false);
+    setClosed(true);
+  }, []);
   useEffect(() => {
+    if (done.current) return;
+    if (mountedScope.current !== scopeKey) {
+      close();
+      return;
+    }
+    const lease = createBoundedPrivateLease({
+      read: (signal) => readSupportDisplayLease(instanceId, signal),
+      validate: validateObservedSupportDisplayLease,
+      matches: (value) => sameRecoveryScope(value.scope, scope),
+      fingerprint: (value) => JSON.stringify(value.scope),
+      onReady: () => {
+        if (!done.current) setReady(true);
+      },
+      onClose: () => flushSync(close),
+      foreground: () => document.visibilityState === 'visible',
+    });
     const channel =
       typeof BroadcastChannel === 'undefined'
         ? null
         : new BroadcastChannel('realtor-hosted-auth-v1');
     if (channel)
-      channel.onmessage = (e) => {
-        if (authChangeEffect(e.data) !== 'ignore') close();
+      channel.onmessage = (event) => {
+        if (authChangeEffect(event.data) !== 'ignore') lease.invalidate();
       };
-    window.addEventListener('pagehide', close);
-    return () => {
-      channel?.close();
-      window.removeEventListener('pagehide', close);
+    const hide = () => lease.invalidate();
+    const foreground = () => {
+      if (document.visibilityState === 'visible') void lease.refresh();
     };
-  }, [close]);
-  return closed ? (
+    window.addEventListener('pagehide', hide);
+    window.addEventListener('focus', foreground);
+    document.addEventListener('visibilitychange', foreground);
+    const dispose = () => {
+      lease.dispose();
+      channel?.close();
+      window.removeEventListener('pagehide', hide);
+      window.removeEventListener('focus', foreground);
+      document.removeEventListener('visibilitychange', foreground);
+    };
+    cleanup.current = dispose;
+    void lease.refresh();
+    return () => {
+      dispose();
+      if (cleanup.current === dispose) cleanup.current = () => {};
+    };
+  }, [instanceId, scope.instanceId, scope.tenantId, scope.actorId, scopeKey, close]);
+  return closed || mountedScope.current !== scopeKey ? (
     <section role="alert">
       <h2>Support access closed</h2>
       <p>
@@ -48,6 +97,8 @@ export default function SupportWorkspace({
         Reload for a fresh authorized recovery check.
       </p>
     </section>
+  ) : !ready ? (
+    <p role="status">Checking current support admin access...</p>
   ) : (
     <SupportWorkspaceBody instanceId={instanceId} scope={scope} onDenied={close} />
   );

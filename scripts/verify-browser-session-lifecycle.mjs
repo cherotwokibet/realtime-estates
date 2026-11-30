@@ -89,6 +89,16 @@ async function port() {
   return p;
 }
 // Owned mutable HTTP fixtures, not SQL/provider evidence. Recovery still uses the real Node BFF cipher.
+let supportWrites = 0;
+const supportOriginal = {
+  grantId: id(7880),
+  tenantId: tenant,
+  approverId: actor,
+  request: { operatorId: id(80), durationSeconds: 900, reason: 'PRIVATE_SUPPORT499_CANARY' },
+  approvedAt: Date.now(),
+  expiresAt: Date.now() + 900000,
+};
+supportOriginal.expiresAt = supportOriginal.approvedAt + 900000;
 const sealedReceipts = new Map(),
   sealedCancellations = new Map();
 let wireLeaseExpiresAt = null;
@@ -114,6 +124,38 @@ async function sealedFixture(req, res) {
     });
     res.end(JSON.stringify(body));
   };
+  if (path === '/v1/company/support-session') {
+    const checkedAt = Date.now();
+    reply(200, {
+      policy: 'synthetic-company-support-session-v1',
+      tenantId: tenant,
+      actorId: actor,
+      checkedAt,
+      expiresAt: checkedAt + 15000,
+    });
+    return true;
+  }
+  if (path === '/v1/company/support/' + id(7880)) {
+    if (req.method !== 'GET') {
+      supportWrites++;
+      reply(405, { error: 'read-only fixture' });
+      return true;
+    }
+    reply(200, {
+      policy: 'synthetic-company-support-v1',
+      state: {
+        original: supportOriginal,
+        current: {
+          available: Date.now() < supportOriginal.expiresAt,
+          revokedAt: null,
+          checkedAt: Date.now(),
+        },
+        audit: [],
+        auditTruncated: false,
+      },
+    });
+    return true;
+  }
   if (
     path === '/v2/staff/invitation-recipient-lease' ||
     path === '/v2/staff/invitation-recipient-session'
@@ -433,7 +475,7 @@ async function start(app, review = false) {
     env = { ...process.env, NODE_ENV: 'production', APP_ENV: 'staging' };
   for (const k of Object.keys(env))
     if (
-      /^(FIREBASE_|BROWSER_IDENTITY_|STAFF_PREVIEW_|PRIVATE_RECOVERY_|WEB_CUSTOMER_PREVIEW_CONFIG|HOSTED_CUSTOMER_|HOSTED_STAFF_|HOSTED_API_INVOCATION_)/.test(
+      /^(FIREBASE_|BROWSER_IDENTITY_|STAFF_PREVIEW_|PRIVATE_RECOVERY_|WEB_CUSTOMER_PREVIEW_CONFIG|HOSTED_CUSTOMER_|HOSTED_STAFF_|HOSTED_API_INVOCATION_|SUPPORT_)/.test(
         k,
       )
     )
@@ -514,6 +556,12 @@ async function start(app, review = false) {
           }
         : review === 'sealed'
           ? {
+              SUPPORT_PREVIEW_MODE: 'synthetic',
+              SUPPORT_PREVIEW_INSTANCE: id(900),
+              SUPPORT_COMPANY_ORIGIN: 'http://127.0.0.1:' + referenceServer.address().port,
+              SUPPORT_OPERATOR_ORIGIN: 'http://127.0.0.1:' + referenceServer.address().port,
+              SUPPORT_COMPANY_TOKEN: 'synthetic.company.signature',
+              SUPPORT_OPERATOR_TOKEN: 'synthetic.operator.signature',
               STAFF_DIRECTORY_PREVIEW_MODE: 'synthetic-v1',
               STAFF_INVITATION_RECIPIENT_PREVIEW_MODE: 'synthetic-verified-recipient-v1',
               STAFF_INVITATION_RECIPIENT_TOKEN: 'synthetic.recipient.signature',
@@ -753,6 +801,30 @@ async function tab(origin, path, kind, model) {
     ) {
       reads++;
       await cmd('Fetch.continueRequest', { requestId });
+      return;
+    }
+    if (model.support && u.pathname === '/api/support-preview/company/lease') {
+      reads++;
+      const response = await fetch(request.url, { headers: { 'x-preview-instance': id(900) } }),
+        body = await response.json();
+      if (model.leaseExpiresAt) body.expiresAt = Math.min(model.leaseExpiresAt, Date.now() + 15000);
+      const complete = () =>
+        fulfil(
+          requestId,
+          model.leaseStatus ? { error: 'synthetic-denial' } : body,
+          model.leaseStatus ?? response.status,
+        );
+      if (model.holdLease) leaseHeld = complete;
+      else await complete();
+      return;
+    }
+    if (model.support && u.pathname === '/api/support-preview/company') {
+      reads++;
+      const response = await fetch(request.url, { headers: { 'x-preview-instance': id(900) } }),
+        body = await response.json();
+      const complete = () => fulfil(requestId, body, response.status);
+      if (model.holdSupport) held = complete;
+      else await complete();
       return;
     }
     if (model.recipient && u.pathname === '/api/invitation-acceptance/lease') {
@@ -1114,57 +1186,61 @@ async function tab(origin, path, kind, model) {
     }
   }, 'requested document body');
   const selector =
-    kind === 'recipient'
-      ? '.staff-workspace'
-      : kind.startsWith('capture-')
-        ? 'section.intake-card'
-        : kind === 'audit'
-          ? 'section[aria-label="Private company activity"]'
-          : kind === 'push'
-            ? 'section[aria-label="Synthetic notification queue"]'
-            : kind.startsWith('deletion-')
-              ? 'section[aria-labelledby="' +
-                (kind === 'deletion-triage' ? 'triage-heading' : 'privacy-queue') +
-                '"]'
-              : kind === 'settings'
-                ? '.settings-grid'
-                : kind === 'report'
-                  ? 'section[aria-label="Private report review"]'
-                  : kind === 'directory'
-                    ? '.staff-workspace'
-                    : kind.startsWith('allocation-')
-                      ? '.draft-panel[aria-label="Retained listing allocation workspace"]'
-                      : kind === 'creation' || kind === 'successor'
-                        ? '.draft-panel[aria-label="Reference ' + kind + ' workspace"]'
-                        : kind === 'review'
-                          ? '.review-workspace-layout'
-                          : kind === 'staff'
-                            ? '.hosted-staff'
-                            : kind === 'customer'
-                              ? '.customer-account'
-                              : '.hosted-sign-in';
+    kind === 'support'
+      ? 'section[aria-label="Company admin consent"]'
+      : kind === 'recipient'
+        ? '.staff-workspace'
+        : kind.startsWith('capture-')
+          ? 'section.intake-card'
+          : kind === 'audit'
+            ? 'section[aria-label="Private company activity"]'
+            : kind === 'push'
+              ? 'section[aria-label="Synthetic notification queue"]'
+              : kind.startsWith('deletion-')
+                ? 'section[aria-labelledby="' +
+                  (kind === 'deletion-triage' ? 'triage-heading' : 'privacy-queue') +
+                  '"]'
+                : kind === 'settings'
+                  ? '.settings-grid'
+                  : kind === 'report'
+                    ? 'section[aria-label="Private report review"]'
+                    : kind === 'directory'
+                      ? '.staff-workspace'
+                      : kind.startsWith('allocation-')
+                        ? '.draft-panel[aria-label="Retained listing allocation workspace"]'
+                        : kind === 'creation' || kind === 'successor'
+                          ? '.draft-panel[aria-label="Reference ' + kind + ' workspace"]'
+                          : kind === 'review'
+                            ? '.review-workspace-layout'
+                            : kind === 'staff'
+                              ? '.hosted-staff'
+                              : kind === 'customer'
+                                ? '.customer-account'
+                                : '.hosted-sign-in';
   const privateText =
-    kind === 'recipient'
-      ? 'private_recipient_canary@example.invalid'
-      : kind.startsWith('capture-')
-        ? 'PRIVATE_CAPTURE_CANARY'
-        : kind === 'audit'
-          ? '9007199254740993'
-          : kind === 'push'
-            ? '93847'
-            : kind === 'settings' || kind === 'report'
-              ? 'PRIVATE_SEALED_ORIGINAL_CANARY'
-              : kind === 'directory' || kind.startsWith('allocation-')
-                ? 'PRIVATE_STAFF_ORIGINAL_CANARY'
-                : kind === 'creation' || kind === 'successor'
-                  ? 'PRIVATE_ORIGINAL_CANARY'
-                  : kind === 'review'
-                    ? 'PRIVATE_REVIEW_CANARY'
-                    : kind === 'staff'
-                      ? 'PRIVATE_BRANCH_CANARY'
-                      : kind === 'customer'
-                        ? 'PRIVATE_HOME_CANARY'
-                        : 'You are signed in.';
+    kind === 'support'
+      ? id(7880)
+      : kind === 'recipient'
+        ? 'private_recipient_canary@example.invalid'
+        : kind.startsWith('capture-')
+          ? 'PRIVATE_CAPTURE_CANARY'
+          : kind === 'audit'
+            ? '9007199254740993'
+            : kind === 'push'
+              ? '93847'
+              : kind === 'settings' || kind === 'report'
+                ? 'PRIVATE_SEALED_ORIGINAL_CANARY'
+                : kind === 'directory' || kind.startsWith('allocation-')
+                  ? 'PRIVATE_STAFF_ORIGINAL_CANARY'
+                  : kind === 'creation' || kind === 'successor'
+                    ? 'PRIVATE_ORIGINAL_CANARY'
+                    : kind === 'review'
+                      ? 'PRIVATE_REVIEW_CANARY'
+                      : kind === 'staff'
+                        ? 'PRIVATE_BRANCH_CANARY'
+                        : kind === 'customer'
+                          ? 'PRIVATE_HOME_CANARY'
+                          : 'You are signed in.';
   const text = () => evaljs(`document.querySelector(${JSON.stringify(selector)})?.innerText || ''`);
   const visible = async () =>
     kind.startsWith('capture-')
@@ -2610,10 +2686,10 @@ try {
     await page.evaljs(
       `(()=>{const values=['Synthetic Capture','synthetic@example.test'];document.querySelectorAll('section.intake-card input:not([type=checkbox])').forEach((e,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,values[i]);e.dispatchEvent(new Event('input',{bubbles:true}));});const e=document.querySelector('section.intake-card textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'PRIVATE_CAPTURE_CANARY');e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('section.intake-card input[type=checkbox]').click();})()`,
     );
-    await waitButton(page, 'Save synthetic enquiry →');
+    await waitButton(page, 'Save synthetic enquiry â†’');
     const before = captureWrites,
       posts = capturePosts;
-    await page.click('Save synthetic enquiry →');
+    await page.click('Save synthetic enquiry â†’');
     await until(() => page.held(), kind + ' committed reply held');
     assert.equal(model.retainedBeforeDispatch, true);
     assert.equal(captureWrites, before + 1);
@@ -2990,6 +3066,114 @@ try {
     evidence.tests.push(
       'admin/actual-wire: actual short server lease expires a view opened through compressed Next responses and cannot reopen on focus',
     );
+  }
+  {
+    const scope = { instanceId: id(900), tenantId: tenant, actorId: actor },
+      command = { operationId: id(7880), ...supportOriginal.request };
+    const response = await fetch(
+      sealedOrigin + '/api/private-workspace/recovery/support-consent/seal',
+      {
+        method: 'POST',
+        headers: {
+          origin: sealedOrigin,
+          'x-preview-instance': id(900),
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({ scope, command }),
+      },
+    );
+    assert.equal(response.status, 200);
+    const envelope = await response.json();
+    const key = ['realtor.sealed-recovery.v1', 'support-consent', id(900), tenant, actor].join(':'),
+      bytes = JSON.stringify(envelope),
+      entries = [[key, bytes]];
+    assert.doesNotMatch(bytes, /PRIVATE_SUPPORT499|reason|signature/);
+    const snap = (p) => p.evaljs(`sessionStorage.getItem(${JSON.stringify(key)})`),
+      closed = (p) =>
+        until(
+          () => p.evaljs("document.body.innerText.includes('Support access closed')"),
+          'support closed',
+        );
+    const base = { support: true, allowChecking: true, logouts: [], originalEntries: entries };
+    const initial = { ...base, holdLease: true },
+      first = await tab(sealedOrigin, '/support', 'support', initial);
+    await first.unseed();
+    await until(() => first.leaseHeld(), 'support initial observation held');
+    assert.equal(await first.evaljs("!!document.querySelector('textarea')"), false);
+    initial.holdLease = false;
+    await first.leaseHeld()();
+    await until(first.visible, 'support authorized retained original');
+    assert.equal(await snap(first), bytes);
+    await first.close();
+    evidence.tests.push(
+      'admin/support: held initial current-admin observation prevents private form and original mounting',
+    );
+    for (const reason of ['logout', 'expiry']) {
+      const model = {
+          ...base,
+          holdSupport: true,
+          ...(reason === 'expiry' ? { leaseExpiresAt: Date.now() + 5000 } : {}),
+        },
+        page = await tab(sealedOrigin, '/support', 'support', model);
+      await page.unseed();
+      await until(page.visible, 'support original mounted');
+      await page.click('Read original approval');
+      await until(() => page.held(), 'support successful original held');
+      if (reason === 'logout')
+        await page.evaljs(
+          "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
+        );
+      await closed(page);
+      assert.equal(await snap(page), bytes);
+      await page.held()();
+      await pause(100);
+      assert.equal(await page.visible(), false);
+      assert.equal(await page.evaljs("!!document.querySelector('textarea')"), false);
+      assert.equal(await snap(page), bytes);
+      const reads = page.reads();
+      await page.evaljs(
+        "window.dispatchEvent(new Event('focus'));window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));document.dispatchEvent(new Event('visibilitychange'))",
+      );
+      await pause(100);
+      assert.equal(page.reads(), reads);
+      assert.deepEqual(page.errors, []);
+      await page.close();
+      evidence.tests.push(
+        'admin/support: ' +
+          reason +
+          ' closes private originals and forms, rejects held success and preserves ciphertext without focus/BFCache reopening',
+      );
+    }
+    const model = { ...base, leaseExpiresAt: Date.now() + 2400 },
+      changed = await tab(sealedOrigin, '/support', 'support', model);
+    await changed.unseed();
+    await until(changed.visible, 'support current admin');
+    model.leaseStatus = 403;
+    await changed.evaljs("window.dispatchEvent(new Event('focus'))");
+    await closed(changed);
+    assert.equal(await snap(changed), bytes);
+    assert.equal(await changed.visible(), false);
+    await changed.close();
+    evidence.tests.push(
+      'admin/support: denied current-admin refresh closes idle private display and retains the exact envelope',
+    );
+    const fresh = await tab(sealedOrigin, '/support', 'support', { ...base });
+    await fresh.unseed();
+    await until(fresh.visible, 'fresh authorized support reopen');
+    assert.equal(await snap(fresh), bytes);
+    await fresh.click('Read original approval');
+    await until(
+      () => fresh.evaljs(`sessionStorage.getItem(${JSON.stringify(key)})===null`),
+      'matching original releases envelope',
+    );
+    assert.match(await fresh.text(), /PRIVATE_SUPPORT499_CANARY/);
+    assert.equal(supportWrites, 0);
+    assert.deepEqual(fresh.errors, []);
+    await fresh.close();
+    evidence.tests.push(
+      'admin/support: deliberate fresh authorized page recovers the same approval and expiry and releases only the matching original with zero approval writes',
+    );
+    evidence.support499BrowserCasesPassed = 5;
   }
   console.log(JSON.stringify(evidence, null, 2));
 } finally {

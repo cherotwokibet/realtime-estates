@@ -32,6 +32,7 @@ export async function readSupportRecoveryScope(
       tenantId: session.tenantId,
       actorId: session.actorId,
     }),
+    checkedAt: session.checkedAt,
     expiresAt: session.expiresAt,
   };
 }

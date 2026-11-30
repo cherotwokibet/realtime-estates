@@ -1,3 +1,9 @@
+## Bounded support display locally implemented 499 - 30 November 2026 EAT
+
+The maintained support screen now waits for a bounded current admin observation before mounting private forms or decrypting pending originals. Existing monotonic lease renewal/expiry, synchronous close on logout/denial/pagehide and current-scope matching dispose pending work without deleting retained ciphertext. A same-origin GET endpoint derives scope from the signed company API; browser identities/cookies are refused. Three new lease route/client reports plus ten existing support regression reports passed (13/13), and one updated initial-render report passed. Five compiled-browser cases are added but NOT YET verified. Initial formatting failure is retained separately and corrected.
+
+Next exact-source CI/browser proof, then publish existing private dashboard preserving all 1,092 notes/manual fields. Distinct hosted identities, operator credential expiry, final socket/concurrent revocation, crash/power-loss and tab-close restoration remain open. 57/97 accepted (59%), all 14 gates open, billing disabled; root continues.
+
 ## Published company support response boundary 498 - 30 November 2026 EAT
 
 Private dashboard 34947f41f84f327923ef6a97c883c199cfd3f852/version 402 deployed as appgdep_6b0d837a161c819181556f77bae8d1bd; saved source and authenticated browser heading/progress verified. All 1,090 prior browser notes and 27 manual checked tasks/fields survived; 1,092 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and existing Android archive hash passed. Receipt: docs/evidence/pilot498-publication.json.
