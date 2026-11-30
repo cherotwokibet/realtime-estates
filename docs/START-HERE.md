@@ -1,3 +1,17 @@
+## Published company support response boundary 498 - 30 November 2026 EAT
+
+Private dashboard 34947f41f84f327923ef6a97c883c199cfd3f852/version 402 deployed as appgdep_6b0d837a161c819181556f77bae8d1bd; saved source and authenticated browser heading/progress verified. All 1,090 prior browser notes and 27 manual checked tasks/fields survived; 1,092 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and existing Android archive hash passed. Receipt: docs/evidence/pilot498-publication.json.
+
+Source 4a9b1e7 passed all seven CI 46432994530 jobs on attempt 1. Seven new controlled HTTP delayed-success cases plus three existing BFF/recovery reports, admin production build and formatting passed. Company BFF rechecks the same bounded current admin scope before forwarding and after buffering success; role loss, identity/company change, elapsed initial observation, cancellation and wrong ledger tenant withhold private success. No automatic retry or replacement approval. This is controlled HTTP authority, not actual hosted/SQL-concurrency or browser logout acceptance.
+
+Exact next: bounded idle display closure and actual held browser logout/credential expiry, then distinct hosted identities and final Node/socket release/concurrent revocation. Whole 10-3 and all 14 gates remain open, 57/97 (59%) accepted; billing disabled, KES 10,000 baseline and vendor/live resources preserved. Root continues.
+
+## Verified company support response boundary 498 - 30 November 2026 EAT
+
+Source 4a9b1e7d0ba8fc00020918688327cd0bcd1d5866 passed all seven CI 46432994530 jobs. Seven new controlled HTTP held-response cases plus three existing BFF/recovery reports passed locally; admin production build and formatting passed. Company BFF verifies current bounded admin scope before forwarding and after buffering success, withholding results for role denial, actor/company changes, initial observation expiry, cancellation and wrong-ledger tenant. One write per scenario, no automatic replay. Existing real PostgreSQL suite reported 45 nested cases; no new SQL-concurrency or hosted-provider proof is inferred. Browser idle closure, held browser logout/credential expiry, distinct hosted identities and final socket/concurrent revocation remain open. 57/97 accepted (59%), all 14 gates open, billing disabled.
+
+Next publish existing private tracker preserving all 1,090 notes and manual fields, then implement idle display closure and held browser logout/credential expiry before distinct hosted identities and final wire/concurrency. Root continues.
+
 ## Support buffered-response authority locally verified 498 - 30 November 2026 EAT
 
 Company support BFF now captures current bounded signed admin scope before forwarding a command/read, then rechecks it after buffering the upstream result. Changed role/actor/tenant, elapsed initial observation, abort and mismatched ledger tenant withhold the private success and preserve read-original-before-retry guidance. The shared authority reader/configuration are extracted without weakening existing recovery checks. Seven new actual HTTP fixture cases plus three existing BFF/recovery reports passed (10/10, zero skipped); admin production build passed. These use controlled HTTP authority, not hosted identity/SQL concurrency or a browser logout proof. No automatic replay or replacement write.
