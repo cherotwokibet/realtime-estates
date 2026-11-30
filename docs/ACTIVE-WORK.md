@@ -1,3 +1,9 @@
+## Verified support original retention 496 - 30 November 2026 EAT
+
+Source 043af7cbf769608168e01d3aa17fc75863ebddb5 passed all seven CI 46385684830 jobs. Current signed company/admin session authority is included in the real restricted PostgreSQL company/operator workflow; 45 total reported PostgreSQL tests passed, including existing cases. Local 19 recovery reports, six domain/API reports and one SSR report passed; admin build and formatting passed. Actual Next development controlled committed-success withholding, encrypted restoration across reload, exact-original read and confirmed release across reload passed. No whole-process restart, actual hosted sessions, idle credential expiry/held logout races, final wire release or concurrent-revocation pass is claimed. Billing disabled; 57/97 accepted (59%), all 14 gates open.
+
+Next publish existing private tracker preserving fresh browser notes, then verify stable-key/full-process restart and held/logout/expiry races with actual distinct hosted identities before whole 10-3. Root continues.
+
 ## Support original recovery locally verified 496 - 30 November 2026 EAT
 
 The support screen now seals and verifies retention before approval, restores the exact encrypted original after reload and releases it only after the matching stable company/actor receipt. Fresh signed admin checks gate seal/open/check; recovery never renews consent. Local 19 recovery + six API/domain + one SSR reports passed after correcting assertion/scope fixtures. Actual controlled committed-success withholding, reload, exact read and confirmed release passed in the Next development browser. Initial readiness refusal is recorded; broader restart/session/expiry/wire/concurrency proof is not inferred. See docs/platform-operations.md and support496-local evidence.

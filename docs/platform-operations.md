@@ -1,3 +1,7 @@
+## Verified support original retention 496 - 30 November 2026 EAT
+
+Source 043af7cbf769608168e01d3aa17fc75863ebddb5 passed all seven CI 46385684830 jobs. Current signed company/admin session authority is included in the real restricted PostgreSQL company/operator workflow; 45 total reported PostgreSQL tests passed, including existing cases. Local 19 recovery reports, six domain/API reports and one SSR report passed; admin build and formatting passed. Actual Next development controlled committed-success withholding, encrypted restoration across reload, exact-original read and confirmed release across reload passed. No whole-process restart, actual hosted sessions, idle credential expiry/held logout races, final wire release or concurrent-revocation pass is claimed. Billing disabled; 57/97 accepted (59%), all 14 gates open.
+
 ## Encrypted support original recovery 496 - local verification
 
 The support approval screen now uses the maintained authenticated recovery envelope and ciphertext-only tab store. Seal/open/check each require fresh signed company admin authority before and after processing; a browser-selected company/actor cannot confer access. The exact intent is retained and read back before any approval write. Only the matching immutable approval receipt for that company/actor releases it; missing, refused, changed or mutable-state replies keep it retained. Recovery reads never renew consent. Logout/account notifications and pagehide unmount the support form and cancel pending work.
