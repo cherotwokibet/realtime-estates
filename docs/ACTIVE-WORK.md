@@ -1,3 +1,13 @@
+## Connected consent workflow locally verified 495 - 30 November 2026 EAT
+
+Company signed commands now approve/read stable originals/revoke; current status and bounded company audit are separate from the immutable original expiry. Maintained company/operator developer views and same-origin loopback BFF are connected. Local 14 reported focused tests plus BFF/SSR tests passed; actual Next development browser approval, operator read, audit refresh, revocation, refused reread and directory succeeded. See docs/platform-operations.md and docs/evidence/2026-11-30-support495-local.json. Do not claim hosted sessions, durable/lost-ack browser recovery, production build, final wire release, concurrency or whole 10-3. All 14 gates remain open, 57/97 accepted, billing disabled.
+
+Next await exact-source CI including added signed real PostgreSQL company workflow; record its actual outcome and publish existing private tracker preserving 1,084 browser notes/manual fields. Then finish durable session-bound recovery, production browser and final socket/concurrency proof. Root continues; no vendor/live/provider resources changed.
+
+## Active connected consent workflow 495 - 30 November 2026 EAT
+
+Both workspaces are clean after published checkpoint 494. Root is implementing stable company approval originals separately from current consent state, bounded company audit reads, signed company commands and maintained company/operator preview views. Keep all routes default-off and synthetic, billing disabled, and whole 10-3 open until connected session/browser/wire/concurrency evidence is complete. Preserve all 1,084 browser notes and prior exports at publication.
+
 ## Published signed operator read service 494 - 30 November 2026 EAT
 
 The private dashboard at commit 0e21d5000ea33c14f0526fad09a4de92e07f0c15, version 398, deployed successfully as appgdep_6b0cf79dd46081918f51860ff96f9973. Exact saved source and authenticated browser heading/progress verified. All 1,082 earlier browser notes and 27 manual checked tasks/fields survived; 1,084 notes now exported without overwriting prior files. Three dashboard tests, actual export replay, proof bytes and earlier Android 474 archive hash passed. Receipt: docs/evidence/pilot494-publication.json.

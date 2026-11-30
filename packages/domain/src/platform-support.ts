@@ -1,0 +1,228 @@
+/** Synthetic support consent contracts. A current status is an observation, never an access lease. */
+export const PLATFORM_SUPPORT_UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export function parsePlatformSupportJson(source: string): unknown {
+  if (new TextEncoder().encode(source).length > 65536) throw Error('Support JSON too large.');
+  const parsed: unknown = JSON.parse(source),
+    stack: (Set<string> | null)[] = [];
+  const tokens =
+    source.match(
+      /"(?:\\[\s\S]|[^"\\])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\]:,]/g,
+    ) ?? [];
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i]!;
+    if (t === '{') stack.push(new Set());
+    else if (t === '[') stack.push(null);
+    else if (t === '}' || t === ']') stack.pop();
+    else if (t.startsWith('"') && tokens[i + 1] === ':') {
+      const key = JSON.parse(t) as string,
+        keys = stack.at(-1);
+      if (!keys || keys.has(key)) throw Error('Duplicate support field.');
+      keys.add(key);
+      if (key === 'durationSeconds' && !/^[1-9][0-9]*$/.test(tokens[i + 2] ?? ''))
+        throw Error('Whole duration required.');
+    }
+  }
+  return parsed;
+}
+export function supportFields(value: unknown, fields: readonly string[]): Record<string, unknown> {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    ![Object.prototype, null].includes(Object.getPrototypeOf(value))
+  )
+    throw Error('Invalid support record.');
+  const ds = Object.getOwnPropertyDescriptors(value);
+  if (
+    Reflect.ownKeys(value).length !== fields.length ||
+    fields.some((k) => !ds[k]?.enumerable || !('value' in ds[k]!))
+  )
+    throw Error('Invalid support record.');
+  return Object.fromEntries(fields.map((k) => [k, ds[k]!.value]));
+}
+const id = (v: unknown): string => {
+  if (typeof v !== 'string' || !PLATFORM_SUPPORT_UUID.test(v)) throw Error('Invalid support ID.');
+  return v;
+};
+const ms = (v: unknown): number => {
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0 || v > 8640000000000000)
+    throw Error('Invalid support time.');
+  return v;
+};
+export interface SupportApproval {
+  readonly operatorId: string;
+  readonly durationSeconds: number;
+  readonly reason: string;
+}
+export function validateSupportApproval(value: unknown): SupportApproval {
+  const v = supportFields(value, ['operatorId', 'durationSeconds', 'reason']);
+  if (
+    typeof v.durationSeconds !== 'number' ||
+    !Number.isInteger(v.durationSeconds) ||
+    v.durationSeconds < 60 ||
+    v.durationSeconds > 3600 ||
+    typeof v.reason !== 'string' ||
+    v.reason !== v.reason.trim() ||
+    v.reason.normalize('NFC') !== v.reason ||
+    [...v.reason].length < 1 ||
+    [...v.reason].length > 500 ||
+    /[\u0000-\u001f\u007f-\u009f<>\u202a-\u202e\u2066-\u2069]/u.test(v.reason)
+  )
+    throw Error('Invalid support approval.');
+  return { operatorId: id(v.operatorId), durationSeconds: v.durationSeconds, reason: v.reason };
+}
+export interface SupportOriginal {
+  readonly grantId: string;
+  readonly tenantId: string;
+  readonly approverId: string;
+  readonly request: SupportApproval;
+  readonly approvedAt: number;
+  readonly expiresAt: number;
+}
+export function validateSupportOriginal(value: unknown): SupportOriginal {
+  const v = supportFields(value, [
+    'grantId',
+    'tenantId',
+    'approverId',
+    'request',
+    'approvedAt',
+    'expiresAt',
+  ]);
+  const request = validateSupportApproval(v.request),
+    approvedAt = ms(v.approvedAt),
+    expiresAt = ms(v.expiresAt);
+  if (expiresAt - approvedAt !== request.durationSeconds * 1000)
+    throw Error('Invalid support duration.');
+  return {
+    grantId: id(v.grantId),
+    tenantId: id(v.tenantId),
+    approverId: id(v.approverId),
+    request,
+    approvedAt,
+    expiresAt,
+  };
+}
+export interface SupportState {
+  readonly original: SupportOriginal;
+  readonly current: {
+    readonly available: boolean;
+    readonly revokedAt: number | null;
+    readonly checkedAt: number;
+  };
+  readonly audit: readonly {
+    readonly eventId: string;
+    readonly actorId: string;
+    readonly kind: 'approved' | 'revoked' | 'support_summary_read';
+    readonly occurredAt: number;
+  }[];
+  readonly auditTruncated: boolean;
+}
+export function validateOperatorSupportRead(value: unknown, grant: string, now: number) {
+  const v = supportFields(value, ['policy', 'summary', 'validUntil']),
+    s = supportFields(v.summary, [
+      'tenantId',
+      'grantId',
+      'auditId',
+      'listingCount',
+      'pendingReviewCount',
+    ]);
+  const validUntil = ms(v.validUntil);
+  if (
+    v.policy !== 'synthetic-platform-support-v1' ||
+    id(s.grantId) !== id(grant) ||
+    !Number.isSafeInteger(now) ||
+    now >= validUntil ||
+    validUntil - now > 3600000
+  )
+    throw Error('Expired support read.');
+  for (const k of ['listingCount', 'pendingReviewCount'])
+    if (typeof s[k] !== 'number' || !Number.isSafeInteger(s[k]) || (s[k] as number) < 0)
+      throw Error('Invalid support count.');
+  return {
+    validUntil,
+    summary: {
+      tenantId: id(s.tenantId),
+      grantId: id(s.grantId),
+      auditId: id(s.auditId),
+      listingCount: s.listingCount as number,
+      pendingReviewCount: s.pendingReviewCount as number,
+    },
+  };
+}
+export function validateOperatorDirectory(value: unknown) {
+  const v = supportFields(value, ['policy', 'items', 'after', 'limit']);
+  if (
+    v.policy !== 'synthetic-platform-directory-v1' ||
+    v.limit !== 25 ||
+    v.after !== null ||
+    !Array.isArray(v.items) ||
+    v.items.length > 25
+  )
+    throw Error('Invalid operator directory.');
+  let previous = '';
+  return v.items.map((x) => {
+    const r = supportFields(x, ['tenantId', 'slug', 'displayName', 'enabled']),
+      tenantId = id(r.tenantId);
+    if (
+      tenantId <= previous ||
+      typeof r.slug !== 'string' ||
+      r.slug.length > 100 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(r.slug) ||
+      typeof r.displayName !== 'string' ||
+      r.displayName.length < 1 ||
+      r.displayName.length > 160 ||
+      r.displayName !== r.displayName.trim() ||
+      /[\u0000-\u001f\u007f<>]/.test(r.displayName) ||
+      typeof r.enabled !== 'boolean'
+    )
+      throw Error('Invalid operator directory.');
+    previous = tenantId;
+    return { tenantId, slug: r.slug, displayName: r.displayName, enabled: r.enabled };
+  });
+}
+export function validateSupportState(value: unknown): SupportState {
+  const v = supportFields(value, ['original', 'current', 'audit', 'auditTruncated']),
+    original = validateSupportOriginal(v.original),
+    c = supportFields(v.current, ['available', 'revokedAt', 'checkedAt']);
+  const checkedAt = ms(c.checkedAt),
+    revokedAt = c.revokedAt === null ? null : ms(c.revokedAt);
+  if (
+    typeof c.available !== 'boolean' ||
+    typeof v.auditTruncated !== 'boolean' ||
+    !Array.isArray(v.audit) ||
+    v.audit.length > 50 ||
+    checkedAt < original.approvedAt ||
+    (revokedAt !== null && (revokedAt < original.approvedAt || revokedAt > checkedAt)) ||
+    (c.available && (revokedAt !== null || checkedAt >= original.expiresAt))
+  )
+    throw Error('Invalid support status.');
+  const seen = new Set<string>();
+  let previous = Infinity;
+  const audit = v.audit.map((a) => {
+    const r = supportFields(a, ['eventId', 'actorId', 'kind', 'occurredAt']);
+    const eventId = id(r.eventId),
+      occurredAt = ms(r.occurredAt);
+    if (
+      seen.has(eventId) ||
+      occurredAt > previous ||
+      occurredAt < original.approvedAt ||
+      occurredAt > checkedAt ||
+      !['approved', 'revoked', 'support_summary_read'].includes(r.kind as string)
+    )
+      throw Error('Invalid support audit.');
+    seen.add(eventId);
+    previous = occurredAt;
+    return {
+      eventId,
+      actorId: id(r.actorId),
+      kind: r.kind as SupportState['audit'][number]['kind'],
+      occurredAt,
+    };
+  });
+  return {
+    original,
+    current: { available: c.available, revokedAt, checkedAt },
+    audit,
+    auditTruncated: v.auditTruncated,
+  };
+}

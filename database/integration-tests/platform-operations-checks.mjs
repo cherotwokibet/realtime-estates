@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import pg from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { verifyPlatformOperationsCandidate } from '../test-helpers/platform-operations-cases.mjs';
+import { verifyCompanySupportHttp } from '../test-helpers/company-support-http-cases.mjs';
 // Called only after the existing runner's owned/disposable CI target and schema checks.
 export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
   const current = new AsyncLocalStorage();
@@ -232,6 +233,28 @@ export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
           for (const server of servers.reverse()) await close(server);
           await pool.end();
         }
+      },
+    );
+    await t.test(
+      'signed company approval recovery and audit remain stable after operator access and revocation on restricted PostgreSQL logins',
+      async () => {
+        const id = (n) => '00000000-0000-4000-8000-' + String(n + 493000).padStart(12, '0');
+        await verifyCompanySupportHttp({
+          tenant: id(1),
+          otherTenant: id(2),
+          admin: id(10),
+          agent: id(11),
+          operator: id(80),
+          grant: id(106),
+          companyDatabase: {
+            transaction: (ctx, fn) =>
+              runner('api_runtime', ctx.tenantId, ctx.actorId, () => fn(db)),
+          },
+          operatorDatabase: {
+            transaction: (ctx, fn) =>
+              runner('platform_runtime', null, ctx.operatorId, () => fn(db)),
+          },
+        });
       },
     );
   } finally {

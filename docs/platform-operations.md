@@ -1,3 +1,15 @@
+## Connected company consent and operator preview 495
+
+A separately enabled company service now binds the company on the server and verifies the signed company audience. It approves a named operator for 60–3,600 seconds, reads the stable original, shows current status and the latest 50 immutable access/consent events, and revokes idempotently. A replay never changes the original expiry, even after revocation. Original facts are separate from current availability; the latter is a snapshot, not an access lease. Raw tables remain inaccessible to the two runtime roles.
+
+Run `npm run dev:support-preview`, then open `http://127.0.0.1:3007/support`. The launcher creates an in-memory synthetic database, a loopback RS256/JWKS issuer and distinct company/operator audiences. Credentials stay in server memory. The reviewed candidate SQL is installed only into this disposable preview. It is absent from normal migrations and ordinary API startup; every new boundary refuses production. This is a developer preview with two fixed server identities, not hosted login/session acceptance.
+
+The maintained screen connects explicit approval, original recovery, current state/audit, revocation, bounded operator directory and audited support counts through same-origin loopback BFF routes. It clears old data before requests and when hidden, drops stale responses and expired count displays, and holds uncertain approval details in memory. Retrying the exact grant cannot renew it. Reloading loses this recovery context; durable/session-bound recovery is still required. A recorded database access event does not prove final browser delivery.
+
+Executed locally: 14 reported focused domain/API/SQL tests (including eight existing SQL reports), one BFF network test and one initial SSR test, all passed. API/domain builds, admin typecheck and full formatting passed. Actual in-app browser on Next development/PGlite performed explicit approval, separate operator count read, company audit refresh, revocation, refused operator reread with old data cleared, and bounded directory. The grant and original expiry were unchanged after revocation. No production browser build, real hosted session, lost-ack browser recovery, exact wire-release, concurrent revocation or whole 10-3 acceptance is claimed. The new signed real PostgreSQL company/operations case is added to CI and awaits its exact-source result.
+
+Next: verify exact-source CI, production-build browser behavior and session-bound durable recovery, then test final socket release and concurrent revocation before whole 10-3 acceptance. Billing remains disabled; acceptance stays 57/97 (59%), all 14 gates open.
+
 # Separate platform operations — active implementation
 
 Task 10-3 remains open. The current candidate is separately installed only in explicitly disposable synthetic tests; it is not part of normal migrations or production startup. No platform operator or login is provisioned outside the owned CI database.

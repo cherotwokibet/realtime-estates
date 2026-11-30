@@ -1,0 +1,356 @@
+'use client';
+import { useEffect, useRef, useState } from 'react';
+import {
+  PLATFORM_SUPPORT_UUID,
+  parsePlatformSupportJson,
+  supportFields,
+  validateSupportApproval,
+  validateSupportState,
+  validateOperatorSupportRead,
+  validateOperatorDirectory,
+  type SupportApproval,
+  type SupportState,
+} from '@realtor/domain';
+type Pending = { grantId: string; command: SupportApproval };
+export default function SupportWorkspace({ instanceId }: { instanceId: string }) {
+  const [operatorId, setOperatorId] = useState(''),
+    [reason, setReason] = useState(''),
+    [seconds, setSeconds] = useState('900'),
+    [consent, setConsent] = useState(false),
+    [grant, setGrant] = useState(''),
+    [pending, setPending] = useState<Pending | null>(null),
+    [state, setState] = useState<SupportState | null>(null),
+    [summary, setSummary] = useState<ReturnType<typeof validateOperatorSupportRead> | null>(null),
+    [directory, setDirectory] = useState<ReturnType<typeof validateOperatorDirectory> | null>(null),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState('No company or operator data loaded.');
+  const generation = useRef(0),
+    controller = useRef<AbortController | null>(null),
+    locked = useRef(false);
+  const clear = () => {
+    generation.current++;
+    controller.current?.abort();
+    locked.current = false;
+    setBusy(false);
+    setState(null);
+    setSummary(null);
+    setDirectory(null);
+  };
+  useEffect(() => {
+    const hide = () => {
+      clear();
+      setMessage('Private data cleared. Read current state before continuing.');
+    };
+    window.addEventListener('blur', hide);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      window.removeEventListener('blur', hide);
+      document.removeEventListener('visibilitychange', hide);
+      generation.current++;
+      controller.current?.abort();
+    };
+  }, []);
+  useEffect(() => {
+    if (!summary) return;
+    const timer = setTimeout(
+      () => {
+        setSummary(null);
+        setMessage('Support display expired. Read again for current consent.');
+      },
+      Math.max(0, summary.validUntil - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [summary]);
+  // Company status and audit are snapshots, cleared after 30s rather than presented as a live lease.
+  useEffect(() => {
+    if (!state && !directory) return;
+    const timer = setTimeout(() => {
+      setState(null);
+      setDirectory(null);
+    }, 30000);
+    return () => clearTimeout(timer);
+  }, [state, directory]);
+  async function run(
+    profile: 'company' | 'operator',
+    id: string | null,
+    action?: 'approve' | 'revoke',
+    original?: Pending,
+  ) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(true);
+    setState(null);
+    setSummary(null);
+    setDirectory(null);
+    setMessage('Checking current signed authority…');
+    const n = ++generation.current,
+      abort = new AbortController();
+    controller.current = abort;
+    try {
+      if (id !== null && !PLATFORM_SUPPORT_UUID.test(id)) throw Error();
+      const res = await fetch(
+        '/api/support-preview/' + profile + (action || !id ? '' : '?grant=' + id),
+        {
+          method: action ? 'POST' : 'GET',
+          headers: {
+            'x-preview-instance': instanceId,
+            ...(action ? { 'content-type': 'application/json' } : {}),
+          },
+          ...(action
+            ? {
+                body: JSON.stringify({
+                  grantId: id,
+                  action,
+                  command: action === 'approve' ? original!.command : {},
+                }),
+              }
+            : {}),
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.any([abort.signal, AbortSignal.timeout(12000)]),
+        },
+      );
+      if (!res.ok) {
+        await res.body?.cancel();
+        throw Error('HTTP ' + res.status);
+      }
+      const raw = await res.text();
+      if (new TextEncoder().encode(raw).length > 65536) throw Error();
+      const data = parsePlatformSupportJson(raw);
+      if (n !== generation.current || document.visibilityState === 'hidden') return;
+      if (profile === 'company') {
+        const v = supportFields(data, ['policy', 'state']);
+        if (v.policy !== 'synthetic-company-support-v1') throw Error();
+        const current = validateSupportState(v.state);
+        if (current.original.grantId !== id) throw Error();
+        const expected = original ?? pending;
+        if (
+          expected &&
+          (expected.grantId !== id ||
+            JSON.stringify(current.original.request) !== JSON.stringify(expected.command))
+        )
+          throw Error();
+        setState(current);
+        if (expected) setPending(null);
+        setMessage(
+          current.current.available
+            ? 'Consent observed active. Refresh after operator access to see the audit.'
+            : 'Consent is inactive, expired or revoked. Original approval is unchanged.',
+        );
+      } else if (id) {
+        setSummary(validateOperatorSupportRead(data, id, Date.now()));
+        setMessage('Audited support counts received. Access is rechecked on every read.');
+      } else {
+        setDirectory(validateOperatorDirectory(data));
+        setMessage(
+          'First 25 company status records. This directory does not grant support access.',
+        );
+      }
+    } catch {
+      if (n === generation.current)
+        setMessage(
+          profile === 'company' && action
+            ? 'Outcome unconfirmed. Read the original or retry the exact same approval. Do not create a replacement approval.'
+            : 'Current access unavailable. Previous private data is cleared.',
+        );
+    } finally {
+      if (n === generation.current) {
+        locked.current = false;
+        setBusy(false);
+      }
+    }
+  }
+  function approve() {
+    try {
+      if (!consent || pending || locked.current) return;
+      const command = validateSupportApproval({
+          operatorId,
+          durationSeconds: Number(seconds),
+          reason,
+        }),
+        p = { grantId: crypto.randomUUID(), command };
+      setPending(p);
+      setGrant(p.grantId);
+      void run('company', p.grantId, 'approve', p);
+    } catch {
+      setMessage(
+        'Enter a named operator UUID, whole duration from 60 to 3600 seconds and a reason of 1–500 characters.',
+      );
+    }
+  }
+  return (
+    <div>
+      <p role="status" aria-live="polite">
+        {message}
+      </p>
+      <section aria-label="Company admin consent">
+        <h2>Company admin consent</h2>
+        <p>
+          Only a current company admin can approve or revoke. Approval is limited to listing counts;
+          it does not permit edits or contact access.
+        </p>
+        <fieldset disabled={busy || !!pending}>
+          <legend>New approval</legend>
+          <label>
+            Named operator UUID
+            <input value={operatorId} onChange={(e) => setOperatorId(e.target.value)} />
+          </label>
+          <label>
+            Duration in seconds
+            <input
+              type="number"
+              min="60"
+              max="3600"
+              step="1"
+              value={seconds}
+              onChange={(e) => setSeconds(e.target.value)}
+            />
+          </label>
+          <label>
+            Reason
+            <textarea maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              checked={consent}
+              onChange={(e) => setConsent(e.target.checked)}
+            />
+            I approve this operator and duration for this company.
+          </label>
+          <button type="button" disabled={!consent} onClick={approve}>
+            Approve limited support
+          </button>
+        </fieldset>
+        {pending && (
+          <aside role="alert">
+            <h3>Approval outcome needs confirmation</h3>
+            <p>
+              Original grant: {pending.grantId}. Keep this page open. Pending details are held in
+              memory only; reloading loses this recovery context. Reading or retrying this same
+              original never extends its expiry.
+            </p>
+            <button
+              disabled={busy}
+              onClick={() => void run('company', pending.grantId, undefined, pending)}
+            >
+              Read original approval
+            </button>
+            <button
+              disabled={busy}
+              onClick={() => void run('company', pending.grantId, 'approve', pending)}
+            >
+              Retry exact approval
+            </button>
+          </aside>
+        )}
+        <label>
+          Grant UUID
+          <input
+            value={grant}
+            disabled={busy || !!pending}
+            onChange={(e) => {
+              clear();
+              setGrant(e.target.value);
+            }}
+          />
+        </label>
+        <button
+          disabled={busy || !PLATFORM_SUPPORT_UUID.test(grant)}
+          onClick={() => void run('company', grant)}
+        >
+          Read company state and audit
+        </button>
+        <button
+          disabled={
+            busy ||
+            !!pending ||
+            !state ||
+            state.original.grantId !== grant ||
+            state.current.revokedAt !== null
+          }
+          onClick={() => void run('company', grant, 'revoke')}
+        >
+          Revoke support now
+        </button>
+        {state && (
+          <article>
+            <h3>Original approval</h3>
+            <dl>
+              <dt>Grant</dt>
+              <dd>{state.original.grantId}</dd>
+              <dt>Approved by</dt>
+              <dd>{state.original.approverId}</dd>
+              <dt>Named operator</dt>
+              <dd>{state.original.request.operatorId}</dd>
+              <dt>Reason</dt>
+              <dd>{state.original.request.reason}</dd>
+              <dt>Expires</dt>
+              <dd>{new Date(state.original.expiresAt).toISOString()}</dd>
+              <dt>Current snapshot</dt>
+              <dd>
+                {state.current.revokedAt !== null
+                  ? 'Revoked'
+                  : state.current.available
+                    ? 'Active at last check'
+                    : 'Unavailable or expired'}
+              </dd>
+            </dl>
+            <h3>Recent access and consent events</h3>
+            <p>
+              {state.auditTruncated
+                ? 'Only the latest 50 events are shown.'
+                : 'All available events, up to 50.'}{' '}
+              An access event records an authorized database read; it does not prove final browser
+              delivery.
+            </p>
+            <ol>
+              {state.audit.map((a) => (
+                <li key={a.eventId}>
+                  {a.kind} · {new Date(a.occurredAt).toISOString()} · {a.actorId}
+                </li>
+              ))}
+            </ol>
+          </article>
+        )}
+      </section>
+      <section aria-label="Separate operator view">
+        <h2>Separate operator view</h2>
+        <p>
+          The operator uses a different signed identity and database role. Company admin status
+          grants no operator access.
+        </p>
+        <button disabled={busy} onClick={() => void run('operator', null)}>
+          Read company status directory
+        </button>
+        <button
+          disabled={busy || !PLATFORM_SUPPORT_UUID.test(grant)}
+          onClick={() => void run('operator', grant)}
+        >
+          Read audited support counts
+        </button>
+        {directory && (
+          <ul>
+            {directory.map((t) => (
+              <li key={t.tenantId}>
+                {t.displayName} · {t.enabled ? 'Enabled' : 'Disabled'} · {t.tenantId}
+              </li>
+            ))}
+          </ul>
+        )}
+        {summary && (
+          <article>
+            <h3>Company support counts</h3>
+            <p>Company {summary.summary.tenantId}</p>
+            <p>
+              Listings: {summary.summary.listingCount} · Pending reviews:{' '}
+              {summary.summary.pendingReviewCount}
+            </p>
+            <p>Audit receipt: {summary.summary.auditId}</p>
+            <p>Display expires: {new Date(summary.validUntil).toISOString()}</p>
+          </article>
+        )}
+      </section>
+    </div>
+  );
+}

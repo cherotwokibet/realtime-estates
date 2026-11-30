@@ -23,6 +23,7 @@ CREATE TABLE platform_private.audit_events (
  occurred_at timestamptz NOT NULL DEFAULT statement_timestamp()
 );
 CREATE TRIGGER immutable_platform_audit BEFORE UPDATE OR DELETE ON platform_private.audit_events FOR EACH ROW EXECUTE FUNCTION app_private.immutable_audit();
+CREATE INDEX support_audit_recent ON platform_private.audit_events(tenant_id,grant_id,occurred_at DESC,id DESC);
 ALTER TABLE platform_private.operators ENABLE ROW LEVEL SECURITY;
 ALTER TABLE platform_private.operators FORCE ROW LEVEL SECURITY;
 ALTER TABLE platform_private.support_grants ENABLE ROW LEVEL SECURITY;
@@ -136,6 +137,32 @@ BEGIN
  RETURN result;
 END $$;
 REVOKE ALL ON ALL FUNCTIONS IN SCHEMA platform_private,app_platform FROM PUBLIC,api_runtime,platform_runtime,media_coordinator,media_maintenance;
+-- Company-owned original facts never include mutable revocation status. Reads are admin-only.
+CREATE FUNCTION app_api.platform_support_state(p_grant uuid) RETURNS jsonb
+LANGUAGE plpgsql SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE g platform_private.support_grants; checked timestamptz; available boolean; events jsonb; total integer;
+BEGIN
+ PERFORM app_private.assert_staff(ARRAY['admin']);
+ PERFORM 1 FROM app_private.tenants WHERE id=app_private.context_tenant() FOR SHARE;
+ PERFORM 1 FROM app_private.memberships WHERE tenant_id=app_private.context_tenant() AND user_id=app_private.context_actor() FOR SHARE;
+ PERFORM app_private.assert_staff(ARRAY['admin']);
+ SELECT * INTO g FROM platform_private.support_grants WHERE id=p_grant AND tenant_id=app_private.context_tenant() FOR SHARE;
+ IF NOT FOUND THEN RAISE EXCEPTION 'Resource unavailable' USING ERRCODE='P0002'; END IF;
+ checked:=clock_timestamp();
+ available:=g.revoked_at IS NULL AND g.expires_at>checked
+ AND EXISTS(SELECT 1 FROM platform_private.operators WHERE user_id=g.operator_id AND active)
+ AND EXISTS(SELECT 1 FROM app_private.memberships WHERE tenant_id=g.tenant_id AND user_id=g.approver_id AND active AND role='admin');
+ SELECT count(*) INTO total FROM (SELECT 1 FROM platform_private.audit_events WHERE tenant_id=g.tenant_id AND grant_id=g.id LIMIT 51) bounded;
+ SELECT coalesce(jsonb_agg(jsonb_build_object('eventId',id,'actorId',actor_id,'kind',kind,'occurredAt',floor(extract(epoch FROM occurred_at)*1000)::bigint) ORDER BY occurred_at DESC,id DESC),'[]'::jsonb)
+ INTO events FROM (SELECT id,actor_id,kind,occurred_at FROM platform_private.audit_events WHERE tenant_id=g.tenant_id AND grant_id=g.id ORDER BY occurred_at DESC,id DESC LIMIT 50) recent;
+ RETURN jsonb_build_object('original',jsonb_build_object('grantId',g.id,'tenantId',g.tenant_id,'approverId',g.approver_id,
+ 'request',jsonb_build_object('operatorId',g.operator_id,'durationSeconds',g.duration_seconds,'reason',g.reason),
+ 'approvedAt',floor(extract(epoch FROM g.approved_at)*1000)::bigint,'expiresAt',floor(extract(epoch FROM g.expires_at)*1000)::bigint),
+ 'current',jsonb_build_object('available',available,'revokedAt',CASE WHEN g.revoked_at IS NULL THEN NULL ELSE floor(extract(epoch FROM g.revoked_at)*1000)::bigint END,'checkedAt',floor(extract(epoch FROM checked)*1000)::bigint),
+ 'audit',events,'auditTruncated',total>50);
+END $$;
+REVOKE ALL ON FUNCTION app_api.platform_support_state(uuid) FROM PUBLIC,platform_runtime,media_coordinator,media_maintenance;
+GRANT EXECUTE ON FUNCTION app_api.platform_support_state(uuid) TO api_runtime;
 REVOKE ALL ON FUNCTION app_api.approve_platform_support(uuid,uuid,integer,text),app_api.revoke_platform_support(uuid) FROM PUBLIC,platform_runtime,media_coordinator,media_maintenance;
 GRANT EXECUTE ON FUNCTION app_api.approve_platform_support(uuid,uuid,integer,text),app_api.revoke_platform_support(uuid) TO api_runtime;
 GRANT EXECUTE ON FUNCTION app_platform.tenant_statuses(uuid,integer),app_platform.support_summary(uuid),app_platform.operator_authority(),app_platform.support_authority(uuid) TO platform_runtime;
