@@ -1,3 +1,9 @@
+## Verified connected consent preview 495 - 30 November 2026 EAT
+
+Source 272ce5c133e900faf23a2fc2504786d1dceee7dd passed all seven CI 46378282507 jobs. New signed company approval/original/audit/revocation and operator reads passed on actual restricted PostgreSQL logins; 45 total reported PostgreSQL tests include existing cases. Initial generated Next declaration provenance failure is retained and corrected without weakening the clean-source guard. Local focused 14/14 plus BFF/SSR tests, admin build and actual Next development browser consent/read/audit/revoke/refusal/directory passed. Whole 10-3 remains open: two fixed developer identities do not prove hosted sessions, durable lost-ack recovery, final wire release or real concurrency. Billing disabled, 57/97 (59%), all 14 gates open.
+
+Next publish the existing private tracker preserving fresh notes, then complete hosted distinct sessions and durable uncertain recovery before wire/concurrency acceptance. Root continues.
+
 ## Connected consent workflow locally verified 495 - 30 November 2026 EAT
 
 Company signed commands now approve/read stable originals/revoke; current status and bounded company audit are separate from the immutable original expiry. Maintained company/operator developer views and same-origin loopback BFF are connected. Local 14 reported focused tests plus BFF/SSR tests passed; actual Next development browser approval, operator read, audit refresh, revocation, refused reread and directory succeeded. See docs/platform-operations.md and docs/evidence/2026-11-30-support495-local.json. Do not claim hosted sessions, durable/lost-ack browser recovery, production build, final wire release, concurrency or whole 10-3. All 14 gates remain open, 57/97 accepted, billing disabled.

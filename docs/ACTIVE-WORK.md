@@ -1,3 +1,9 @@
+## Verified connected consent preview 495 - 30 November 2026 EAT
+
+Source 272ce5c133e900faf23a2fc2504786d1dceee7dd passed all seven CI 46378282507 jobs. New signed company approval/original/audit/revocation and operator reads passed on actual restricted PostgreSQL logins; 45 total reported PostgreSQL tests include existing cases. Initial generated Next declaration provenance failure is retained and corrected without weakening the clean-source guard. Local focused 14/14 plus BFF/SSR tests, admin build and actual Next development browser consent/read/audit/revoke/refusal/directory passed. Whole 10-3 remains open: two fixed developer identities do not prove hosted sessions, durable lost-ack recovery, final wire release or real concurrency. Billing disabled, 57/97 (59%), all 14 gates open.
+
+Next publish the existing private tracker preserving fresh notes, then complete hosted distinct sessions and durable uncertain recovery before wire/concurrency acceptance. Root continues.
+
 ## Corrected generated Next declaration provenance 495 - 30 November 2026 EAT
 
 Initial CI 46377386823 at 4f28e1c passed signed company/operator real PostgreSQL case (45 total reported PostgreSQL tests) and domain/API/admin test groups, then runtime packaging correctly refused sourceDirty=true: the local development browser had regenerated next-env.d.ts to .next/dev imports before commit; CI next build changed it back. Preserve the production-build-generated declarations and rerun exact-source CI. Do not weaken the clean-source/container guard or claim all seven passed. Initial logs retained with initial- prefix. Hosted sessions/durable recovery/wire/concurrency/whole 10-3 stay open; billing disabled.
