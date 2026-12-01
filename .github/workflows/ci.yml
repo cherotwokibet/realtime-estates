@@ -122,6 +122,8 @@ jobs:
         run: node scripts/verify-settings-recovery-browser.mjs --stdout-only
       - name: Verify separate operator sign-in and directory through compiled Next
         run: node scripts/verify-operator-sign-in-browser.mjs
+      - name: Verify company support approval and recovery browser
+        run: node scripts/verify-company-support-browser.mjs
       - name: Verify actual support approval acknowledgement across logout and signed credential expiry
         run: |
           node scripts/verify-support-approval-browser.mjs logout

@@ -4,19 +4,22 @@ import {
   type HostedDatabaseConfig,
   type HostedPoolClient,
 } from './hosted-database.js';
-export type IdentityProfile = 'auth' | 'customer' | 'staff' | 'platform-operator';
+export type IdentityProfile =
+  'auth' | 'customer' | 'staff' | 'platform-operator' | 'company-support';
 /** Dedicated login: no inherited/owner/API rights or binding enrollment. Grants are reviewed separately. */
 export async function assertSafeIdentityConnection(
   client: Pick<HostedPoolClient, 'query'>,
   profile: IdentityProfile,
   expectedUser?: string,
 ) {
-  if (!['auth', 'customer', 'staff', 'platform-operator'].includes(profile))
+  if (!['auth', 'customer', 'staff', 'platform-operator', 'company-support'].includes(profile))
     throw Error('Invalid identity profile.');
   const table =
     profile === 'auth' || profile === 'platform-operator'
       ? null
-      : 'identity.' + (profile === 'customer' ? 'customer' : 'staff') + '_browser_originals';
+      : profile === 'company-support'
+        ? 'identity.company_support_browser_originals'
+        : 'identity.' + (profile === 'customer' ? 'customer' : 'staff') + '_browser_originals';
   const operator = profile === 'platform-operator';
   const stateTable = operator ? 'identity.operator_browser_state' : 'identity.browser_state';
   const { rows } = await client.query(
@@ -69,7 +72,7 @@ export function createIdentityDatabase(
   profile: IdentityProfile,
   dependencies: { pool?: () => ReturnType<typeof createHostedPool> } = {},
 ): IdentityStateDatabase & { close(): Promise<void> } {
-  if (!['auth', 'customer', 'staff', 'platform-operator'].includes(profile))
+  if (!['auth', 'customer', 'staff', 'platform-operator', 'company-support'].includes(profile))
     throw Error('Invalid identity profile.');
   const pool = dependencies.pool?.() ?? createHostedPool(config, 3);
   const expectedUser =

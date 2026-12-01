@@ -19,7 +19,7 @@ export default function SignInPanel({
 }: {
   config: FirebaseWebConfig;
   title?: string;
-  continueHref: '/account' | '/' | '/operator';
+  continueHref: '/account' | '/' | '/operator' | '/company/support';
   profile?: 'company' | 'operator';
 }) {
   const client = useRef<

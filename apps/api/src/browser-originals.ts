@@ -17,14 +17,25 @@ const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 export function createBrowserOriginals<T extends { readonly operationId: string }>(
   db: IdentityStateDatabase,
   encryptionKey: string,
-  table: 'customer_browser_originals' | 'staff_browser_originals',
+  table:
+    'customer_browser_originals' | 'staff_browser_originals' | 'company_support_browser_originals',
   validate: (value: unknown) => T,
 ): BrowserOriginals<T> {
-  if (!['customer_browser_originals', 'staff_browser_originals'].includes(table))
+  if (
+    ![
+      'customer_browser_originals',
+      'staff_browser_originals',
+      'company_support_browser_originals',
+    ].includes(table)
+  )
     throw Error('Invalid original store.');
   const namespace =
-    table === 'customer_browser_originals' ? 'customer-original-v1' : 'staff-branch-original-v1';
-  const maxSealed = table === 'customer_browser_originals' ? 4096 : 16384;
+    table === 'customer_browser_originals'
+      ? 'customer-original-v1'
+      : table === 'company_support_browser_originals'
+        ? 'company-support-original-v1'
+        : 'staff-branch-original-v1';
+  const maxSealed = table === 'staff_browser_originals' ? 16384 : 4096;
   if (!/^[0-9a-f]{64}$/.test(encryptionKey)) throw Error('Invalid original storage key.');
   const key = Buffer.from(encryptionKey, 'hex');
   function args(s: OriginalScope) {

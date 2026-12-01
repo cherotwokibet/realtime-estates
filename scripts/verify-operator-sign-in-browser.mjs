@@ -143,6 +143,12 @@ try {
       return { actorId: operatorId, expiresAt: (seconds + 3600) * 1000 };
     },
   );
+  const grant = '00000000-0000-4000-8000-000000509080',
+    validUntil = Date.now() + 600000;
+  await db.exec(
+    'CREATE TABLE owned_support(active boolean); INSERT INTO owned_support VALUES(true); CREATE TABLE owned_support_audit(id int);',
+  );
+  let supportReads = 0;
   const hopKey = randomBytes(32).toString('hex');
   backend = createDevelopmentServer(
     createOperatorBrowserGatewayBackend(
@@ -172,6 +178,45 @@ try {
           hold = null;
         }
         return response;
+      },
+      {
+        read: async (identity, reference) => {
+          assert.equal(identity.operatorId, operatorId);
+          if (
+            reference !== grant ||
+            !(await db.query('SELECT active FROM owned_support')).rows[0].active
+          )
+            return Response.json({ error: 'denied' }, { status: 403 });
+          supportReads++;
+          await db.query('INSERT INTO owned_support_audit VALUES($1)', [supportReads]);
+          return Response.json({
+            policy: 'synthetic-platform-support-v1',
+            summary: {
+              tenantId: '00000000-0000-4000-8000-000000000001',
+              grantId: grant,
+              auditId: '00000000-0000-4000-8000-' + String(509100 + supportReads).padStart(12, '0'),
+              listingCount: 9,
+              pendingReviewCount: 3,
+            },
+            validUntil,
+          });
+        },
+        authority: async (_, reference) => {
+          if (
+            reference !== grant ||
+            !(await db.query('SELECT active FROM owned_support')).rows[0].active
+          )
+            return Response.json({ error: 'denied' }, { status: 403 });
+          const checkedAt = Date.now();
+          return Response.json({
+            policy: 'synthetic-platform-support-authority-v1',
+            tenantId: '00000000-0000-4000-8000-000000000001',
+            grantId: grant,
+            validUntil,
+            checkedAt,
+            observedUntil: checkedAt + 15000,
+          });
+        },
       },
     ),
   );
@@ -419,6 +464,31 @@ try {
   assert.equal(await evaluate("!!document.querySelector('table')"), true);
   await until(() => evaluate("!document.querySelector('table')"), 'directory lease expiry', 20000);
   checks.push('The maintained directory clears at its 15-second observation deadline.');
+  await evaluate(
+    `(()=>{const e=document.querySelector('#operator-support-reference');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,${JSON.stringify(grant)});e.dispatchEvent(new Event('input',{bubbles:true}));})()`,
+  );
+  await click('Read approved support summary');
+  await until(
+    () => evaluate('!!document.querySelector(\'article[aria-label="Approved support summary"]\')'),
+    'consented support read',
+  );
+  assert.equal(supportReads, 1);
+  assert.equal((await db.query('SELECT count(*)::int AS n FROM owned_support_audit')).rows[0].n, 1);
+  await until(
+    () => evaluate('!document.querySelector(\'article[aria-label="Approved support summary"]\')'),
+    'support observation expiry',
+    20000,
+  );
+  await db.exec('UPDATE owned_support SET active=false');
+  await click('Read approved support summary');
+  await until(
+    () => evaluate("document.body.innerText.includes('Operator access could not be confirmed')"),
+    'consent revocation',
+  );
+  assert.equal(supportReads, 1);
+  checks.push(
+    'Maintained support summary records one read, expires its observation after 15 seconds and refuses a revoked approval without another audit read.',
+  );
   await db.exec('UPDATE owned_operator SET active=false');
   await click('Read company directory');
   await until(
@@ -487,6 +557,7 @@ try {
       checks,
       providerCalls,
       directoryReads: reads,
+      supportReads,
       wire,
       providerResponsesInjected: true,
       realProviderVerified: false,

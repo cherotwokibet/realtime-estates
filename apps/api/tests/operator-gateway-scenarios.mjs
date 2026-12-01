@@ -8,8 +8,6 @@ import {
 } from '../dist/operator-browser-gateway.js';
 import { createOperatorBrowserSignInClient } from '@realtor/browser-auth/client';
 export async function verifyOperatorGateway({ bridge, operatorId, mutate, readDirectory }) {
-  const key = randomBytes(32).toString('hex'),
-    app = bridge.applicationOrigin;
   let reads = 0,
     hold = null;
   const directory = async (identity) => {
@@ -41,50 +39,8 @@ export async function verifyOperatorGateway({ bridge, operatorId, mutate, readDi
     }
     return response;
   };
-  const server = createDevelopmentServer(
-    createOperatorBrowserGatewayBackend(
-      { mode: 'synthetic-operator-gateway-v1', hopKey: key },
-      bridge,
-      directory,
-    ),
-  );
-  server.listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  const gatewayOrigin = 'http://127.0.0.1:' + server.address().port;
-  const frontend = createOperatorBrowserGatewayFrontend({
-    applicationOrigin: app,
-    gatewayOrigin,
-    hopKey: key,
-    projectId: 'realtor-synthetic-staging',
-  });
-  const jar = new Map();
-  const request = (path, init = {}) =>
-    new Request(app + path, {
-      ...init,
-      headers: {
-        host: new URL(app).host,
-        ...(init.method === 'POST' ? { origin: app } : {}),
-        ...Object.fromEntries(new Headers(init.headers)),
-        cookie: [new Headers(init.headers).get('cookie'), ...[...jar].map(([k, v]) => k + '=' + v)]
-          .filter(Boolean)
-          .join('; '),
-      },
-    });
-  const transport = async (path, init) => {
-    const response = await frontend(request(path, init));
-    for (const line of response.headers.getSetCookie()) {
-      const [pair] = line.split(';'),
-        i = pair.indexOf('=');
-      if (line.includes('Max-Age=0')) jar.delete(pair.slice(0, i));
-      else jar.set(pair.slice(0, i), pair.slice(i + 1));
-    }
-    return response;
-  };
-  const adapter = () => ({
-    password: async () => ({ idToken: async () => 'operator507.payload.signature' }),
-    dispose: async () => {},
-  });
-  const client = createOperatorBrowserSignInClient(adapter, transport);
+  const harness = await openOperatorGatewayHarness({ bridge, directory });
+  const { key, app, server, gatewayOrigin, frontend, jar, request, transport, client } = harness;
   try {
     assert.equal((await fetch(gatewayOrigin + '/operator/auth/session')).status, 404);
     assert.equal((await frontend(request('/operator/api/directory'))).status, 401);
@@ -129,7 +85,70 @@ export async function verifyOperatorGateway({ bridge, operatorId, mutate, readDi
     assert.equal((await frontend(companyOnly)).status, 401);
     return { reads, heldDirectoryAfterLogoutRefused: true, providerResponsesInjected: true };
   } finally {
-    server.closeAllConnections();
-    await new Promise((r) => server.close(r));
+    await harness.close();
   }
+}
+export async function openOperatorGatewayHarness({ bridge, directory, support }) {
+  const key = randomBytes(32).toString('hex'),
+    app = bridge.applicationOrigin;
+  const server = createDevelopmentServer(
+    createOperatorBrowserGatewayBackend(
+      { mode: 'synthetic-operator-gateway-v1', hopKey: key },
+      bridge,
+      directory,
+      support,
+    ),
+  );
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const gatewayOrigin = 'http://127.0.0.1:' + server.address().port;
+  const frontend = createOperatorBrowserGatewayFrontend({
+    applicationOrigin: app,
+    gatewayOrigin,
+    hopKey: key,
+    projectId: 'realtor-synthetic-staging',
+  });
+  const jar = new Map();
+  const request = (path, init = {}) =>
+    new Request(app + path, {
+      ...init,
+      headers: {
+        host: new URL(app).host,
+        ...(init.method === 'POST' ? { origin: app } : {}),
+        ...Object.fromEntries(new Headers(init.headers)),
+        cookie: [new Headers(init.headers).get('cookie'), ...[...jar].map(([k, v]) => k + '=' + v)]
+          .filter(Boolean)
+          .join('; '),
+      },
+    });
+  const transport = async (path, init) => {
+    const response = await frontend(request(path, init));
+    for (const line of response.headers.getSetCookie()) {
+      const [pair] = line.split(';'),
+        i = pair.indexOf('=');
+      if (line.includes('Max-Age=0')) jar.delete(pair.slice(0, i));
+      else jar.set(pair.slice(0, i), pair.slice(i + 1));
+    }
+    return response;
+  };
+  const adapter = () => ({
+    password: async () => ({ idToken: async () => 'operator507.payload.signature' }),
+    dispose: async () => {},
+  });
+  const client = createOperatorBrowserSignInClient(adapter, transport);
+  return {
+    key,
+    app,
+    server,
+    gatewayOrigin,
+    frontend,
+    jar,
+    request,
+    transport,
+    client,
+    async close() {
+      server.closeAllConnections();
+      await new Promise((r) => server.close(r));
+    },
+  };
 }

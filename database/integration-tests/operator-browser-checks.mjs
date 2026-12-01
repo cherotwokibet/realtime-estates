@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
+import { createCompanySupportOriginals } from '../../apps/api/dist/company-support-browser-originals.js';
 import { PlatformRuntimeDatabase } from '../../apps/api/dist/platform-database.js';
 import { createPlatformOperationsService } from '../../apps/api/dist/platform-service.js';
 import { createFirebasePlatformSupportAuthorization } from '../../apps/api/dist/firebase-support-authorization.js';
@@ -65,6 +66,90 @@ export async function verifyOperatorBrowserPostgres(t, owner, ownerUrl) {
     await owner.query(`CREATE ROLE ${user} LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD 'synthetic-ci-operator-identity-only';
    GRANT USAGE ON SCHEMA identity TO ${user};GRANT SELECT,INSERT,UPDATE,DELETE ON identity.operator_browser_state TO ${user};
    ALTER ROLE staging_ci_platform_runtime LOGIN;`);
+    const supportProposal = await readFile(
+      new URL('../proposals/company-support-browser-originals.sql', import.meta.url),
+      'utf8',
+    );
+    await owner.query(
+      'BEGIN; SET LOCAL ROLE staging_ci_identity_owner;' + supportProposal + 'COMMIT;',
+    );
+    await owner.query(`CREATE ROLE staging_ci_company_support_identity LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION PASSWORD 'synthetic-ci-company-support-only';
+      GRANT USAGE ON SCHEMA identity TO staging_ci_company_support_identity;
+      GRANT SELECT ON identity.firebase_actor_bindings TO staging_ci_company_support_identity;
+      GRANT SELECT,INSERT,UPDATE,DELETE ON identity.browser_state,identity.company_support_browser_originals TO staging_ci_company_support_identity;`);
+    const supportPool = poolFor(
+      'staging_ci_company_support_identity',
+      'synthetic-ci-company-support-only',
+    );
+    await t.test(
+      'company support identity profile has only company session and its encrypted original store on actual PostgreSQL',
+      async () => {
+        const c = await supportPool.connect();
+        try {
+          await assertSafeIdentityConnection(
+            c,
+            'company-support',
+            'staging_ci_company_support_identity',
+          );
+          for (const profile of ['auth', 'staff', 'customer', 'platform-operator'])
+            await assert.rejects(assertSafeIdentityConnection(c, profile));
+          for (const table of [
+            'identity.staff_browser_originals',
+            'identity.operator_browser_state',
+            'app_private.memberships',
+          ])
+            await assert.rejects(c.query('SELECT * FROM ' + table), (e) => e.code === '42501');
+        } finally {
+          c.release();
+        }
+      },
+    );
+    await t.test(
+      'company support original reservation survives replacement and requires the same company/actor/operation on actual PostgreSQL',
+      async () => {
+        const database = createIdentityDatabase(
+          configFor('staging_ci_company_support_identity'),
+          'company-support',
+          { pool: () => supportPool },
+        );
+        const key = '09'.repeat(32),
+          scope = { tenantId, actorId },
+          command = {
+            operationId: '00000000-0000-4000-8000-000000509991',
+            operatorId,
+            durationSeconds: 60,
+            reason: 'Synthetic actual PostgreSQL original',
+          };
+        const first = createCompanySupportOriginals(database, key);
+        assert.equal(await first.reserve(scope, command), true);
+        assert.equal(
+          await first.reserve(scope, {
+            ...command,
+            operationId: '00000000-0000-4000-8000-000000509992',
+          }),
+          false,
+        );
+        const replacement = createCompanySupportOriginals(database, key);
+        assert.deepEqual(await replacement.read(scope), command);
+        assert.equal(
+          await replacement.read({ ...scope, actorId: '00000000-0000-4000-8000-000000509993' }),
+          null,
+        );
+        const row = (
+          await owner.query(
+            'SELECT sealed FROM identity.company_support_browser_originals WHERE tenant_id=$1 AND actor_id=$2',
+            [tenantId, actorId],
+          )
+        ).rows[0];
+        assert.ok(!row.sealed.includes(command.reason));
+        await replacement.missing(scope, command.operationId);
+        assert.equal(await replacement.retry(scope, command.operationId), true);
+        assert.equal(await replacement.retry(scope, command.operationId), false);
+        await replacement.recovered(scope, command.operationId);
+        await replacement.clear(scope, command.operationId);
+        assert.equal(await replacement.read(scope), null);
+      },
+    );
     const operatorPool = poolFor(user, 'synthetic-ci-operator-identity-only');
     const companyPool = poolFor('staging_ci_identity_auth', 'synthetic-ci-browser-only');
     const platformPool = poolFor('staging_ci_platform_runtime', 'synthetic-ci-platform-only');
@@ -269,6 +354,9 @@ export async function verifyOperatorBrowserPostgres(t, owner, ownerUrl) {
   } finally {
     await Promise.allSettled(pools.map((pool) => pool.end()));
     await owner.query('ALTER ROLE staging_ci_platform_runtime NOLOGIN');
+    await owner.query(
+      "DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='staging_ci_company_support_identity') THEN ALTER ROLE staging_ci_company_support_identity NOLOGIN; END IF; END $$",
+    );
     await owner.query(
       "DO $$ BEGIN IF EXISTS(SELECT 1 FROM pg_roles WHERE rolname='staging_ci_operator_identity') THEN ALTER ROLE staging_ci_operator_identity NOLOGIN; END IF; END $$",
     );

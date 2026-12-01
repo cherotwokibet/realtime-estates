@@ -12,11 +12,13 @@ async function setup(profile = 'customer', extra = '') {
     'firebase-actor-bindings.sql',
     'customer-browser-originals.sql',
     'staff-browser-originals.sql',
+    'company-support-browser-originals.sql',
   ])
     await db.exec(
       await readFile(new URL('../../../database/proposals/' + name, import.meta.url), 'utf8'),
     );
-  const table = profile === 'auth' ? null : 'identity.' + profile + '_browser_originals';
+  const table =
+    profile === 'auth' ? null : 'identity.' + profile.replace('-', '_') + '_browser_originals';
   await db.exec(`CREATE ROLE "${login}" LOGIN NOINHERIT NOCREATEDB NOCREATEROLE NOREPLICATION;
  GRANT USAGE ON SCHEMA identity TO "${login}";
  GRANT SELECT ON identity.firebase_actor_bindings TO "${login}";
@@ -44,8 +46,8 @@ test('dedicated identity login accepts only its exact original-store profile and
     await db.close();
   }
 });
-test('staff and auth-only identity logins pass their own least-privilege profiles', async () => {
-  for (const profile of ['staff', 'auth']) {
+test('staff, company-support and auth-only identity logins pass their own least-privilege profiles', async () => {
+  for (const profile of ['staff', 'auth', 'company-support']) {
     const db = await setup(profile);
     try {
       await db.exec(`SET SESSION AUTHORIZATION "${login}"`);

@@ -1,5 +1,10 @@
 import { timingSafeEqual } from 'node:crypto';
-import { validateOperatorDirectory, parsePlatformSupportJson } from '@realtor/domain';
+import {
+  validateOperatorDirectory,
+  parsePlatformSupportJson,
+  validateOperatorSupportRead,
+  validateOperatorSupportAuthority,
+} from '@realtor/domain';
 import type { createFirebaseOperatorBrowserIdentity } from './firebase-browser-identity.js';
 type Bridge = ReturnType<typeof createFirebaseOperatorBrowserIdentity>;
 const hopHeader = 'x-realtor-operator-hop';
@@ -12,6 +17,14 @@ const paths = new Set([
 ]);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const opaque = /^[A-Za-z0-9_-]{43}$/;
+const supportGrant = (path: string) =>
+  /^\/operator\/api\/support\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/.exec(
+    path,
+  )?.[1] ?? null;
+const authorityGrant = (path: string) =>
+  /^\/operator\/internal\/support\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/authority$/.exec(
+    path,
+  )?.[1] ?? null;
 type Env = Readonly<Record<string, string | undefined>>;
 export interface OperatorGatewayConfig {
   readonly applicationOrigin: string;
@@ -40,8 +53,10 @@ export function readOperatorGatewayEnvironment(env: Env): OperatorGatewayConfig 
         !['mode', 'applicationOrigin', 'gatewayOrigin', 'projectId', 'authTenantId'].includes(k),
     ) ||
     c.mode !== 'synthetic-operator-gateway-v1' ||
+    typeof c.projectId !== 'string' ||
     !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(c.projectId) ||
-    (c.authTenantId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(c.authTenantId))
+    (c.authTenantId !== undefined &&
+      (typeof c.authTenantId !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(c.authTenantId)))
   )
     throw Error('Invalid operator gateway.');
   const origin = new URL(c.applicationOrigin),
@@ -171,6 +186,18 @@ export function createOperatorBrowserGatewayBackend(
     identity: Awaited<ReturnType<Bridge['authenticate']>>,
     request: Request,
   ) => Promise<Response>,
+  support?: {
+    read: (
+      identity: Awaited<ReturnType<Bridge['authenticate']>>,
+      grant: string,
+      request: Request,
+    ) => Promise<Response>;
+    authority: (
+      identity: Awaited<ReturnType<Bridge['authenticate']>>,
+      grant: string,
+      request: Request,
+    ) => Promise<Response>;
+  },
 ) {
   const hopKey = input.hopKey;
   if (
@@ -188,7 +215,9 @@ export function createOperatorBrowserGatewayBackend(
         !supplied ||
         !/^[0-9a-f]{64}$/.test(supplied) ||
         !timingSafeEqual(Buffer.from(supplied), Buffer.from(hopKey)) ||
-        !paths.has(url.pathname) ||
+        (!paths.has(url.pathname) &&
+          !supportGrant(url.pathname) &&
+          !authorityGrant(url.pathname)) ||
         url.search ||
         url.hash ||
         request.headers.has('authorization') ||
@@ -201,6 +230,18 @@ export function createOperatorBrowserGatewayBackend(
         signal: request.signal,
         ...(request.method === 'POST' ? { body: await bytes(request, 16384) } : {}),
       });
+      const grant = supportGrant(url.pathname),
+        authority = authorityGrant(url.pathname);
+      if (grant || authority) {
+        if (request.method !== 'GET' || request.body || request.headers.has('content-type'))
+          throw Error();
+        if (!support) return reply(404, { error: 'UNAVAILABLE' });
+        const identity = await bridge.authenticate(normalized);
+        // Preserve the exact service Response so its Node private-release guard remains attached.
+        return await (grant
+          ? support.read(identity, grant, normalized)
+          : support.authority(identity, authority!, normalized));
+      }
       if (url.pathname === '/operator/api/directory') {
         if (request.method !== 'GET' || request.body || request.headers.has('content-type'))
           throw Error();
@@ -236,7 +277,7 @@ export function createOperatorBrowserGatewayFrontend(
     )
       throw Error();
     const value = parsePlatformSupportJson(
-      await bytes(response, path === '/operator/api/directory' ? 65536 : 8192),
+      await bytes(response, path.startsWith('/operator/auth/') ? 8192 : 65536),
     );
     return { response, value };
   }
@@ -251,7 +292,7 @@ export function createOperatorBrowserGatewayFrontend(
         host = request.headers.get('host');
       // Next can normalize its internal URL to localhost while retaining the exact incoming Host.
       if (
-        !paths.has(url.pathname) ||
+        (!paths.has(url.pathname) && !supportGrant(url.pathname)) ||
         url.search ||
         url.hash ||
         url.protocol !== 'http:' ||
@@ -268,11 +309,13 @@ export function createOperatorBrowserGatewayFrontend(
         return reply(400, { error: 'INVALID_REQUEST' });
       if (
         !['GET', 'POST'].includes(request.method) ||
-        (url.pathname === '/operator/api/directory' && request.method !== 'GET')
+        ((url.pathname === '/operator/api/directory' || !!supportGrant(url.pathname)) &&
+          request.method !== 'GET')
       )
         return reply(405, { error: 'METHOD_NOT_ALLOWED' });
       let initial: ReturnType<typeof publicSession> | undefined;
-      if (url.pathname === '/operator/api/directory') {
+      const grant = supportGrant(url.pathname);
+      if (url.pathname === '/operator/api/directory' || grant) {
         const before = await call('/operator/auth/session', sessionRequest(request));
         if (before.response.status !== 200 || !(initial = publicSession(before.value)).account)
           return reply(401, { error: 'SIGN_IN_REQUIRED' });
@@ -285,7 +328,7 @@ export function createOperatorBrowserGatewayFrontend(
             : 502,
           { error: 'OPERATOR_UNAVAILABLE' },
         );
-      const value = upstream.value as Record<string, unknown>;
+      let value = upstream.value as Record<string, unknown>;
       if (url.pathname === '/operator/auth/session') publicSession(value);
       else if (url.pathname === '/operator/auth/login') {
         if (
@@ -300,7 +343,23 @@ export function createOperatorBrowserGatewayFrontend(
       } else if (url.pathname === '/operator/auth/logout') {
         if (Object.keys(value).join(',') !== 'account' || value.account !== null) throw Error();
       } else {
-        validateOperatorDirectory(value, Date.now());
+        let observation: { validUntil: number; observedUntil: number } | undefined;
+        if (grant) {
+          const captured = validateOperatorSupportRead(value, grant, Date.now());
+          const authority = await call(
+            '/operator/internal/support/' + grant + '/authority',
+            sessionRequest(request),
+          );
+          if (authority.response.status !== 200)
+            return reply(403, { error: 'OPERATOR_UNAVAILABLE' });
+          observation = validateOperatorSupportAuthority(authority.value, captured, Date.now());
+          value = {
+            policy: 'synthetic-operator-browser-support-v1',
+            summary: captured.summary,
+            validUntil: captured.validUntil,
+            observedUntil: observation.observedUntil,
+          };
+        } else validateOperatorDirectory(value, Date.now());
         const after = await call('/operator/auth/session', sessionRequest(request));
         const current = after.response.status === 200 ? publicSession(after.value) : null;
         if (
@@ -312,7 +371,13 @@ export function createOperatorBrowserGatewayFrontend(
           request.signal.aborted
         )
           return reply(403, { error: 'OPERATOR_UNAVAILABLE' });
-        validateOperatorDirectory(value, Date.now());
+        if (grant) {
+          if (
+            !observation ||
+            Date.now() >= Math.min(observation.validUntil, observation.observedUntil)
+          )
+            return reply(403, { error: 'OPERATOR_UNAVAILABLE' });
+        } else validateOperatorDirectory(value, Date.now());
       }
       const response = reply(200, value);
       if (url.pathname.startsWith('/operator/auth/'))

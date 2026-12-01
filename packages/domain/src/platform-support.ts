@@ -220,6 +220,21 @@ export function validateOperatorSupportRead(value: unknown, grant: string, now: 
     },
   };
 }
+/** A browser observation cannot renew the original grant or retain counts beyond 15 seconds. */
+export function validateOperatorBrowserSupportRead(value: unknown, grant: string, now: number) {
+  const v = supportFields(value, ['policy', 'summary', 'validUntil', 'observedUntil']);
+  if (v.policy !== 'synthetic-operator-browser-support-v1')
+    throw Error('Invalid browser support read.');
+  const captured = validateOperatorSupportRead(
+    { policy: 'synthetic-platform-support-v1', summary: v.summary, validUntil: v.validUntil },
+    grant,
+    now,
+  );
+  const observedUntil = ms(v.observedUntil);
+  if (observedUntil <= now || observedUntil > captured.validUntil || observedUntil - now > 15000)
+    throw Error('Expired browser support observation.');
+  return { ...captured, observedUntil };
+}
 export function validateOperatorDirectory(value: unknown, now: number) {
   const v = supportFields(value, ['policy', 'items', 'after', 'limit', 'checkedAt', 'validUntil']);
   const checkedAt = ms(v.checkedAt),
@@ -303,5 +318,67 @@ export function validateSupportState(value: unknown): SupportState {
     current: { available: c.available, revokedAt, checkedAt },
     audit,
     auditTruncated: v.auditTruncated,
+  };
+}
+
+/** Current company-admin observation; public CSRF only, never a provider token or role claim. */
+export function validateCompanySupportBrowserAccess(value: unknown, now: number) {
+  const v = supportFields(value, ['policy', 'authority', 'csrf']);
+  if (
+    v.policy !== 'synthetic-company-browser-access-v1' ||
+    typeof v.csrf !== 'string' ||
+    !/^[A-Za-z0-9_-]{43}$/.test(v.csrf)
+  )
+    throw Error('Current company support access required.');
+  return { authority: validateSupportSession(v.authority, now), csrf: v.csrf };
+}
+export function validateCompanySupportBrowserView(
+  value: unknown,
+  tenantId: string,
+  now: number,
+  expectedGrant?: string,
+) {
+  const v = supportFields(value, ['policy', 'authority', 'original', 'resolution', 'state']);
+  if (
+    v.policy !== 'synthetic-company-browser-support-v1' ||
+    !['empty', 'pending', 'missing', 'found', 'read'].includes(v.resolution as string)
+  )
+    throw Error('Invalid company support view.');
+  const authority = validateSupportSession(v.authority, now);
+  if (authority.tenantId !== id(tenantId)) throw Error('Crossed company support view.');
+  const original = v.original === null ? null : validateSupportApprovalOriginalCommand(v.original);
+  const state = v.state === null ? null : validateSupportState(v.state);
+  if (
+    state &&
+    (state.original.tenantId !== authority.tenantId ||
+      (expectedGrant !== undefined && state.original.grantId !== id(expectedGrant)))
+  )
+    throw Error('Crossed support approval.');
+  if (v.resolution === 'empty' && (original || state)) throw Error('Invalid empty support view.');
+  if (['pending', 'missing'].includes(v.resolution as string) && (!original || state))
+    throw Error('Invalid pending support view.');
+  if (v.resolution === 'read' && !state) throw Error('Support state required.');
+  if (v.resolution === 'found') {
+    if (
+      !original ||
+      !state ||
+      state.original.grantId !== original.operationId ||
+      state.original.approverId !== authority.actorId ||
+      JSON.stringify(state.original.request) !==
+        JSON.stringify(
+          validateSupportApproval({
+            operatorId: original.operatorId,
+            durationSeconds: original.durationSeconds,
+            reason: original.reason,
+          }),
+        )
+    )
+      throw Error('Original support approval changed.');
+  }
+  return {
+    authority,
+    original,
+    resolution: v.resolution as 'empty' | 'pending' | 'missing' | 'found' | 'read',
+    state,
   };
 }
