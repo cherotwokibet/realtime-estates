@@ -1,3 +1,4 @@
+import { verifyFirebaseSupportBindingsPostgres } from './firebase-support-binding-checks.mjs';
 import { verifyPlatformOperationsPostgres } from './platform-operations-checks.mjs';
 import { verifyTenantSecurityMatrix } from './tenant-security-matrix-checks.mjs';
 import { verifyStaffCaptureOriginals } from './staff-capture-original-checks.mjs';
@@ -427,6 +428,7 @@ test('real PostgreSQL TCP runtime isolates transactions and serializes concurren
         });
       },
     );
+    await verifyFirebaseSupportBindingsPostgres(t, owner, ownerUrl);
     await t.test(
       'certificate-verified PostgreSQL and standalone production API bootstrap',
       async (tlsTest) => {

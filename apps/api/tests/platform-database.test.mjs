@@ -18,7 +18,10 @@ const safe = {
   rawAccess: false,
   unsafeRuntime: false,
 };
-function pool(profile = safe, { rollbackFails = false } = {}) {
+function pool(
+  profile = safe,
+  { rollbackFails = false, lookupFails = false, bindingRows = [] } = {},
+) {
   const calls = [],
     released = [];
   let connects = 0;
@@ -35,6 +38,10 @@ function pool(profile = safe, { rollbackFails = false } = {}) {
           calls.push({ sql, args });
           if (sql.includes('pg_roles r WHERE')) return { rows: [profile] };
           if (sql === 'ROLLBACK' && rollbackFails) throw Error('Synthetic rollback failure');
+          if (sql.includes('resolve_firebase_operator')) {
+            if (lookupFails) throw Error('Synthetic lookup failure');
+            return { rows: bindingRows };
+          }
           return { rows: [] };
         },
         release: (destroy) => released.push(destroy),
@@ -111,4 +118,61 @@ test('platform transactions commit only after their operation and destroy a conn
   );
   assert.deepEqual(broken.released, [true]);
   assert.equal(broken.calls.at(-1).sql, 'ROLLBACK');
+});
+
+test('platform Firebase resolver attests before lookup and clears all identity contexts without assuming a claimed operator', async () => {
+  const subject = {
+    projectId: 'realtor-synthetic-staging',
+    authTenantId: null,
+    uid: 'provider-operator',
+  };
+  const p = pool(safe, { bindingRows: [{ actor_id: id(80) }] });
+  assert.equal(await new PlatformRuntimeDatabase(p).resolveFirebaseOperator(subject), id(80));
+  assert.ok(p.calls[0].sql.includes('pg_roles r WHERE'));
+  const context = p.calls.find((c) => c.sql.includes('set_config'));
+  assert.equal(context.args[0], '');
+  assert.match(context.args[1], /^[0-9a-f-]{36}$/);
+  const lookup = p.calls.find((c) => c.sql.includes('resolve_firebase_operator'));
+  assert.deepEqual(lookup.args, ['realtor-synthetic-staging', null, 'provider-operator']);
+  assert.equal(p.calls.at(-1).sql, 'COMMIT');
+  assert.deepEqual(p.released, [false]);
+  for (const rows of [
+    [],
+    [{ actor_id: null }],
+    [{ actor_id: 'posted-actor' }],
+    [{ actor_id: id(80) }, { actor_id: id(81) }],
+  ])
+    assert.equal(
+      await new PlatformRuntimeDatabase(pool(safe, { bindingRows: rows })).resolveFirebaseOperator(
+        subject,
+      ),
+      null,
+    );
+});
+
+test('platform Firebase resolver rejects ordinary API profiles and destroys unsafe or unrollbackable connections', async () => {
+  const subject = {
+    projectId: 'realtor-synthetic-staging',
+    authTenantId: null,
+    uid: 'provider-operator',
+  };
+  const bad = pool({ ...safe, runtimeMember: false });
+  await assert.rejects(
+    new PlatformRuntimeDatabase(bad).resolveFirebaseOperator(subject),
+    (e) => e.code === 'UNSAFE_PLATFORM_DATABASE_ROLE',
+  );
+  assert.equal(bad.calls.length, 1);
+  assert.deepEqual(bad.released, [true]);
+  const no = pool();
+  await assert.rejects(
+    new PlatformRuntimeDatabase(no).resolveFirebaseOperator({ ...subject, uid: 'bad uid' }),
+  );
+  assert.equal(no.connects, 0);
+  const broken = pool(safe, { lookupFails: true, rollbackFails: true });
+  await assert.rejects(
+    new PlatformRuntimeDatabase(broken).resolveFirebaseOperator(subject),
+    /Synthetic lookup failure/,
+  );
+  assert.equal(broken.calls.at(-1).sql, 'ROLLBACK');
+  assert.deepEqual(broken.released, [true]);
 });

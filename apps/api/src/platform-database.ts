@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { FirebaseSubject } from './firebase-identity.js';
 import type { DatabasePool, TransactionQuery } from './database.js';
 import type { PlatformTransactionDatabase } from './platform-service.js';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -60,6 +62,37 @@ export class PlatformRuntimeDatabase implements PlatformTransactionDatabase {
       !UUID.test(context.correlationId)
     )
       throw new PlatformDatabaseSafetyError();
+    return this.run(context, operation);
+  }
+  /** Lookup only a verified provider tuple; never install a posted/claimed operator before resolution. */
+  async resolveFirebaseOperator(subject: FirebaseSubject): Promise<string | null> {
+    const project = subject.projectId,
+      tenant = subject.authTenantId,
+      uid = subject.uid;
+    if (
+      process.env.NODE_ENV === 'production' ||
+      typeof project !== 'string' ||
+      !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(project) ||
+      (tenant !== null && (typeof tenant !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(tenant))) ||
+      typeof uid !== 'string' ||
+      uid.length < 1 ||
+      uid.length > 128 ||
+      /[\x00-\x20\x7f]/.test(uid)
+    )
+      throw new PlatformDatabaseSafetyError();
+    return this.run(null, async (q) => {
+      const { rows } = await q.query(
+        'SELECT app_platform.resolve_firebase_operator($1,$2,$3) AS actor_id',
+        [project, tenant, uid],
+      );
+      const actor = rows.length === 1 ? rows[0]?.actor_id : null;
+      return typeof actor === 'string' && UUID.test(actor) ? actor : null;
+    });
+  }
+  private async run<T>(
+    context: { readonly operatorId: string; readonly correlationId: string } | null,
+    operation: (query: TransactionQuery) => Promise<T>,
+  ): Promise<T> {
     const client = await this.pool.connect();
     let begun = false,
       destroy = false;
@@ -70,7 +103,7 @@ export class PlatformRuntimeDatabase implements PlatformTransactionDatabase {
       await client.query('SET LOCAL ROLE platform_runtime');
       await client.query(
         "SELECT set_config('realtor.platform_actor_id',$1,true),set_config('realtor.correlation_id',$2,true),set_config('realtor.tenant_id','',true),set_config('realtor.actor_id','',true)",
-        [context.operatorId, context.correlationId],
+        [context?.operatorId ?? '', context?.correlationId ?? randomUUID()],
       );
       const result = await operation(client);
       await client.query('COMMIT');
