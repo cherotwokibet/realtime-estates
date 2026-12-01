@@ -1,3 +1,21 @@
+## Published separate operator browser protocol 507 - 1 December 2026 EAT
+
+Private dashboard 426d2302cba375b9a4e211024e65a26cc643d8b4/version 411 deployed successfully as appgdep_6b0ea5b1eac08191aa950cc57aec1bff. Authenticated heading and 59% progress verified. All 1108 prior notes and every manual field/27 checked tasks survived; 1110 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot507-publication.json.
+
+Source dee50fb40218513723ca8452cb1cc4775b2c177c passed all seven CI 46627434503 jobs. Three new local reports plus nineteen existing reports passed (22 total). Two new restricted PostgreSQL backend protocol/profile cases passed (52 network-suite reports including 50 existing); all five existing owned Linux browser cohorts passed. Separate operator cookies, routes, operatorId account projection, encrypted state, current binding checks, dedicated identity profile, CSRF and independent logout are implemented. Company cookie scope/session fields remain compatible.
+
+Firebase SDK responses are injected, and the new cases call backend Request/Response against actual PostgreSQL; a new maintained Next operator browser flow has not been verified. No live Google verification, real account enrollment, production mounting, normal migration activation or device pass is claimed. The initial local PGlite profile-fixture failure and corrected final local logs are retained.
+
+Next implement the maintained operator sign-in UI and BFF mount using the separate protocol/runtime; then live-provider proof and remaining lifecycle checks. Whole 10-3/all 14 gates remain open; 57/97 (59%) accepted, billing disabled, KES 10,000 baseline and vendor/live resources preserved. Root continues.
+
+## Verified separate operator browser protocol 507 - 1 December 2026 EAT
+
+Source dee50fb40218513723ca8452cb1cc4775b2c177c passed all seven CI 46627434503 jobs. Twenty-two local reports passed (three new, nineteen existing). Both new restricted PostgreSQL profile/backend protocol cases passed; the runtime log reports 52 tests including 50 existing. All five existing owned Linux browser cohorts passed. Operator and company cookies, routes and encrypted state remain separate; restricted state login, active binding checks, CSRF, pending-login cancellation and independent logout are verified. Company scope/account compatibility is retained.
+
+The new PostgreSQL cases invoke backend Request/Response with injected Firebase SDK policy responses. They do not establish live Google verification, a maintained operator sign-in screen/BFF mount, real account enrollment, normal migration activation, production use or a device/launch gate. Initial local fixture failure and final corrected results are retained. Whole 10-3/all 14 gates remain open, accepted 57/97 (59%), billing disabled, KES 10,000 baseline, vendor/live resources preserved.
+
+Next publish preserving browser notes/manual fields. Then read current local Next route docs; extend packages/browser-auth client/panel with an explicit operator route/account mode while preserving company defaults; add maintained admin operator sign-in/auth routes and isolated runtime configuration using this constructor; connect the operator BFF session; verify with an owned browser flow. Keep real-provider account proof separate. Root continues.
+
 ## Separate operator browser protocol 507 - 1 December 2026 EAT
 
 Implemented a default-off nonproduction operator browser protocol and runtime constructor. The shared Firebase protocol retains existing company cookies/scope/routes/account fields. Operators use /operator/auth/*, distinct scoped cookies, operatorId without a company tenant, and a separate owner-installed encrypted operator_browser_state table. The new identity profile requires only that table and refuses company bindings/state/originals and app/platform schema rights. Binding resolution uses the separately attested platform runtime. Current provider policy, active binding, expiry, CSRF, duplicate-cookie and logout checks remain required.
