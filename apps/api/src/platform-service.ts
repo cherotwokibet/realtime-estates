@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { VerifiedIdentity } from './auth.js';
 import type { TransactionQuery } from './database.js';
+import { bindPrivateResponseRelease } from './private-response-release.js';
 
 /** Separate server-bound profile; ordinary company TransactionDatabase is intentionally incompatible. */
 export interface PlatformTransactionDatabase {
@@ -257,7 +258,42 @@ export function createPlatformOperationsService(
         (originalLease && finished >= originalLease.validUntil)
       )
         throw new Refusal(403);
-      return outgoing;
+      return bindPrivateResponseRelease(outgoing, async (enqueue) => {
+        // This third transaction remains open through synchronous Node header/body enqueue.
+        // Existing SQL authority functions hold SHARE locks on operator/tenant/grant/approver.
+        await options.database.transaction(context, async (q) => {
+          if (grant) {
+            const fresh = lease(
+              await value(q, 'SELECT app_platform.support_authority($1) AS value', [grant]),
+              grant,
+              principal.actorId,
+              time(),
+            );
+            if (
+              !originalLease ||
+              fresh.tenantId !== originalLease.tenantId ||
+              fresh.validUntil !== originalLease.validUntil
+            )
+              throw new Refusal(403);
+          } else if (
+            uuid(await value(q, 'SELECT app_platform.operator_authority() AS value')) !==
+            principal.actorId
+          )
+            throw new Refusal(403);
+          const finalIdentity = identity(await options.verifyAuthorization(request), time());
+          const last = time();
+          if (
+            request.signal.aborted ||
+            finalIdentity.actorId !== principal.actorId ||
+            finalIdentity.expiresAt !== principal.expiresAt ||
+            last < started ||
+            last >= principal.expiresAt ||
+            (grant ? last >= originalLease!.validUntil : last >= directoryValidUntil)
+          )
+            throw new Refusal(403);
+          enqueue();
+        });
+      });
     } catch (error) {
       const code =
         error && typeof error === 'object'

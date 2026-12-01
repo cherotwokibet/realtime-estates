@@ -1,3 +1,11 @@
+## Operator Node release guard 503 - 1 December 2026 EAT
+
+The default-off operator API now binds successful Response objects to a process-local, one-shot release capability. The Node bridge buffers the complete body before invoking it; a third current-identity/SQL authority transaction retains existing SHARE locks through synchronous header/body enqueue. A revoked, expired or unavailable result is replaced with a generic 403 before headers; post-enqueue failures close the socket. Three new local HTTP/capability reports and six existing platform service reports passed. No real PostgreSQL concurrency or browser result is claimed yet; both are being verified.
+
+New owned PostgreSQL CI cases use separate restricted operator/company connections and raw HTTP sockets for revoke-before-enqueue and enqueue-before-revoke. They require observed PostgreSQL lock waiting for the latter. This linearizes the operator API hop at Node enqueue; it does not make remote client receipt atomic with SQL commit or cover the downstream Next/browser hop. Original Response identity must be preserved by the adapter; cloning/rewrapping is unsupported. The existing expiry browser cases now expect upstream Node refusal 403 rather than a later BFF 502.
+
+Next run exact-source CI and finish the two Windows expiry cohorts, preserve all evidence and publish the existing private dashboard with all 1,100 notes/manual fields. Managed identity and downstream final release remain open. Whole 10-3 and all 14 gates stay open, 57/97 (59%) accepted and billing disabled. Root continues.
+
 ## Published bounded operator directory 502 - 1 December 2026 EAT
 
 Private dashboard e1ca03cd7524d909ee9d50c6b3aed001cb33c305/version 406 deployed successfully as appgdep_6b0e1b977d748191b4ef0612b54a7387. Saved source, authenticated heading and 59% progress verified. All 1,098 prior notes and every manual field/27 checked tasks survived; 1,100 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot502-publication.json.

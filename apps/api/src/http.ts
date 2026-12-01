@@ -1,4 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import { releasePrivateResponse } from './private-response-release.js';
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_V2_DRAFT_BYTES = 128 * 1024;
 const MAX_IMPORT_PREVIEW_BYTES = 256 * 1024;
@@ -320,8 +321,22 @@ async function sendResponse(
     outgoing.once('finish', () => incoming.destroy());
   }
   if (!streaming) {
-    outgoing.writeHead(response.status, responseHeaders);
-    outgoing.end(bytes);
+    try {
+      await releasePrivateResponse(response, () => {
+        if (outgoing.destroyed) throw Error('Socket unavailable.');
+        outgoing.writeHead(response.status, responseHeaders);
+        outgoing.end(bytes);
+      });
+    } catch {
+      if (!outgoing.headersSent && !outgoing.destroyed) {
+        outgoing.writeHead(403, {
+          'content-type': 'application/json',
+          'cache-control': 'no-store',
+          'x-content-type-options': 'nosniff',
+        });
+        outgoing.end('{"error":"PRIVATE_RESPONSE_UNAVAILABLE"}');
+      } else outgoing.destroy();
+    }
     return;
   }
   await new Promise<void>((resolve, reject) => {

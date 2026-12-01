@@ -264,13 +264,13 @@ async function verifyOperatorDirectoryExpiry(browser, canary) {
   );
   assert.equal((await rpc('release-operator-reply')).released, true);
   await until(
-    () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 502),
-    'expired held directory refused by actual BFF',
+    () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 403),
+    'expired held directory refused at Node release',
   );
   assert.equal(await evaluate(shown), false);
   assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
   checks.push(
-    'A successful SQL directory held across actual credential expiry is refused by the unproxied BFF with 502; no directory rows render.',
+    'A successful SQL directory held across actual credential expiry is refused at Node release with 403; no directory rows render.',
   );
   delete launchOptions.operatorCredentialLifetimeSeconds;
   await preview.restart();
@@ -406,14 +406,14 @@ async function verifyOperatorExpiry(browser, canary) {
   );
   assert.equal((await rpc('release-operator-reply')).released, true);
   await until(
-    () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 502),
-    'expired buffered summary refused by real BFF',
+    () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 403),
+    'expired buffered summary refused at Node release',
   );
   assert.equal(await evaluate(counts), false);
   assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
   assert.equal(await preview.writes(), 0);
   checks.push(
-    'A successful signed SQL summary held across actual operator expiry is refused by the unproxied BFF with 502; no counts render, and the committed access audit remains recorded.',
+    'A successful signed SQL summary held across actual operator expiry is refused at Node release with 403; no counts render, and the committed access audit remains recorded.',
   );
 
   delete launchOptions.operatorCredentialLifetimeSeconds;

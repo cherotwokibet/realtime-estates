@@ -1,3 +1,4 @@
+import { verifyPlatformSocketRelease } from './platform-socket-release-checks.mjs';
 import { createServer } from 'node:http';
 import { generateKeyPair, exportJWK, SignJWT } from 'jose';
 import { createPlatformOperationsService } from '../../apps/api/dist/platform-service.js';
@@ -108,7 +109,7 @@ export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
 
     await t.test(
       'signed operator HTTP binds real isolated platform pool and rechecks consent after commit',
-      async () => {
+      async (signedTest) => {
         const id = (n) => '00000000-0000-4000-8000-' + String(n + 493000).padStart(12, '0');
         const servers = [];
         const url = new URL(ownerUrl);
@@ -210,6 +211,18 @@ export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
           r = await request('/v1/platform/support/' + id(105));
           assert.equal(r.status, 403);
           assert.ok(!(await r.text()).includes('listingCount'));
+          await verifyPlatformSocketRelease(signedTest, {
+            owner,
+            ownerUrl,
+            runtime,
+            runner,
+            db,
+            id,
+            verify: (r) => verify(parseBearerHeader(r.headers.get('authorization') ?? undefined)),
+            token,
+            listen,
+            close,
+          });
           const apiUrl = new URL(ownerUrl);
           apiUrl.username = 'staging_ci_runtime';
           apiUrl.password = 'synthetic-ci-runtime-only';
