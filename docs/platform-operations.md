@@ -1,3 +1,13 @@
+## Verified operator sign-in and directory boundary 508 - 1 December 2026 EAT
+
+Source b91b0fd7853dc54878fb47d571f79cadeb5938e4 passed all seven CI 46680441990 jobs. Twenty-five local reports, compiled admin build and owned Windows Chromium passed. The new owned Linux operator sign-in flow and all five existing support cohorts passed. The new actual restricted PostgreSQL/HTTP gateway case passed using the separate identity login, current platform binding and real platform directory service; the runtime log reports 53 tests including 52 existing.
+
+Maintained operator sign-in/auth/directory/workspace routes now compose with opaque encrypted sessions through a private-hop loopback gateway. The client account decoder and notification channel are separate from company defaults. Provider tokens stay backend-only. Same-origin/role-header fences, current binding checks, 15-second display expiry and post-buffer session checks withhold a held directory after logout. The Node HTTP bridge preserves separate Set-Cookie headers for nonce clearing and session issue/logout. Initial cookie bug, timestamp-fixture mismatch and provider CORS fixture failure remain retained with final passes.
+
+Provider client REST and Admin verification responses are injected. Owned browser cases use actual Next/HTTP plus PGlite; a separate network case uses actual restricted PostgreSQL. No live Google verification, production activation, account enrollment, billing change or device pass is claimed. Whole 10-3/all 14 launch gates stay open, accepted 57/97 (59%), KES 10,000 baseline and vendor/live resources preserved.
+
+Next private publication preserving browser notes/manual fields, then implement consented support reads and the company approval-session path as one coherent feature batch. See operator-support-session-plan.md for the exact contract/audit/authority/lifecycle work and acceptance review. Root continues toward the active 100% authorized-rebuild goal; independent provider/IAM/device/UAT/cutover gates require their own evidence.
+
 ## Operator sign-in and directory boundary 508 locally verified - 1 December 2026 EAT
 
 Implemented maintained /operator/sign-in, /operator, /operator/auth/* and /operator/api/directory routes with a separate client account decoder and BroadcastChannel. The explicit default-off loopback gateway keeps provider tokens in the operator service, validates public session DTOs and current directory leases, and rechecks the same session after buffering a directory. Private hop keys, exact origins, forged role/actor fields and production mode are fenced. No company tenant fallback is used. The operator workspace clears on expiry, visibility changes, operator auth notifications and logout; company notifications stay separate.
