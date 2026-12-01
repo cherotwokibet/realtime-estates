@@ -19,6 +19,10 @@ export interface BrowserSession {
   readonly account: BrowserAccount | null;
   readonly csrf: string | null;
 }
+export interface OperatorBrowserSession {
+  readonly account: { readonly operatorId: string; readonly expiresAt: string } | null;
+  readonly csrf: string | null;
+}
 export interface FirebaseSignInAdapter {
   google(): Promise<{ idToken(): Promise<string> }>;
   password(email: string, password: string): Promise<{ idToken(): Promise<string> }>;
@@ -100,11 +104,60 @@ function session(value: unknown): BrowserSession {
     csrf: v.csrf,
   };
 }
+function operatorSession(value: unknown): OperatorBrowserSession {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    Array.isArray(value) ||
+    Object.keys(value).sort().join(',') !== 'account,csrf'
+  )
+    throw new SignInError();
+  const v = value as Record<string, unknown>;
+  if (v.account === null && v.csrf === null) return { account: null, csrf: null };
+  if (
+    !v.account ||
+    typeof v.account !== 'object' ||
+    Array.isArray(v.account) ||
+    Object.keys(v.account).sort().join(',') !== 'expiresAt,operatorId' ||
+    typeof v.csrf !== 'string' ||
+    !opaque.test(v.csrf)
+  )
+    throw new SignInError();
+  const a = v.account as Record<string, unknown>;
+  if (
+    typeof a.operatorId !== 'string' ||
+    !uuid.test(a.operatorId) ||
+    typeof a.expiresAt !== 'string' ||
+    !Number.isFinite(Date.parse(a.expiresAt)) ||
+    new Date(a.expiresAt).toISOString() !== a.expiresAt ||
+    Date.parse(a.expiresAt) <= Date.now()
+  )
+    throw new SignInError();
+  return { account: { operatorId: a.operatorId, expiresAt: a.expiresAt }, csrf: v.csrf };
+}
+/** Deliberately separate account decoder and fixed routes; company defaults remain unchanged. */
+export function createOperatorBrowserSignInClient(
+  makeAdapter: () => FirebaseSignInAdapter,
+  transport: typeof fetch = fetch,
+) {
+  return createScopedBrowserSignInClient(makeAdapter, transport, operatorSession, 'operator');
+}
 /** One deliberate exchange. Lost/malformed replies require a session GET, never automatic resubmission. */
 export function createBrowserSignInClient(
   makeAdapter: () => FirebaseSignInAdapter,
   transport: typeof fetch = fetch,
 ) {
+  return createScopedBrowserSignInClient(makeAdapter, transport, session, 'company');
+}
+function createScopedBrowserSignInClient<S extends BrowserSession | OperatorBrowserSession>(
+  makeAdapter: () => FirebaseSignInAdapter,
+  transport: typeof fetch,
+  decode: (value: unknown) => S,
+  profile: 'company' | 'operator',
+) {
+  const base = profile === 'company' ? '/auth/' : '/operator/auth/';
+  const policy =
+    profile === 'company' ? 'firebase-browser-login-v1' : 'firebase-operator-browser-login-v1';
   let active = false;
   const check = (signal?: AbortSignal) => {
     if (signal?.aborted) throw new SignInError('cancelled');
@@ -126,7 +179,7 @@ export function createBrowserSignInClient(
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
     // A denied session has no authority. Allow deliberate re-authentication; retain uncertainty for outages.
-    if (path === '/auth/session' && body === undefined && response.status === 401) {
+    if (path === base + 'session' && body === undefined && response.status === 401) {
       await response.body?.cancel().catch(() => {});
       return { account: null, csrf: null };
     }
@@ -157,7 +210,7 @@ export function createBrowserSignInClient(
     }
   }
   async function getSession(signal?: AbortSignal) {
-    return session(await call('/auth/session', signal));
+    return decode(await call(base + 'session', signal));
   }
   async function signIn(
     kind: 'google' | 'password',
@@ -177,12 +230,12 @@ export function createBrowserSignInClient(
         ? adapter.google()
         : adapter.password(email, password));
       check(signal);
-      const started = (await call('/auth/login', signal, {})) as Record<string, unknown>;
+      const started = (await call(base + 'login', signal, {})) as Record<string, unknown>;
       if (
         !started ||
         typeof started !== 'object' ||
         Object.keys(started).sort().join(',') !== 'policy,state' ||
-        started.policy !== 'firebase-browser-login-v1' ||
+        started.policy !== policy ||
         typeof started.state !== 'string' ||
         !opaque.test(started.state)
       )
@@ -195,7 +248,7 @@ export function createBrowserSignInClient(
       )
         throw new SignInError();
       exchanging = true;
-      const result = await call('/auth/firebase', signal, { state: started.state, idToken });
+      const result = await call(base + 'firebase', signal, { state: started.state, idToken });
       if (
         !result ||
         typeof result !== 'object' ||
@@ -220,11 +273,11 @@ export function createBrowserSignInClient(
       }
     }
   }
-  async function logout(current: BrowserSession, signal?: AbortSignal) {
+  async function logout(current: { readonly csrf: string | null }, signal?: AbortSignal) {
     if (active) throw new SignInError('busy');
     active = true;
     try {
-      const value = await call('/auth/logout', signal, {}, current.csrf ?? undefined);
+      const value = await call(base + 'logout', signal, {}, current.csrf ?? undefined);
       if (
         !value ||
         typeof value !== 'object' ||

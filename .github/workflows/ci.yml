@@ -120,6 +120,8 @@ jobs:
         run: node scripts/verify-browser-session-lifecycle.mjs
       - name: Verify owned settings SQL and Next browser restart recovery
         run: node scripts/verify-settings-recovery-browser.mjs --stdout-only
+      - name: Verify separate operator sign-in and directory through compiled Next
+        run: node scripts/verify-operator-sign-in-browser.mjs
       - name: Verify actual support approval acknowledgement across logout and signed credential expiry
         run: |
           node scripts/verify-support-approval-browser.mjs logout

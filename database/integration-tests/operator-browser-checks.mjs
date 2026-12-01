@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 import { PlatformRuntimeDatabase } from '../../apps/api/dist/platform-database.js';
+import { createPlatformOperationsService } from '../../apps/api/dist/platform-service.js';
+import { createFirebasePlatformSupportAuthorization } from '../../apps/api/dist/firebase-support-authorization.js';
+import { verifyOperatorGateway } from '../../apps/api/tests/operator-gateway-scenarios.mjs';
 import {
   assertSafeIdentityConnection,
   createIdentityDatabase,
@@ -200,6 +203,67 @@ export async function verifyOperatorBrowserPostgres(t, owner, ownerUrl) {
         );
         const rows = (await owner.query('SELECT sealed FROM identity.operator_browser_state')).rows;
         assert.ok(rows.every((row) => !row.sealed.includes('payload.signature')));
+      },
+    );
+    await t.test(
+      'operator gateway HTTP keeps restricted SQL identity current and suppresses a held directory after logout',
+      async () => {
+        const issued = Math.floor(Date.now() / 1000);
+        const options = {
+          verifier: {
+            async verifyIdToken(token, checkRevoked) {
+              assert.equal(checkRevoked, true);
+              assert.equal(token, 'operator507.payload.signature');
+              return {
+                uid: 'operator507',
+                sub: 'operator507',
+                aud: projectId,
+                iss: 'https://securetoken.google.com/' + projectId,
+                iat: issued,
+                auth_time: issued,
+                exp: issued + 3600,
+                email: 'synthetic@example.test',
+                email_verified: true,
+                firebase: { sign_in_provider: 'password' },
+              };
+            },
+          },
+        };
+        const operator = createFirebaseOperatorBrowserRuntime(
+          {
+            ...config,
+            applicationOrigin: 'http://127.0.0.1:3001',
+            allowLoopbackHttpForTests: true,
+          },
+          { database: configFor(user), encryptionKeyHex: '05'.repeat(32) },
+          platform,
+          options,
+          { pool: () => operatorPool },
+        );
+        const service = createPlatformOperationsService({
+          mode: 'synthetic-platform-operations-v1',
+          database: platform,
+          verifyAuthorization: createFirebasePlatformSupportAuthorization(
+            { mode: 'synthetic-support-firebase-binding-v1', firebase: { projectId } },
+            platform,
+            options,
+          ),
+        });
+        await verifyOperatorGateway({
+          bridge: operator,
+          operatorId,
+          mutate: (value) =>
+            owner.query(
+              'UPDATE platform_private.firebase_operator_bindings SET active=$1 WHERE operator_id=$2',
+              [value, operatorId],
+            ),
+          readDirectory: (identity) =>
+            service(
+              new Request('http://127.0.0.1/v1/platform/tenants?limit=25', {
+                headers: { authorization: 'Bearer ' + identity.accessToken },
+              }),
+            ),
+        });
       },
     );
   } finally {

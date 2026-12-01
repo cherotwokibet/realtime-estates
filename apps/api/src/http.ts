@@ -306,10 +306,13 @@ async function sendResponse(
   response: Response,
   streaming: boolean,
 ): Promise<void> {
-  const responseHeaders: Record<string, string> = {};
+  const responseHeaders: Record<string, string | string[]> = {};
   response.headers.forEach((value, key) => {
-    responseHeaders[key] = value;
+    if (key !== 'set-cookie') responseHeaders[key] = value;
   });
+  // Set-Cookie is not comma-joinable. Preserve both nonce clearing and session issuance.
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length) responseHeaders['set-cookie'] = cookies;
   const bytes = Buffer.from(await response.arrayBuffer());
   if (outgoing.destroyed) return;
   if (streaming && !incoming.readableEnded) {

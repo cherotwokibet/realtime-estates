@@ -4,27 +4,35 @@ import { authChange, authChangeEffect } from './events.js';
 import type { FirebaseWebConfig } from './config.js';
 import {
   createBrowserSignInClient,
+  createOperatorBrowserSignInClient,
   firebaseSignInAdapter,
   SignInError,
   type BrowserSession,
+  type OperatorBrowserSession,
 } from './client.js';
 
 export default function SignInPanel({
   config,
   title = 'Sign in',
   continueHref = '/account',
+  profile = 'company',
 }: {
   config: FirebaseWebConfig;
   title?: string;
-  continueHref: '/account' | '/';
+  continueHref: '/account' | '/' | '/operator';
+  profile?: 'company' | 'operator';
 }) {
-  const client = useRef<ReturnType<typeof createBrowserSignInClient> | null>(null);
+  const client = useRef<
+    | ReturnType<typeof createBrowserSignInClient>
+    | ReturnType<typeof createOperatorBrowserSignInClient>
+    | null
+  >(null);
   const active = useRef<AbortController | null>(null),
     epoch = useRef(0),
     working = useRef(true),
     blocked = useRef(false),
     channel = useRef<BroadcastChannel | null>(null);
-  const [current, setCurrent] = useState<BrowserSession | null>(null),
+  const [current, setCurrent] = useState<BrowserSession | OperatorBrowserSession | null>(null),
     [busy, setBusy] = useState(true),
     [message, setMessage] = useState(''),
     [uncertain, setUncertain] = useState(false);
@@ -80,9 +88,13 @@ export default function SignInPanel({
     }
   }
   useEffect(() => {
-    client.current = createBrowserSignInClient(() => firebaseSignInAdapter(config));
+    client.current = (
+      profile === 'operator' ? createOperatorBrowserSignInClient : createBrowserSignInClient
+    )(() => firebaseSignInAdapter(config));
     if (typeof BroadcastChannel !== 'undefined') {
-      channel.current = new BroadcastChannel('realtor-hosted-auth-v1');
+      channel.current = new BroadcastChannel(
+        profile === 'operator' ? 'realtor-operator-auth-v1' : 'realtor-hosted-auth-v1',
+      );
       channel.current.onmessage = (event) => {
         const effect = authChangeEffect(event.data);
         if (effect === 'ignore') return;
@@ -104,7 +116,7 @@ export default function SignInPanel({
       channel.current = null;
       document.removeEventListener('visibilitychange', foreground);
     };
-  }, [config]);
+  }, [config, profile]);
   useEffect(() => {
     if (!current?.account) return;
     const timer = setTimeout(
@@ -179,7 +191,11 @@ export default function SignInPanel({
     <section className="hosted-sign-in" aria-busy={busy}>
       <style>{`.hosted-sign-in{max-width:28rem;margin:clamp(2rem,8vh,6rem) auto;padding:2rem;border:1px solid #ddd3d7;border-radius:1rem;background:#fff;color:#29232a;font:inherit}.hosted-sign-in h1{font-size:1.8rem;margin:0 0 .7rem}.hosted-sign-in p{line-height:1.5}.hosted-sign-in label{display:block;font-weight:650;margin:1rem 0 .4rem}.hosted-sign-in input{box-sizing:border-box;width:100%;font:inherit;padding:.8rem;border:1px solid #9b9197;border-radius:.45rem}.hosted-sign-in button,.hosted-sign-in .continue{display:block;box-sizing:border-box;width:100%;padding:.85rem 1rem;margin-top:1rem;border:1px solid var(--brand,#871b46);border-radius:.5rem;font:inherit;font-weight:650;background:var(--brand,#871b46);color:white;text-align:center;text-decoration:none;cursor:pointer}.hosted-sign-in .secondary{background:white;color:var(--brand,#871b46)}.hosted-sign-in button:disabled{opacity:.6;cursor:wait}.hosted-sign-in :focus-visible{outline:3px solid #c28c36;outline-offset:3px}.hosted-sign-in .message{padding:.8rem;background:#fff4df;border-radius:.45rem}.hosted-sign-in .help{font-size:.9rem;color:#62565f}`}</style>
       <h1>{title}</h1>
-      <p>Use the account enabled for your workspace.</p>
+      <p>
+        {profile === 'operator'
+          ? 'Use your platform operator account.'
+          : 'Use the account enabled for your workspace.'}
+      </p>
       {message && (
         <p className="message" role="alert">
           {message}
@@ -232,7 +248,11 @@ export default function SignInPanel({
               Sign in with email
             </button>
           </form>
-          <p className="help">Need access? Ask your workspace administrator.</p>
+          <p className="help">
+            {profile === 'operator'
+              ? 'Need access? Ask the platform owner.'
+              : 'Need access? Ask your workspace administrator.'}
+          </p>
         </>
       )}
       <button
