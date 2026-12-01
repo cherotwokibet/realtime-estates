@@ -1,3 +1,9 @@
+## Windows authority diagnostic checkpoint 504 - 1 December 2026 EAT
+
+Added explicit owned-rehearsal diagnostics with allowlisted phase/reason codes and relative clock timings, bounded to 32 records per process. Unknown fields and arbitrary log text are discarded; payloads, credentials and identifiers are not retained. Production diagnostics stay disabled. The existing 25ms clock-settling and strict timestamp/expiry rejection policies are unchanged. Two new diagnostic privacy/decoder reports and three existing clock reports passed, along with the admin production build. One actual Windows directory expiry/recovery cohort passed; an initial 40 and a paced 120 read-only authority checks passed without failures or approval/grant writes. These runs did not reproduce checkpoint 503 company-authority failures. No root-cause fix or general Windows reliability acceptance is claimed; all earlier failed runs remain retained. Proof: docs/evidence/2026-12-01-authority504.json.
+
+Next exact-source CI, then private dashboard publication preserving all 1,102 notes/manual fields. Retain the bounded diagnostics for the next real failure; continue downstream Next/BFF release review and managed company/operator binding. Whole 10-3 and all 14 gates stay open; 57/97 (59%) accepted, billing disabled, KES 10,000 baseline and vendor/live resources preserved. Root continues.
+
 ## Published operator API release ordering 503 - 1 December 2026 EAT
 
 Private dashboard bf88e6c6fecfd77624adb27498d85974af2c7764/version 407 deployed successfully as appgdep_6b0e2ee5a0288191906d5a0191dad6de. Saved source, authenticated heading and 59% progress verified. All 1,100 prior notes and every manual field/27 checked tasks survived; 1,102 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot503-publication.json.

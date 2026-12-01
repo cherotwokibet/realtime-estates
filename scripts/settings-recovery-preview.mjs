@@ -14,6 +14,7 @@ import {
 } from '../apps/api/dev/recovery-ledger-preview.mjs';
 import { createSyntheticRecoveryCustody } from './private-recovery-custody.mjs';
 import { syntheticRecoveryLaunchEnvironment } from './synthetic-recovery-launch.mjs';
+import { supportAuthorityDiagnostic } from './support-authority-diagnostics.mjs';
 const sourceRoot = fileURLToPath(new URL('../', import.meta.url));
 const mode = {
   NODE_ENV: 'development',
@@ -80,6 +81,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     closed = false,
     queue = Promise.resolve();
   const origin = 'http://127.0.0.1:' + options.port;
+  const diagnostics = [];
   async function stop() {
     try {
       await stopChild(child);
@@ -159,6 +161,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
                 SUPPORT_OPERATOR_ORIGIN: fixture.origin,
                 SUPPORT_COMPANY_TOKEN: fixture.bearerToken,
                 SUPPORT_OPERATOR_TOKEN: fixture.operatorBearerToken,
+                SUPPORT_RECOVERY_DIAGNOSTICS: '1',
               }
             : {}),
         },
@@ -166,7 +169,21 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     );
     // Consume logs without printing runtime environment, keys, bearer or private page data.
     child.stdout.on('data', () => {});
-    child.stderr.on('data', () => {});
+    let diagnosticBuffer = '';
+    child.stderr.on('data', (chunk) => {
+      diagnosticBuffer += chunk.toString('utf8');
+      let end;
+      while ((end = diagnosticBuffer.indexOf('\n')) !== -1) {
+        const line = diagnosticBuffer.slice(0, end).trim();
+        diagnosticBuffer = diagnosticBuffer.slice(end + 1);
+        const item = supportAuthorityDiagnostic(line);
+        if (item) {
+          diagnostics.push(item);
+          if (diagnostics.length > 32) diagnostics.shift();
+        }
+      }
+      if (diagnosticBuffer.length > 2048) diagnosticBuffer = '';
+    });
     let spawnFailure = false;
     child.once('error', () => {
       spawnFailure = true;
@@ -223,6 +240,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
       return current;
     },
     inspect: () => fixture?.inspect(),
+    diagnostics: () => structuredClone(diagnostics),
     writes: () => fixture?.writeRequests(),
     heldSupportReply: () => fixture?.heldSupportReply() ?? false,
     releaseSupportReply: () => fixture?.releaseSupportReply() ?? false,

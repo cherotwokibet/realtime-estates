@@ -32,6 +32,10 @@ async function until(fn, label, ms = 45000) {
           wire: wire.slice(-16),
           credentialExpiresAt: preview?.current?.companyCredentialExpiresAt,
           now: Date.now(),
+          authorityDiagnostics: [
+            ...authorityDiagnostics,
+            { process: processNumber, entries: await rpc('authority-diagnostics') },
+          ],
         }),
       );
     } catch {}
@@ -51,6 +55,8 @@ const pending = new Map();
 let serial = 0,
   session;
 let worker, launchOptions;
+let processNumber = 0;
+const authorityDiagnostics = [];
 const workerPath = fileURLToPath(
   new URL('../apps/admin/tests/helpers/settings-browser-worker.mjs', import.meta.url),
 );
@@ -71,6 +77,10 @@ async function stopWorker() {
   if (!worker) return;
   const active = worker;
   try {
+    authorityDiagnostics.push({
+      process: processNumber,
+      entries: await rpc('authority-diagnostics'),
+    });
     await rpc('close');
   } finally {
     const exited = once(active, 'exit');
@@ -93,6 +103,7 @@ async function stopWorker() {
   }
 }
 async function startWorker(membershipRole) {
+  processNumber++;
   worker = spawn(process.execPath, [workerPath], {
     env: { ...process.env, NODE_ENV: 'development' },
     windowsHide: true,
@@ -289,6 +300,10 @@ async function verifyOperatorDirectoryExpiry(browser, canary) {
   console.log(
     JSON.stringify({
       policy: 'owned-operator-directory-expiry-browser-v1',
+      authorityDiagnostics: [
+        ...authorityDiagnostics,
+        { process: processNumber, entries: await rpc('authority-diagnostics') },
+      ],
       mode,
       directoryReloads,
       browser,
@@ -445,6 +460,10 @@ async function verifyOperatorExpiry(browser, canary) {
   console.log(
     JSON.stringify({
       policy: 'owned-operator-expiry-browser-v1',
+      authorityDiagnostics: [
+        ...authorityDiagnostics,
+        { process: processNumber, entries: await rpc('authority-diagnostics') },
+      ],
       mode,
       browser,
       tests: checks,
@@ -722,6 +741,10 @@ try {
     );
     const evidence = {
       policy: 'owned-support-approval-ack-browser-v1',
+      authorityDiagnostics: [
+        ...authorityDiagnostics,
+        { process: processNumber, entries: await rpc('authority-diagnostics') },
+      ],
       initialUnavailableReload,
       postRestartUnavailableReload,
       mode,
@@ -748,6 +771,20 @@ try {
     };
     console.log(JSON.stringify(evidence));
   }
+} catch (error) {
+  try {
+    console.error(
+      JSON.stringify({
+        phase: 'owned-browser-failed',
+        authorityDiagnostics: [
+          ...authorityDiagnostics,
+          { process: processNumber, entries: worker ? await rpc('authority-diagnostics') : [] },
+        ],
+        wire: wire.slice(-16),
+      }),
+    );
+  } catch {}
+  throw error;
 } finally {
   if (socket?.readyState === WebSocket.OPEN) {
     await send('Browser.close', {}, null).catch(() => {});

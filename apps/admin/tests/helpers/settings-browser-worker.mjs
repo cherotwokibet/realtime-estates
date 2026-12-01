@@ -24,6 +24,7 @@ process.on('message', (message) => {
         value = { ...preview.current, launcherPid: process.pid };
       } else if (action === 'inspect' && preview)
         value = { ...(await preview.inspect()), writes: preview.writes() };
+      else if (action === 'authority-diagnostics' && preview) value = preview.diagnostics();
       else if (action === 'support-reply-held' && preview)
         value = { held: preview.heldSupportReply() };
       else if (action === 'release-support-reply' && preview)
