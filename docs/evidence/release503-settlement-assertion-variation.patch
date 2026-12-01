@@ -1,0 +1,26 @@
+diff --git a/scripts/verify-support-approval-browser.mjs b/scripts/verify-support-approval-browser.mjs
+index 28fc6fe..cabc5af 100644
+--- a/scripts/verify-support-approval-browser.mjs
++++ b/scripts/verify-support-approval-browser.mjs
+@@ -267,6 +267,10 @@ async function verifyOperatorDirectoryExpiry(browser, canary) {
+     () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 403),
+     'expired held directory refused at Node release',
+   );
++  await until(
++    () => evaluate("document.body.innerText.includes('Support access closed')"),
++    'Node refusal settled in the private view',
++  );
+   assert.equal(await evaluate(shown), false);
+   assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
+   checks.push(
+@@ -409,6 +413,10 @@ async function verifyOperatorExpiry(browser, canary) {
+     () => wire.some((r) => r.path === '/api/support-preview/operator' && r.status === 403),
+     'expired buffered summary refused at Node release',
+   );
++  await until(
++    () => evaluate("document.body.innerText.includes('Support access closed')"),
++    'Node refusal settled in the private view',
++  );
+   assert.equal(await evaluate(counts), false);
+   assert.equal((await preview.inspect()).receiptDigest, original.receiptDigest);
+   assert.equal(await preview.writes(), 0);

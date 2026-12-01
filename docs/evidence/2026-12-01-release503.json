@@ -1,0 +1,512 @@
+{
+  "date": "2026-12-01",
+  "checkpoint": 503,
+  "sourceCommit": "01631c618b89376d8898669777e5f2c7094a43ad",
+  "ciRun": 46557782105,
+  "ciUrl": "https://github.com/cherotwokibet/realtime-estates/actions/runs/46557782105",
+  "allCiJobsPassed": 7,
+  "newRestrictedPostgresRawHttpOrderingsPassed": 2,
+  "reportedNetworkPostgresTestsIncludingExisting": 47,
+  "orderings": {
+    "revoke-before-enqueue": {
+      "ordering": "revoke-before-enqueue",
+      "rawHttpStatus": 403,
+      "releaseTransactions": 3,
+      "auditedCapturedRead": 1,
+      "approvalWrites": 1,
+      "revocationCommitted": true,
+      "remoteReceiptAtomicityClaimed": false,
+      "managedProviderVerified": false
+    },
+    "enqueue-before-revoke": {
+      "ordering": "enqueue-before-revoke",
+      "rawHttpStatus": 200,
+      "releaseTransactions": 3,
+      "auditedCapturedRead": 1,
+      "approvalWrites": 1,
+      "revocationCommitted": true,
+      "remoteReceiptAtomicityClaimed": false,
+      "managedProviderVerified": false
+    }
+  },
+  "linuxBrowser": {
+    "operator-expiry": {
+      "policy": "owned-operator-expiry-browser-v1",
+      "mode": "operator-expiry",
+      "browser": "Chrome/158.0.8127.36",
+      "tests": [
+        "Actual signed operator credential expiry clears an idle support summary; the expired read returns 401 without another SQL read audit or changing the grant.",
+        "A successful signed SQL summary held across actual operator expiry is refused at Node release with 403; no counts render, and the committed access audit remains recorded.",
+        "Fresh signing keys and API/Next processes read the same original grant with zero approval writes; three actual summary reads have three durable access audits."
+      ],
+      "networkInterceptionUsed": false,
+      "clockSubstitutionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "operatorCredentialExpiryVerified": true,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "summaryReadAudits": 3,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "8fb865e3903faa68d941bde330a6dbbf222c15dd99147bf3f6b09604a9403aef",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 401
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 403
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        }
+      ],
+      "protection": "owned-disposable-test-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "directoryExpiryVerified": false,
+      "finalSocketReleaseVerified": false
+    },
+    "operator-directory": {
+      "policy": "owned-operator-directory-expiry-browser-v1",
+      "mode": "operator-directory",
+      "directoryReloads": [
+        {
+          "label": "fresh directory document",
+          "freshReload": false
+        },
+        {
+          "label": "fresh directory recovery document",
+          "freshReload": false
+        }
+      ],
+      "browser": "Chrome/158.0.8127.36",
+      "tests": [
+        "The signed SQL directory displays only for its bounded 15-second observation, even while the operator credential remains current.",
+        "A directory read near actual operator credential expiry clears at that expiry; an expired request returns 401 without granting summary access or altering consent.",
+        "A successful SQL directory held across actual credential expiry is refused at Node release with 403; no directory rows render.",
+        "Fresh API/Next processes and signing keys restore bounded directory access while the original approval and sole approval audit remain unchanged; no summary-read audit or approval replay is created."
+      ],
+      "networkInterceptionUsed": false,
+      "clockSubstitutionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "operatorCredentialExpiryVerified": true,
+      "directoryExpiryVerified": true,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "summaryReadAudits": 0,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "c8f03c26deb7db29356bf22ad6b341cf80913ebe1920f8690011b08f604034da",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 401
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 403
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        }
+      ],
+      "protection": "owned-disposable-test-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "finalSocketReleaseVerified": false
+    }
+  },
+  "windows": {
+    "checkpoint": 503,
+    "sourceCodeCommit": "01631c618b89376d8898669777e5f2c7094a43ad",
+    "operatorBrowserPassed": true,
+    "operatorBrowser": {
+      "policy": "owned-operator-expiry-browser-v1",
+      "mode": "operator-expiry",
+      "browser": "Chrome/158.0.8127.37",
+      "tests": [
+        "Actual signed operator credential expiry clears an idle support summary; the expired read returns 401 without another SQL read audit or changing the grant.",
+        "A successful signed SQL summary held across actual operator expiry is refused at Node release with 403; no counts render, and the committed access audit remains recorded.",
+        "Fresh signing keys and API/Next processes read the same original grant with zero approval writes; three actual summary reads have three durable access audits."
+      ],
+      "networkInterceptionUsed": false,
+      "clockSubstitutionUsed": false,
+      "actualFileBackedPGlite": true,
+      "actualNextAndSignedApi": true,
+      "operatorCredentialExpiryVerified": true,
+      "approvalRows": 1,
+      "approvalAudits": 1,
+      "summaryReadAudits": 3,
+      "recoveryApprovalPosts": 0,
+      "originalDigestBeforeAndAfter": "8beb34533e38d454e9235042a7830723bb8f1b6e3b1a4cf17e2511053c3b9864",
+      "wire": [
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/seal",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/open",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 401
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 403
+        },
+        {
+          "path": "/api/support-preview/company/lease",
+          "status": 200
+        },
+        {
+          "path": "/api/private-workspace/recovery/support-consent/check",
+          "status": 200
+        },
+        {
+          "path": "/api/support-preview/operator",
+          "status": 200
+        }
+      ],
+      "protection": "windows-current-user-dpapi-v1",
+      "managedProviderVerified": false,
+      "nativeDeviceVerified": false,
+      "concurrentRevocationVerified": false,
+      "directoryExpiryVerified": false,
+      "finalSocketReleaseVerified": false
+    },
+    "directoryBrowserPassed": false,
+    "directoryFailures": [
+      {
+        "file": "initial-release503-directory-browser.txt",
+        "phase": "fresh directory recovery document",
+        "companyRecoveryHttpStatus": 403
+      },
+      {
+        "file": "release503-directory-browser.txt",
+        "phase": "approval acknowledged before directory rehearsal",
+        "companyApprovalHttpStatus": 403,
+        "harnessVariation": "release503-settlement-assertion-variation.patch",
+        "variationAssertionsReached": false
+      }
+    ],
+    "generalWindowsAvailabilityVerified": false,
+    "privateDataLeakObserved": false,
+    "notes": "Both directory invocations failed closed on company authority. The additional settlement-assertion variation is preserved as evidence and is not applied to the reviewed harness. No Windows directory pass is inferred."
+  },
+  "newLocalGuardReportsPassed": 3,
+  "existingLocalPlatformServiceReportsPassed": 6,
+  "operatorApiNodeEnqueueConcurrencyVerified": true,
+  "downstreamNextBrowserReleaseVerified": false,
+  "remoteReceiptAtomicityClaimed": false,
+  "managedProviderVerified": false,
+  "billingChangesMade": false,
+  "whole10_3Accepted": false
+}
