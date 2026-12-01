@@ -1,3 +1,11 @@
+## Support binding transaction reuse 506 - 1 December 2026 EAT
+
+Review found that a release-time Firebase binding lookup could request a second pool connection while its enclosing operator transaction held the first. The platform database now uses a private async transaction frame to reuse its already-attested connection for that lookup, preserving the verified operator context and retaining binding/operator SHARE locks through the enclosing Node enqueue. Frames are invalidated before commit/rollback/release; an async descendant cannot reuse a returned connection. No HTTP/header/provider flag can choose a transaction frame.
+
+A sixth new local report verifies single-checkout reuse and refusal after release. Final focused local reports are 14 total (six new plus eight existing), all passed. The two network cases now use a one-connection platform pool and concurrent HTTP requests; they remain pending exact-source CI. Initial source d5eddaa / CI 46596971484 is superseded by this reviewed source change, not a final-source validation. No real Firebase provider, account enrollment, browser or production activation is inferred from injected SDK policy tests.
+
+Next final exact-source CI and private publication preserving 1,106 notes/manual fields, then separate operator browser/session integration. Whole 10-3/all 14 gates stay open; 57/97 (59%) accepted and billing disabled. Root continues.
+
 ## Firebase support identity binding implemented locally 506 - 1 December 2026 EAT
 
 A new default-off support authorization adapter reuses Firebase Admin subject policy: project/auth-tenant/UID, verified email, current provider revocation and original token expiry. Company consent uses the existing fixed-company active-membership resolver and subsequent SQL admin checks. Platform access uses a separate owner-controlled platform_private.firebase_operator_bindings proposal joined to the current active operator registry; company membership, role/company claims and matching email never enroll an operator. The platform adapter attests its isolated login before lookup, clears all identity contexts, uses only a narrow SQL function and destroys unsafe/unrollbackable connections. Expiry is checked again after binding lookup; no refresh token or credential is persisted.

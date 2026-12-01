@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { FirebaseSubject } from './firebase-identity.js';
 import type { DatabasePool, TransactionQuery } from './database.js';
@@ -49,6 +50,7 @@ export async function assertSafePlatformRuntimeConnection(client: TransactionQue
 }
 /** Dormant synthetic profile adapter; no provider pool, credential or production activation is created here. */
 export class PlatformRuntimeDatabase implements PlatformTransactionDatabase {
+  private readonly frames = new AsyncLocalStorage<{ client: TransactionQuery; active: boolean }>();
   constructor(private readonly pool: DatabasePool) {
     if (process.env.NODE_ENV === 'production') throw new PlatformDatabaseSafetyError();
   }
@@ -80,20 +82,29 @@ export class PlatformRuntimeDatabase implements PlatformTransactionDatabase {
       /[\x00-\x20\x7f]/.test(uid)
     )
       throw new PlatformDatabaseSafetyError();
-    return this.run(null, async (q) => {
+    const lookup = async (q: TransactionQuery): Promise<string | null> => {
       const { rows } = await q.query(
         'SELECT app_platform.resolve_firebase_operator($1,$2,$3) AS actor_id',
         [project, tenant, uid],
       );
       const actor = rows.length === 1 ? rows[0]?.actor_id : null;
       return typeof actor === 'string' && UUID.test(actor) ? actor : null;
-    });
+    };
+    const frame = this.frames.getStore();
+    if (frame) {
+      if (!frame.active) throw new PlatformDatabaseSafetyError();
+      // Reuse this instance's attested transaction: no nested pool checkout, and binding
+      // SHARE locks now remain held through the enclosing operator Node enqueue.
+      return lookup(frame.client);
+    }
+    return this.run(null, lookup);
   }
   private async run<T>(
     context: { readonly operatorId: string; readonly correlationId: string } | null,
     operation: (query: TransactionQuery) => Promise<T>,
   ): Promise<T> {
     const client = await this.pool.connect();
+    const frame = { client, active: false };
     let begun = false,
       destroy = false;
     try {
@@ -105,11 +116,14 @@ export class PlatformRuntimeDatabase implements PlatformTransactionDatabase {
         "SELECT set_config('realtor.platform_actor_id',$1,true),set_config('realtor.correlation_id',$2,true),set_config('realtor.tenant_id','',true),set_config('realtor.actor_id','',true)",
         [context?.operatorId ?? '', context?.correlationId ?? randomUUID()],
       );
-      const result = await operation(client);
+      frame.active = true;
+      const result = await this.frames.run(frame, () => operation(client));
+      frame.active = false;
       await client.query('COMMIT');
       begun = false;
       return result;
     } catch (error) {
+      frame.active = false;
       if (begun) {
         try {
           await client.query('ROLLBACK');
@@ -119,6 +133,7 @@ export class PlatformRuntimeDatabase implements PlatformTransactionDatabase {
       } else destroy = true;
       throw error;
     } finally {
+      frame.active = false;
       client.release(destroy);
     }
   }

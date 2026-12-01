@@ -31,7 +31,7 @@ export async function verifyFirebaseSupportBindingsPostgres(t, owner, ownerUrl) 
   companyUrl.password = 'synthetic-ci-runtime-only';
   const platformPool = new pg.Pool({
     connectionString: platformUrl.href,
-    max: 2,
+    max: 1,
     connectionTimeoutMillis: 5000,
     statement_timeout: 10000,
   });
@@ -179,6 +179,18 @@ export async function verifyFirebaseSupportBindingsPostgres(t, owner, ownerUrl) 
             headers: { authorization: 'Bearer ' + uid + '.payload.signature', ...options.headers },
             redirect: 'error',
           });
+        const simultaneous = await Promise.all([
+          request('/v1/platform/tenants'),
+          request('/v1/platform/tenants'),
+        ]);
+        for (const response of simultaneous) {
+          assert.equal(
+            response.status,
+            200,
+            'single-connection platform pool must not deadlock concurrent requests',
+          );
+          await response.body.cancel();
+        }
         let r = await request('/v1/platform/tenants');
         assert.equal(r.status, 200);
         await r.body.cancel();

@@ -176,3 +176,44 @@ test('platform Firebase resolver rejects ordinary API profiles and destroys unsa
   assert.equal(broken.calls.at(-1).sql, 'ROLLBACK');
   assert.deepEqual(broken.released, [true]);
 });
+
+test('release-time binding lookup reuses its attested transaction and refuses an async descendant after release', async () => {
+  const subject = {
+    projectId: 'realtor-synthetic-staging',
+    authTenantId: null,
+    uid: 'provider-operator',
+  };
+  const p = pool(safe, { bindingRows: [{ actor_id: id(80) }] }),
+    runtime = new PlatformRuntimeDatabase(p);
+  let releaseGate;
+  const gate = new Promise((r) => {
+    releaseGate = r;
+  });
+  let descendant;
+  await runtime.transaction({ operatorId: id(80), correlationId: id(90) }, async () => {
+    assert.equal(await runtime.resolveFirebaseOperator(subject), id(80));
+    assert.equal(
+      p.connects,
+      1,
+      'lookup cannot wait for another connection while holding the first',
+    );
+    assert.equal(
+      p.calls.filter((c) => c.sql.includes('set_config')).length,
+      1,
+      'current verified operator context is preserved',
+    );
+    descendant = (async () => {
+      await gate;
+      await assert.rejects(
+        runtime.resolveFirebaseOperator(subject),
+        (e) => e.code === 'UNSAFE_PLATFORM_DATABASE_ROLE',
+      );
+    })();
+  });
+  assert.equal(p.calls.filter((c) => c.sql.includes('pg_roles r WHERE')).length, 1);
+  assert.equal(p.calls.at(-1).sql, 'COMMIT');
+  assert.deepEqual(p.released, [false]);
+  releaseGate();
+  await descendant;
+  assert.equal(p.connects, 1);
+});
