@@ -128,6 +128,8 @@ jobs:
         run: node scripts/verify-support-approval-browser.mjs operator-expiry
       - name: Verify bounded directory display and actual operator credential expiry
         run: node scripts/verify-support-approval-browser.mjs operator-directory
+      - name: Verify buffered success is refused after committed company revocation
+        run: node scripts/verify-support-approval-browser.mjs operator-revoke
       - run: node --test scripts/stage-runtime-packages.test.mjs
       - name: Verify real disposable PostgreSQL connections
         run: node --test database/integration-tests/postgres-runtime.test.mjs

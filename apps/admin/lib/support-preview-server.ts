@@ -8,6 +8,7 @@ import {
   parsePlatformSupportJson,
   validateOperatorDirectory,
   validateOperatorSupportRead,
+  validateOperatorSupportAuthority,
 } from '@realtor/domain';
 import { assertPreviewRequest } from './staff-preview-policy.ts';
 import { supportPreviewConfiguration } from './support-preview-configuration.ts';
@@ -153,8 +154,40 @@ export async function supportPreviewBoundary(
         });
       return reply(200, { policy: data.policy, state });
     }
-    if (grant) validateOperatorSupportRead(payload, grant, Date.now());
-    else validateOperatorDirectory(payload, await currentObservationTime(payload, signal));
+    if (grant) {
+      const captured = validateOperatorSupportRead(payload, grant, Date.now());
+      // The API's Node guard predates this process's body buffering. Recheck current authority
+      // without issuing another audited summary read or renewing the captured deadline.
+      checkingAuthority = true;
+      const authority = await fetch(config.origin + path + '/authority', {
+        headers: { authorization: 'Bearer ' + config.bearerToken, accept: 'application/json' },
+        cache: 'no-store',
+        credentials: 'omit',
+        redirect: 'error',
+        signal,
+      });
+      if (
+        authority.status !== 200 ||
+        authority.redirected ||
+        authority.headers.get('content-type')?.split(';')[0] !== 'application/json'
+      ) {
+        await authority.body?.cancel();
+        return reply(403, { error: 'SUPPORT_UNAVAILABLE' });
+      }
+      const current = parsePlatformSupportJson(await text(authority, 4096));
+      const observed = validateOperatorSupportAuthority(
+        current,
+        captured,
+        await currentObservationTime(current, signal),
+      );
+      if (
+        signal.aborted ||
+        Date.now() >= captured.validUntil ||
+        Date.now() >= observed.observedUntil
+      )
+        return reply(403, { error: 'SUPPORT_UNAVAILABLE' });
+      checkingAuthority = false;
+    } else validateOperatorDirectory(payload, await currentObservationTime(payload, signal));
     return reply(200, payload);
   } catch {
     return reply(checkingAuthority ? 403 : 502, {

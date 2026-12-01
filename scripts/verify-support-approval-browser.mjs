@@ -13,7 +13,7 @@ import { randomBytes } from 'node:crypto';
 const mode = process.argv[2];
 assert.ok(
   process.argv.length === 3 &&
-    ['logout', 'expiry', 'operator-expiry', 'operator-directory'].includes(mode),
+    ['logout', 'expiry', 'operator-expiry', 'operator-directory', 'operator-revoke'].includes(mode),
   'Choose one owned support case.',
 );
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -330,6 +330,102 @@ async function verifyOperatorDirectoryExpiry(browser, canary) {
   );
 }
 
+async function verifyBufferedOperatorRevocation(browser, canary) {
+  const counts = "document.body.innerText.includes('Company support counts')";
+  await until(
+    async () =>
+      (await evaluate(visible)).includes(canary) &&
+      Object.keys(await evaluate(storage)).length === 0,
+    'approval acknowledged before buffered transport test',
+  );
+  const grant = await evaluate(
+    "[...document.querySelectorAll('label')].find(l=>l.textContent.trim().startsWith('Grant UUID')).querySelector('input').value",
+  );
+  const read = `fetch('/api/support-preview/company?grant='+${JSON.stringify(grant)}, {headers:{'x-preview-instance':${JSON.stringify(preview.current.instanceId)}}}).then(async r=>({status:r.status,body:await r.json()}))`;
+  const before = await evaluate(read);
+  assert.equal(before.status, 200);
+  assert.equal((await rpc('arm-buffered-operator')).armed, true);
+  await click('Read audited support counts');
+  await until(
+    async () => !!(await rpc('buffered-operator-held')),
+    'complete successful upstream body held in owned relay',
+  );
+  const buffered = await rpc('buffered-operator-held');
+  assert.equal(buffered.upstreamStatus, 200);
+  assert.equal(buffered.originalApiNodeReleaseCompleted, true);
+  assert.ok(buffered.bodyBytes > 0);
+  const revoked = await evaluate(
+    `fetch('/api/support-preview/company',{method:'POST',headers:{'content-type':'application/json','x-preview-instance':${JSON.stringify(preview.current.instanceId)}},body:JSON.stringify({grantId:${JSON.stringify(grant)},action:'revoke',command:{}})}).then(async r=>({status:r.status,body:await r.json()}))`,
+  );
+  assert.equal(revoked.status, 200);
+  assert.equal(revoked.body.state.current.available, false);
+  assert.ok(revoked.body.state.current.revokedAt);
+  assert.deepEqual(revoked.body.state.original, before.body.state.original);
+  assert.ok(Date.now() < preview.current.operatorCredentialExpiresAt);
+  assert.ok(Date.now() < before.body.state.original.expiresAt);
+  assert.equal((await rpc('release-buffered-operator')).released, true);
+  await until(
+    () =>
+      evaluate(
+        "document.body.innerText.includes('Company support counts') || document.body.innerText.includes('Support access closed')",
+      ),
+    'buffered reply resolved after committed revocation',
+  );
+  const status = wire.filter((r) => r.path === '/api/support-preview/operator').at(-1)?.status;
+  console.log(
+    JSON.stringify({
+      phase: 'downstream-revocation-observed',
+      buffered,
+      operatorStatus: status,
+      countsRendered: await evaluate(counts),
+      revocationCommittedBeforeForward: true,
+      originalUnchanged: true,
+    }),
+  );
+  assert.equal(
+    status,
+    403,
+    'Next must reject private summary captured before the committed revocation.',
+  );
+  assert.equal(await evaluate(counts), false);
+  const final = await preview.inspect();
+  assert.equal(final.count, 1);
+  assert.equal(final.writes, 1);
+  assert.deepEqual(final.audits, [
+    { kind: 'approved', count: 1 },
+    { kind: 'revoked', count: 1 },
+    { kind: 'support_summary_read', count: 1 },
+  ]);
+  console.log(
+    JSON.stringify({
+      policy: 'owned-buffered-support-revocation-browser-v1',
+      browser,
+      mode,
+      tests: [
+        'Complete successful API body is held after the original API Node guard releases it.',
+        'Company revocation commits while both credential and original consent deadlines are current.',
+        'Next rejects the stale summary with 403 without rendering counts or issuing another audited summary read.',
+      ],
+      ownedBufferingRelayUsed: true,
+      browserNetworkInterceptionUsed: false,
+      clockSubstitutionUsed: false,
+      actualNextAndSignedApi: true,
+      actualFileBackedPGlite: true,
+      originalApprovalUnchanged: true,
+      approvalRows: 1,
+      approvalAudits: 1,
+      revocationAudits: 1,
+      summaryReadAudits: 1,
+      downstreamAuthorityRecheckVerified: true,
+      downstreamSocketAtomicityClaimed: false,
+      managedProviderVerified: false,
+      nativeDeviceVerified: false,
+      realPostgresConcurrentRevocationVerified: false,
+      wire,
+    }),
+  );
+}
+
 async function verifyOperatorExpiry(browser, canary) {
   const counts = "document.body.innerText.includes('Company support counts')";
   await until(
@@ -499,6 +595,7 @@ try {
     policy: 'owned-support-rehearsal-v1',
     port: await port(),
     holdFirstSupportReply: ['logout', 'expiry'].includes(mode),
+    bufferOperatorTransport: mode === 'operator-revoke',
     operatorCredentialLifetimeSeconds: mode.startsWith('operator-') ? 90 : undefined,
     companyCredentialLifetimeSeconds: mode === 'expiry' ? 45 : undefined,
     testWrappingKey,
@@ -631,7 +728,9 @@ try {
     'approve enabled',
   );
   await click('Approve limited support');
-  if (mode === 'operator-directory') {
+  if (mode === 'operator-revoke') {
+    await verifyBufferedOperatorRevocation(browser, canary);
+  } else if (mode === 'operator-directory') {
     await verifyOperatorDirectoryExpiry(browser, canary);
   } else if (mode === 'operator-expiry') {
     await verifyOperatorExpiry(browser, canary);

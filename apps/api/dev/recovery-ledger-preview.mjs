@@ -41,6 +41,11 @@ const closeServer = (s) =>
   });
 export async function startRecoveryLedgerFixture(input) {
   if (
+    input.bufferOperatorTransport !== undefined &&
+    (typeof input.bufferOperatorTransport !== 'boolean' || input.supportConsent !== true)
+  )
+    throw Error('Unsupported owned transport buffer.');
+  if (
     (input.holdFirstSupportReply !== undefined &&
       typeof input.holdFirstSupportReply !== 'boolean') ||
     ((input.holdFirstSupportReply === true ||
@@ -294,7 +299,64 @@ export async function startRecoveryLedgerFixture(input) {
     });
     servers.push(server);
     const origin = await listen(server);
+    let bufferedRelease = null,
+      bufferArmed = false,
+      bufferedResult = null;
+    let operatorOrigin = origin;
+    if (input.bufferOperatorTransport === true) {
+      const relay = createDevelopmentServer(async (request) => {
+        const u = new URL(request.url);
+        if (request.method !== 'GET' || !u.pathname.startsWith('/v1/platform/'))
+          return new Response(null, { status: 404 });
+        const headers = new Headers(request.headers);
+        headers.delete('host');
+        headers.delete('connection');
+        const incoming = await fetch(origin + u.pathname + u.search, {
+          headers,
+          signal: request.signal,
+          redirect: 'error',
+          cache: 'no-store',
+        });
+        // Receiving the complete body proves the original API Node release has already run.
+        const bytes = await incoming.arrayBuffer();
+        if (
+          bufferArmed &&
+          incoming.status === 200 &&
+          /^\/v1\/platform\/support\/[0-9a-f-]+$/.test(u.pathname)
+        ) {
+          bufferArmed = false;
+          bufferedResult = {
+            upstreamStatus: incoming.status,
+            bodyBytes: bytes.byteLength,
+            originalApiNodeReleaseCompleted: true,
+          };
+          await new Promise((resolve) => {
+            bufferedRelease = resolve;
+          });
+        }
+        const outgoing = new Headers(incoming.headers);
+        for (const name of ['connection', 'transfer-encoding', 'content-length'])
+          outgoing.delete(name);
+        return new Response(bytes, { status: incoming.status, headers: outgoing });
+      });
+      servers.push(relay);
+      operatorOrigin = await listen(relay);
+    }
     return {
+      operatorOrigin,
+      armBufferedOperatorReply: () => {
+        if (input.bufferOperatorTransport !== true || bufferArmed || bufferedRelease)
+          throw Error('Owned transport buffer unavailable.');
+        bufferedResult = null;
+        bufferArmed = true;
+      },
+      bufferedOperatorReply: () => (bufferedRelease ? structuredClone(bufferedResult) : null),
+      releaseBufferedOperatorReply: () => {
+        const release = bufferedRelease;
+        bufferedRelease = null;
+        release?.();
+        return !!release;
+      },
       origin,
       bearerToken,
       operatorBearerToken,
@@ -356,6 +418,9 @@ export async function startRecoveryLedgerFixture(input) {
         };
       },
       close: async () => {
+        const buffered = bufferedRelease;
+        bufferedRelease = null;
+        buffered?.();
         const operatorRelease = heldOperatorRelease;
         heldOperatorRelease = null;
         operatorRelease?.();

@@ -70,7 +70,8 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     (!supportConsent &&
       (options.holdFirstSupportReply !== undefined ||
         options.companyCredentialLifetimeSeconds !== undefined ||
-        options.operatorCredentialLifetimeSeconds !== undefined)) ||
+        options.operatorCredentialLifetimeSeconds !== undefined ||
+        options.bufferOperatorTransport !== undefined)) ||
     (options.holdFirstSupportReply !== undefined &&
       typeof options.holdFirstSupportReply !== 'boolean')
   )
@@ -119,6 +120,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
             holdFirstSupportReply: initialize && options.holdFirstSupportReply === true,
             companyCredentialLifetimeSeconds: options.companyCredentialLifetimeSeconds,
             operatorCredentialLifetimeSeconds: options.operatorCredentialLifetimeSeconds,
+            bufferOperatorTransport: options.bufferOperatorTransport,
           }
         : {}),
       ...controls,
@@ -158,7 +160,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
                 SUPPORT_PREVIEW_MODE: 'synthetic',
                 SUPPORT_PREVIEW_INSTANCE: custody.instances.staff,
                 SUPPORT_COMPANY_ORIGIN: fixture.origin,
-                SUPPORT_OPERATOR_ORIGIN: fixture.origin,
+                SUPPORT_OPERATOR_ORIGIN: fixture.operatorOrigin,
                 SUPPORT_COMPANY_TOKEN: fixture.bearerToken,
                 SUPPORT_OPERATOR_TOKEN: fixture.operatorBearerToken,
                 SUPPORT_RECOVERY_DIAGNOSTICS: '1',
@@ -244,6 +246,9 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
     writes: () => fixture?.writeRequests(),
     heldSupportReply: () => fixture?.heldSupportReply() ?? false,
     releaseSupportReply: () => fixture?.releaseSupportReply() ?? false,
+    armBufferedOperatorReply: () => fixture?.armBufferedOperatorReply(),
+    bufferedOperatorReply: () => fixture?.bufferedOperatorReply() ?? null,
+    releaseBufferedOperatorReply: () => fixture?.releaseBufferedOperatorReply() ?? false,
     armOperatorReply: () => fixture?.armOperatorReply(),
     heldOperatorReply: () => fixture?.heldOperatorReply() ?? false,
     releaseOperatorReply: () => fixture?.releaseOperatorReply() ?? false,

@@ -152,8 +152,9 @@ export function createPlatformOperationsService(
       return response(404, { error: 'UNAVAILABLE' });
     try {
       const url = new URL(request.url),
-        support = /^\/v1\/platform\/support\/([0-9a-f-]+)$/.exec(url.pathname);
+        support = /^\/v1\/platform\/support\/([0-9a-f-]+)(\/authority)?$/.exec(url.pathname);
       const isDirectory = url.pathname === '/v1/platform/tenants';
+      const isAuthority = !!support?.[2];
       if (!isDirectory && !support) return response(404, { error: 'UNAVAILABLE' });
       if (request.method !== 'GET')
         return response(405, { error: 'METHOD_NOT_ALLOWED' }, { allow: 'GET' });
@@ -203,14 +204,16 @@ export function createPlatformOperationsService(
             limit,
             after,
           );
-        const raw = await value(q, 'SELECT app_platform.support_summary($1) AS value', [grant]);
+        const raw = isAuthority
+          ? null
+          : await value(q, 'SELECT app_platform.support_summary($1) AS value', [grant]);
         originalLease = lease(
           await value(q, 'SELECT app_platform.support_authority($1) AS value', [grant]),
           grant,
           principal.actorId,
           time(),
         );
-        return summary(raw, originalLease);
+        return isAuthority ? null : summary(raw, originalLease);
       });
       // Revalidate after commit: a captured SQL result is not a continuing grant.
       let current: { actorId: string; expiresAt: number };
@@ -244,17 +247,44 @@ export function createPlatformOperationsService(
           throw new Refusal(403);
       });
       const directoryValidUntil = Math.min(principal.expiresAt, started + 15000);
-      const outgoing = response(200, {
-        policy: grant ? 'synthetic-platform-support-v1' : 'synthetic-platform-directory-lease-v1',
-        ...(grant
-          ? { summary: data, validUntil: Math.min(principal.expiresAt, originalLease!.validUntil) }
-          : { items: data, limit, after, checkedAt: started, validUntil: directoryValidUntil }),
-      });
+      const observationValidUntil = Math.min(
+        directoryValidUntil,
+        originalLease?.validUntil ?? directoryValidUntil,
+      );
+      const outgoing = response(
+        200,
+        isAuthority
+          ? {
+              policy: 'synthetic-platform-support-authority-v1',
+              tenantId: originalLease!.tenantId,
+              grantId: grant,
+              validUntil: Math.min(principal.expiresAt, originalLease!.validUntil),
+              checkedAt: started,
+              observedUntil: observationValidUntil,
+            }
+          : {
+              policy: grant
+                ? 'synthetic-platform-support-v1'
+                : 'synthetic-platform-directory-lease-v1',
+              ...(grant
+                ? {
+                    summary: data,
+                    validUntil: Math.min(principal.expiresAt, originalLease!.validUntil),
+                  }
+                : {
+                    items: data,
+                    limit,
+                    after,
+                    checkedAt: started,
+                    validUntil: directoryValidUntil,
+                  }),
+            },
+      );
       const finished = time();
       if (
         finished < started ||
         finished >= principal.expiresAt ||
-        (!grant && finished >= directoryValidUntil) ||
+        ((!grant || isAuthority) && finished >= observationValidUntil) ||
         (originalLease && finished >= originalLease.validUntil)
       )
         throw new Refusal(403);
@@ -288,7 +318,8 @@ export function createPlatformOperationsService(
             finalIdentity.expiresAt !== principal.expiresAt ||
             last < started ||
             last >= principal.expiresAt ||
-            (grant ? last >= originalLease!.validUntil : last >= directoryValidUntil)
+            (grant ? last >= originalLease!.validUntil : last >= directoryValidUntil) ||
+            (isAuthority && last >= observationValidUntil)
           )
             throw new Refusal(403);
           enqueue();

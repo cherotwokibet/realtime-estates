@@ -155,6 +155,39 @@ export interface SupportState {
   }[];
   readonly auditTruncated: boolean;
 }
+/** Pure authority recheck for an already buffered summary; never authorizes a different read/deadline. */
+export function validateOperatorSupportAuthority(
+  value: unknown,
+  expected: { validUntil: number; summary: { tenantId: string; grantId: string } },
+  now: number,
+) {
+  const v = supportFields(value, [
+    'policy',
+    'tenantId',
+    'grantId',
+    'validUntil',
+    'checkedAt',
+    'observedUntil',
+  ]);
+  const validUntil = ms(v.validUntil),
+    checkedAt = ms(v.checkedAt),
+    observedUntil = ms(v.observedUntil);
+  if (
+    v.policy !== 'synthetic-platform-support-authority-v1' ||
+    id(v.tenantId) !== expected.summary.tenantId ||
+    id(v.grantId) !== expected.summary.grantId ||
+    validUntil !== expected.validUntil ||
+    !Number.isSafeInteger(now) ||
+    now < checkedAt ||
+    now >= observedUntil ||
+    observedUntil <= checkedAt ||
+    observedUntil > validUntil ||
+    observedUntil - checkedAt > 15000
+  )
+    throw Error('Support authority unavailable.');
+  return { checkedAt, observedUntil, validUntil };
+}
+
 export function validateOperatorSupportRead(value: unknown, grant: string, now: number) {
   const v = supportFields(value, ['policy', 'summary', 'validUntil']),
     s = supportFields(v.summary, [

@@ -29,6 +29,13 @@ process.on('message', (message) => {
         value = { held: preview.heldSupportReply() };
       else if (action === 'release-support-reply' && preview)
         value = { released: preview.releaseSupportReply() };
+      else if (action === 'arm-buffered-operator' && preview) {
+        preview.armBufferedOperatorReply();
+        value = { armed: true };
+      } else if (action === 'buffered-operator-held' && preview)
+        value = preview.bufferedOperatorReply();
+      else if (action === 'release-buffered-operator' && preview)
+        value = { released: preview.releaseBufferedOperatorReply() };
       else if (action === 'arm-operator-reply' && preview) {
         preview.armOperatorReply();
         value = { armed: true };

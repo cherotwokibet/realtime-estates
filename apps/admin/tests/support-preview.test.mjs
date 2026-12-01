@@ -91,3 +91,86 @@ test('support BFF keeps identities server-side, fences cross-origin writes and b
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('operator BFF rechecks authority after buffering and withholds private counts on revoked, crossed or renewed authority', async () => {
+  let mode = 'allow';
+  const seen = [];
+  const expiresAt = Date.now() + 60000;
+  const payload = {
+    policy: 'synthetic-platform-support-v1',
+    validUntil: expiresAt,
+    summary: {
+      tenantId: id(1),
+      grantId: id(100),
+      auditId: id(200),
+      listingCount: 54321,
+      pendingReviewCount: 12345,
+    },
+  };
+  const server = createServer((req, res) => {
+    seen.push({ path: req.url, bearer: req.headers.authorization });
+    res.setHeader('content-type', 'application/json');
+    if (req.url === '/v1/platform/support/' + id(100)) {
+      res.end(JSON.stringify(payload));
+      return;
+    }
+    assert.equal(req.url, '/v1/platform/support/' + id(100) + '/authority');
+    if (mode === 'revoke') {
+      res.statusCode = 403;
+      res.end('{"error":"PRIVATE_UPSTREAM_DETAIL"}');
+      return;
+    }
+    const now = Date.now();
+    const a = {
+      policy: 'synthetic-platform-support-authority-v1',
+      tenantId: id(1),
+      grantId: id(100),
+      validUntil: expiresAt,
+      checkedAt: now,
+      observedUntil: now + 10000,
+    };
+    if (mode === 'cross-company') a.tenantId = id(2);
+    if (mode === 'cross-grant') a.grantId = id(101);
+    if (mode === 'renew') a.validUntil++;
+    if (mode === 'future') a.checkedAt = now + 1000;
+    if (mode === 'private-field') a.privateFact = 'PRIVATE_UPSTREAM_DETAIL';
+    res.end(JSON.stringify(a));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const env = {
+    NODE_ENV: 'development',
+    SUPPORT_PREVIEW_MODE: 'synthetic',
+    SUPPORT_PREVIEW_INSTANCE: id(99),
+    SUPPORT_OPERATOR_ORIGIN: origin,
+    SUPPORT_OPERATOR_TOKEN: 'operator.header.signature',
+  };
+  const request = () =>
+    new Request('http://127.0.0.1:3001/api/support-preview/operator?grant=' + id(100), {
+      headers: { host: '127.0.0.1:3001', 'x-preview-instance': id(99) },
+    });
+  try {
+    const ok = await supportPreviewBoundary(request(), 'operator', env);
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await ok.json(), payload);
+    for (mode of ['revoke', 'cross-company', 'cross-grant', 'renew', 'future', 'private-field']) {
+      const r = await supportPreviewBoundary(request(), 'operator', env);
+      assert.equal(r.status, 403, mode);
+      assert.doesNotMatch(
+        await r.text(),
+        /54321|12345|auditId|listingCount|PRIVATE_UPSTREAM_DETAIL|signature/,
+      );
+    }
+    assert.equal(seen.length, 14);
+    assert.ok(seen.every((v) => v.bearer === 'Bearer operator.header.signature'));
+    assert.equal(seen.filter((v) => v.path.endsWith('/authority')).length, 7);
+    assert.equal(
+      seen.filter((v) => !v.path.endsWith('/authority')).length,
+      7,
+      'only one audited summary request per attempt',
+    );
+  } finally {
+    server.closeAllConnections();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

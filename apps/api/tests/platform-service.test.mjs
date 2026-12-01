@@ -279,3 +279,44 @@ test('malformed, crossed, oversized and private database projections fail closed
       502,
     );
 });
+
+test('pure support authority endpoint rechecks current consent without a summary query or access audit and keeps original deadline', async () => {
+  const f = setup();
+  const result = await f.service(request('/v1/platform/support/' + grant + '/authority'));
+  assert.equal(result.status, 200);
+  assert.deepEqual(await result.json(), {
+    policy: 'synthetic-platform-support-authority-v1',
+    tenantId: tenant,
+    grantId: grant,
+    validUntil: start + 30000,
+    checkedAt: start,
+    observedUntil: start + 15000,
+  });
+  assert.equal(f.queries.length, 2);
+  assert.ok(f.queries.every((q) => q.sql.includes('support_authority')));
+  const { releasePrivateResponse } = await import('../dist/private-response-release.js');
+  let enqueued = false;
+  await releasePrivateResponse(result, () => {
+    enqueued = true;
+  });
+  assert.equal(enqueued, true);
+  assert.equal(f.queries.length, 3);
+  assert.ok(f.queries.every((q) => !q.sql.includes('support_summary')));
+});
+
+test('pure support authority refuses revocation committed during its first read without disclosing captured authority', async () => {
+  let revoked = false;
+  const f = setup({
+    lease: () => {
+      if (revoked) throw Object.assign(Error(), { code: '42501' });
+      return authority();
+    },
+    committed: () => {
+      revoked = true;
+    },
+  });
+  const result = await f.service(request('/v1/platform/support/' + grant + '/authority'));
+  assert.equal(result.status, 403);
+  assert.doesNotMatch(await result.text(), /tenantId|validUntil|operatorId/);
+  assert.ok(f.queries.every((q) => !q.sql.includes('support_summary')));
+});

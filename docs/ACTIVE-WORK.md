@@ -1,3 +1,15 @@
+## Buffered revocation defect fixed locally 505 - 1 December 2026 EAT
+
+The owned transport-buffer experiment reproduced a concrete disclosure: after the original API Node guard sent a complete successful summary, company revocation committed while both deadlines stayed current; the compiled Next BFF still returned 200 and displayed private counts. The retained initial desired-behaviour assertion failed. Next now fetches a separate pure support authority observation after buffering the summary, binds company/grant and the identical original deadline, and refuses unavailable, revoked, crossed, changed-deadline or stale observations. The new default-off API authority endpoint runs current identity/SQL checks and the existing Node release guard without issuing support_summary or adding access audits. No consent renewal.
+
+The same Windows compiled Next/signed API/file-backed PGlite ordering now returns 403 and never renders counts. Original approval is unchanged; one approval, one revocation and one captured-read audit remain. Four new local reports and seven existing reports passed (11 total), plus the admin build. The new browser cohort uses an explicit owned buffering relay, not browser network interception or clock substitution; the previous four unproxied cohorts remain unchanged. Real PostgreSQL pure-authority coverage and exact-source CI are pending. This establishes a post-buffer BFF authority check before Response construction, not downstream Node/socket or remote-receipt atomicity. No managed provider/device/general Windows reliability pass.
+
+Next exact-source CI, private publication preserving 1,104 notes/manual fields, then managed company/operator identity binding and remaining revocation/lifecycle checks. Whole 10-3 and all 14 gates stay open, 57/97 (59%) accepted, billing disabled, KES 10,000 baseline and vendor/live resources preserved. Root continues.
+
+## Active buffered revocation experiment 505 — 1 December 2026 EAT
+
+Root is testing a complete API success held in an explicit owned buffering relay before Next consumes it, followed by committed company revocation before forwarding. Existing unproxied cohorts stay unchanged. No production activation, billing, acceptance or pass is claimed. Preserve 1,104 notes/manual fields.
+
 ## Published owned authority diagnostics 504 - 1 December 2026 EAT
 
 Private dashboard 6e5a3150050ee6df2047a64354967098c460eca7/version 408 deployed successfully as appgdep_6b0e3f9b15f88191a1043b441aad542a. Saved source, authenticated heading and 59% progress verified. All 1,102 prior notes and every manual field/27 checked tasks survived; 1,104 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot504-publication.json.

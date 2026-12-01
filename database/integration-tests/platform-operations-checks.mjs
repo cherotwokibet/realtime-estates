@@ -207,6 +207,36 @@ export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
             (await request('/v1/platform/tenants', id(80), 'synthetic-company-audience')).status,
             401,
           );
+          await signedTest.test(
+            'pure signed support authority rechecks restricted SQL revocation without another access audit',
+            async () => {
+              const count = async () =>
+                (
+                  await owner.query(
+                    "SELECT count(*)::int AS n FROM platform_private.audit_events WHERE grant_id=$1 AND kind='support_summary_read'",
+                    [id(104)],
+                  )
+                ).rows[0].n;
+              const before = await count();
+              const allowed = await request('/v1/platform/support/' + id(104) + '/authority');
+              assert.equal(allowed.status, 200);
+              const observation = await allowed.json();
+              assert.equal(observation.policy, 'synthetic-platform-support-authority-v1');
+              assert.equal(observation.tenantId, id(1));
+              assert.equal(observation.grantId, id(104));
+              assert.ok(observation.observedUntil > observation.checkedAt);
+              assert.ok(observation.observedUntil - observation.checkedAt <= 15000);
+              assert.ok(observation.observedUntil <= observation.validUntil);
+              assert.equal(await count(), before);
+              await runner('api_runtime', id(1), id(10), () =>
+                db.query('SELECT app_api.revoke_platform_support($1)', [id(104)]),
+              );
+              const denied = await request('/v1/platform/support/' + id(104) + '/authority');
+              assert.equal(denied.status, 403);
+              assert.doesNotMatch(await denied.text(), /tenantId|validUntil|listingCount/);
+              assert.equal(await count(), before);
+            },
+          );
           revokeAfterCommit = true;
           r = await request('/v1/platform/support/' + id(105));
           assert.equal(r.status, 403);
