@@ -1,0 +1,854 @@
+﻿2026-12-01T07:16:27.5276936Z Current runner version: '2.338.2'
+2026-12-01T07:16:27.5294533Z ##[group]Runner Image Provisioner
+2026-12-01T07:16:27.5295195Z Hosted Compute Agent
+2026-12-01T07:16:27.5295607Z Version: 20261111.635
+2026-12-01T07:16:27.5296103Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-01T07:16:27.5296617Z Build Date: 2026-11-11T01:49:01Z
+2026-12-01T07:16:27.5297139Z Worker ID: {1565d24c-0efa-4878-bd96-39191d035aeb}
+2026-12-01T07:16:27.5297643Z Region: us-east-1
+2026-12-01T07:16:27.5298022Z Cloud: AWS
+2026-12-01T07:16:27.5298418Z ##[endgroup]
+2026-12-01T07:16:27.5299293Z ##[group]Operating System
+2026-12-01T07:16:27.5299716Z Ubuntu
+2026-12-01T07:16:27.5300093Z 24.04.5
+2026-12-01T07:16:27.5300446Z LTS
+2026-12-01T07:16:27.5300807Z ##[endgroup]
+2026-12-01T07:16:27.5301243Z ##[group]Runner Image
+2026-12-01T07:16:27.5301656Z Image: ubuntu-24.04
+2026-12-01T07:16:27.5302055Z Version: 20261122.23.1
+2026-12-01T07:16:27.5303258Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-01T07:16:27.5304353Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-12-01T07:16:27.5305032Z ##[endgroup]
+2026-12-01T07:16:27.5305810Z ##[group]GITHUB_TOKEN Permissions
+2026-12-01T07:16:27.5307429Z Contents: read
+2026-12-01T07:16:27.5307850Z Metadata: read
+2026-12-01T07:16:27.5308375Z ##[endgroup]
+2026-12-01T07:16:27.5309907Z Secret source: Actions
+2026-12-01T07:16:27.5310588Z Cache mode: write
+2026-12-01T07:16:27.5311095Z Prepare workflow directory
+2026-12-01T07:16:27.5602768Z Prepare all required actions
+2026-12-01T07:16:27.5647655Z Getting action download info
+2026-12-01T07:16:27.8015396Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-01T07:16:28.9721771Z Download action repository 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1' (SHA:949feb2413d6458794dcd2491c4babbbce0c15c1)
+2026-12-01T07:16:29.8110418Z Complete job name: Linux staging runtime verification
+2026-12-01T07:16:29.8672287Z ##[group]Checking docker version
+2026-12-01T07:16:29.8683371Z ##[command]/usr/bin/docker version --format '{{.Server.APIVersion}}'
+2026-12-01T07:16:32.0019869Z '1.48'
+2026-12-01T07:16:32.0025163Z Docker daemon API version: '1.48'
+2026-12-01T07:16:32.0025658Z ##[command]/usr/bin/docker version --format '{{.Client.APIVersion}}'
+2026-12-01T07:16:32.0152725Z '1.48'
+2026-12-01T07:16:32.0160907Z Docker client API version: '1.48'
+2026-12-01T07:16:32.0164966Z ##[endgroup]
+2026-12-01T07:16:32.0166563Z ##[group]Clean up resources from previous jobs
+2026-12-01T07:16:32.0170587Z ##[command]/usr/bin/docker ps --all --quiet --no-trunc --filter "label=d84dec"
+2026-12-01T07:16:32.0278210Z ##[command]/usr/bin/docker network prune --force --filter "label=d84dec"
+2026-12-01T07:16:32.0379101Z ##[endgroup]
+2026-12-01T07:16:32.0379383Z ##[group]Create local container network
+2026-12-01T07:16:32.0386488Z ##[command]/usr/bin/docker network create --label d84dec github_network_13a8c384f2d24e3291f86e54d63f579d
+2026-12-01T07:16:32.0760533Z ce5375ba7d4499836b910f7a52cc7e42c7b0bf76eeeb7b11d56e1bda729817bb
+2026-12-01T07:16:32.0770682Z ##[endgroup]
+2026-12-01T07:16:32.0791901Z ##[group]Starting postgres service container
+2026-12-01T07:16:32.0808800Z ##[command]/usr/bin/docker pull postgres:17-bookworm@sha256:837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b
+2026-12-01T07:16:32.2343890Z docker.io/library/postgres@sha256:837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b: Pulling from library/postgres
+2026-12-01T07:16:32.3255064Z dd051e1b8c92: Pulling fs layer
+2026-12-01T07:16:32.3255537Z 61898df8215c: Pulling fs layer
+2026-12-01T07:16:32.3255859Z c786e7ff3265: Pulling fs layer
+2026-12-01T07:16:32.3256435Z ae002ce57fa8: Pulling fs layer
+2026-12-01T07:16:32.3261458Z 6d9261669255: Pulling fs layer
+2026-12-01T07:16:32.3261866Z 790213b31cb1: Pulling fs layer
+2026-12-01T07:16:32.3262154Z b8f9f793b6b5: Pulling fs layer
+2026-12-01T07:16:32.3262558Z 2394d9fec7ad: Pulling fs layer
+2026-12-01T07:16:32.3263152Z db77f2c04c86: Pulling fs layer
+2026-12-01T07:16:32.3263408Z 46cf366c2af5: Pulling fs layer
+2026-12-01T07:16:32.3263667Z a0fed06a709c: Pulling fs layer
+2026-12-01T07:16:32.3263899Z 1efe74d974fe: Pulling fs layer
+2026-12-01T07:16:32.3264158Z 593598a92ca5: Pulling fs layer
+2026-12-01T07:16:32.3264437Z 2394d9fec7ad: Waiting
+2026-12-01T07:16:32.3264684Z a0fed06a709c: Waiting
+2026-12-01T07:16:32.3264902Z db77f2c04c86: Waiting
+2026-12-01T07:16:32.3265108Z 46cf366c2af5: Waiting
+2026-12-01T07:16:32.3265301Z 1efe74d974fe: Waiting
+2026-12-01T07:16:32.3265545Z 593598a92ca5: Waiting
+2026-12-01T07:16:32.3265751Z ae002ce57fa8: Waiting
+2026-12-01T07:16:32.3265958Z 6d9261669255: Waiting
+2026-12-01T07:16:32.3266168Z 790213b31cb1: Waiting
+2026-12-01T07:16:32.3266449Z b8f9f793b6b5: Waiting
+2026-12-01T07:16:32.3659782Z 61898df8215c: Verifying Checksum
+2026-12-01T07:16:32.4383585Z c786e7ff3265: Verifying Checksum
+2026-12-01T07:16:32.4384073Z c786e7ff3265: Download complete
+2026-12-01T07:16:32.4440226Z ae002ce57fa8: Verifying Checksum
+2026-12-01T07:16:32.5595544Z ae002ce57fa8: Download complete
+2026-12-01T07:16:32.5596100Z 790213b31cb1: Verifying Checksum
+2026-12-01T07:16:32.5597245Z 790213b31cb1: Download complete
+2026-12-01T07:16:32.6010593Z b8f9f793b6b5: Verifying Checksum
+2026-12-01T07:16:32.6011049Z b8f9f793b6b5: Download complete
+2026-12-01T07:16:32.6176024Z 6d9261669255: Verifying Checksum
+2026-12-01T07:16:32.6176477Z 6d9261669255: Download complete
+2026-12-01T07:16:32.6320787Z dd051e1b8c92: Verifying Checksum
+2026-12-01T07:16:32.6321515Z dd051e1b8c92: Download complete
+2026-12-01T07:16:32.6510986Z 2394d9fec7ad: Verifying Checksum
+2026-12-01T07:16:32.6511686Z 2394d9fec7ad: Download complete
+2026-12-01T07:16:32.6840337Z 46cf366c2af5: Verifying Checksum
+2026-12-01T07:16:32.6840872Z 46cf366c2af5: Download complete
+2026-12-01T07:16:32.7288184Z 593598a92ca5: Verifying Checksum
+2026-12-01T07:16:32.7288596Z 593598a92ca5: Download complete
+2026-12-01T07:16:32.7289012Z 1efe74d974fe: Download complete
+2026-12-01T07:16:33.2893683Z dd051e1b8c92: Pull complete
+2026-12-01T07:16:33.3384450Z 61898df8215c: Pull complete
+2026-12-01T07:16:33.4121801Z c786e7ff3265: Pull complete
+2026-12-01T07:16:33.4337116Z ae002ce57fa8: Pull complete
+2026-12-01T07:16:33.5778647Z 6d9261669255: Pull complete
+2026-12-01T07:16:33.6098037Z 790213b31cb1: Pull complete
+2026-12-01T07:16:33.6141618Z b8f9f793b6b5: Pull complete
+2026-12-01T07:16:33.6191466Z 2394d9fec7ad: Pull complete
+2026-12-01T07:16:33.8928562Z db77f2c04c86: Verifying Checksum
+2026-12-01T07:16:33.8929122Z db77f2c04c86: Download complete
+2026-12-01T07:16:35.5193889Z db77f2c04c86: Pull complete
+2026-12-01T07:16:35.5240049Z 46cf366c2af5: Pull complete
+2026-12-01T07:16:35.5276490Z a0fed06a709c: Pull complete
+2026-12-01T07:16:35.5317993Z 1efe74d974fe: Pull complete
+2026-12-01T07:16:35.5370406Z 593598a92ca5: Pull complete
+2026-12-01T07:16:35.5393133Z Digest: sha256:837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b
+2026-12-01T07:16:35.5406406Z Status: Downloaded newer image for postgres@sha256:837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b
+2026-12-01T07:16:35.5412571Z docker.io/library/postgres:17-bookworm@sha256:837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b
+2026-12-01T07:16:35.5460037Z ##[command]/usr/bin/docker create --name b0a60c724f3c46f7a9152a1ec68daa4f_postgres17bookwormsha256837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b_229ef7 --label d84dec --network github_network_13a8c384f2d24e3291f86e54d63f579d --network-alias postgres -p 5432:5432 --health-cmd "pg_isready -U postgres -d realtor_synthetic_ci" --health-interval 5s --health-timeout 5s --health-retries 12 -e "POSTGRES_DB=realtor_synthetic_ci" -e "POSTGRES_PASSWORD=synthetic-ci-admin-only" -e GITHUB_ACTIONS=true -e CI=true postgres:17-bookworm@sha256:837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b
+2026-12-01T07:16:36.2864183Z 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:36.2884142Z ##[command]/usr/bin/docker start 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:37.2626417Z 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:37.2639487Z ##[command]/usr/bin/docker ps --all --filter id=6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184 --filter status=running --no-trunc --format "{{.ID}} {{.Status}}"
+2026-12-01T07:16:37.2761877Z 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184 Up Less than a second (health: starting)
+2026-12-01T07:16:37.2775953Z ##[command]/usr/bin/docker port 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:37.2876608Z 5432/tcp -> 0.0.0.0:5432
+2026-12-01T07:16:37.2877090Z 5432/tcp -> [::]:5432
+2026-12-01T07:16:37.2909375Z ##[endgroup]
+2026-12-01T07:16:37.2916742Z ##[group]Waiting for all services to be ready
+2026-12-01T07:16:37.2926950Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:37.3030178Z starting
+2026-12-01T07:16:37.3041464Z postgres service is starting, waiting 2 seconds before checking again.
+2026-12-01T07:16:39.3043999Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:39.3155123Z starting
+2026-12-01T07:16:39.3164902Z postgres service is starting, waiting 3 seconds before checking again.
+2026-12-01T07:16:43.2761829Z ##[command]/usr/bin/docker inspect --format="{{if .Config.Healthcheck}}{{print .State.Health.Status}}{{end}}" 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:16:43.2882912Z healthy
+2026-12-01T07:16:43.2895068Z postgres service is healthy.
+2026-12-01T07:16:43.2895743Z ##[endgroup]
+2026-12-01T07:16:43.3117480Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-01T07:16:43.3117976Z with:
+2026-12-01T07:16:43.3118227Z   persist-credentials: false
+2026-12-01T07:16:43.3118527Z   repository: cherotwokibet/realtime-estates
+2026-12-01T07:16:43.3120602Z   token: ***
+2026-12-01T07:16:43.3120830Z   ssh-strict: true
+2026-12-01T07:16:43.3121048Z   ssh-user: git
+2026-12-01T07:16:43.3121253Z   clean: true
+2026-12-01T07:16:43.3121464Z   sparse-checkout-cone-mode: true
+2026-12-01T07:16:43.3121775Z   fetch-depth: 1
+2026-12-01T07:16:43.3121989Z   fetch-tags: false
+2026-12-01T07:16:43.3122780Z   show-progress: true
+2026-12-01T07:16:43.3123005Z   lfs: false
+2026-12-01T07:16:43.3123195Z   submodules: false
+2026-12-01T07:16:43.3123437Z   set-safe-directory: true
+2026-12-01T07:16:43.3123697Z   allow-unsafe-pr-checkout: false
+2026-12-01T07:16:43.3124126Z ##[endgroup]
+2026-12-01T07:16:46.2151880Z Syncing repository: cherotwokibet/realtime-estates
+2026-12-01T07:16:46.2153422Z ##[group]Getting Git version info
+2026-12-01T07:16:46.2153826Z Working directory is '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-01T07:16:46.2154391Z [command]/usr/bin/git version
+2026-12-01T07:16:46.4780816Z git version 2.56.1
+2026-12-01T07:16:46.4796616Z ##[endgroup]
+2026-12-01T07:16:46.4804119Z Temporarily overriding HOME='/home/runner/work/_temp/fdf3d137-4252-49a5-a588-9872a02f692c' before making global git config changes
+2026-12-01T07:16:46.4804763Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-01T07:16:46.4808049Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-01T07:16:46.5196059Z Deleting the contents of '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-01T07:16:46.5198137Z ##[group]Determining repository object format
+2026-12-01T07:16:46.5199268Z ##[endgroup]
+2026-12-01T07:16:46.5199713Z ##[group]Initializing the repository
+2026-12-01T07:16:46.5202209Z [command]/usr/bin/git init /home/runner/work/realtime-estates/realtime-estates
+2026-12-01T07:16:46.5349060Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-01T07:16:46.5350039Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-01T07:16:46.5350568Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-01T07:16:46.5351002Z hint: call:
+2026-12-01T07:16:46.5351221Z hint:
+2026-12-01T07:16:46.5351962Z hint: 	git config --global init.defaultBranch <name>
+2026-12-01T07:16:46.5352510Z hint:
+2026-12-01T07:16:46.5352870Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-01T07:16:46.5353366Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-01T07:16:46.5353684Z hint:
+2026-12-01T07:16:46.5353892Z hint: 	git branch -m <name>
+2026-12-01T07:16:46.5354123Z hint:
+2026-12-01T07:16:46.5354433Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-01T07:16:46.5358620Z Initialized empty Git repository in /home/runner/work/realtime-estates/realtime-estates/.git/
+2026-12-01T07:16:46.5365294Z [command]/usr/bin/git remote add origin https://github.com/cherotwokibet/realtime-estates
+2026-12-01T07:16:46.5415330Z ##[endgroup]
+2026-12-01T07:16:46.5415729Z ##[group]Disabling automatic garbage collection
+2026-12-01T07:16:46.5417565Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-01T07:16:46.5440940Z ##[endgroup]
+2026-12-01T07:16:46.5441348Z ##[group]Setting up auth
+2026-12-01T07:16:46.5441732Z Removing SSH command configuration
+2026-12-01T07:16:46.5446465Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T07:16:46.5473155Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T07:16:46.8893426Z Removing HTTP extra header
+2026-12-01T07:16:46.8894294Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T07:16:46.8919898Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T07:16:46.9073386Z Removing includeIf entries pointing to credentials config files
+2026-12-01T07:16:46.9077833Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T07:16:46.9103012Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T07:16:46.9251491Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-01T07:16:46.9279863Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path /home/runner/work/_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:46.9303820Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:46.9327021Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:46.9350366Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:46.9370078Z ##[endgroup]
+2026-12-01T07:16:46.9370740Z ##[group]Fetching the repository
+2026-12-01T07:16:46.9375471Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +d5eddaa8c25449ac400897411a0ce3f1ae661821:refs/remotes/origin/main
+2026-12-01T07:16:49.5582129Z From https://github.com/cherotwokibet/realtime-estates
+2026-12-01T07:16:49.5583076Z  * [new ref]         d5eddaa8c25449ac400897411a0ce3f1ae661821 -> origin/main
+2026-12-01T07:16:49.5590708Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-01T07:16:49.5629702Z   origin/main
+2026-12-01T07:16:49.5635574Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-01T07:16:49.5653698Z d5eddaa8c25449ac400897411a0ce3f1ae661821
+2026-12-01T07:16:49.5655979Z ##[endgroup]
+2026-12-01T07:16:49.5656504Z ##[group]Determining the checkout info
+2026-12-01T07:16:49.5657007Z ##[endgroup]
+2026-12-01T07:16:49.5659776Z [command]/usr/bin/git sparse-checkout disable
+2026-12-01T07:16:49.5720222Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-01T07:16:49.5743449Z ##[group]Checking out the ref
+2026-12-01T07:16:49.5746231Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-01T07:16:49.8940022Z Switched to a new branch 'main'
+2026-12-01T07:16:49.8947776Z branch 'main' set up to track 'origin/main'.
+2026-12-01T07:16:49.8962701Z ##[endgroup]
+2026-12-01T07:16:49.9011241Z [command]/usr/bin/git log -1 --format=%H
+2026-12-01T07:16:49.9033240Z d5eddaa8c25449ac400897411a0ce3f1ae661821
+2026-12-01T07:16:49.9053662Z ##[group]Removing auth
+2026-12-01T07:16:49.9054332Z Removing SSH command configuration
+2026-12-01T07:16:49.9055171Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T07:16:49.9066565Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T07:16:49.9221978Z Removing HTTP extra header
+2026-12-01T07:16:49.9224911Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T07:16:49.9247758Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T07:16:49.9399455Z Removing includeIf entries pointing to credentials config files
+2026-12-01T07:16:49.9401913Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T07:16:49.9425245Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-01T07:16:49.9425912Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-01T07:16:49.9426418Z includeif.gitdir:/github/workspace/.git.path
+2026-12-01T07:16:49.9426776Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-01T07:16:49.9430643Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-01T07:16:49.9448761Z /home/runner/work/_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:49.9460618Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-0e4ec9d1\-d4e9\-4954\-b8c3\-5107ec101206\.config
+2026-12-01T07:16:49.9485189Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-01T07:16:49.9503516Z /home/runner/work/_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:49.9509400Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-0e4ec9d1\-d4e9\-4954\-b8c3\-5107ec101206\.config
+2026-12-01T07:16:49.9534205Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-01T07:16:49.9588471Z /github/runner_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:49.9614477Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-0e4ec9d1\-d4e9\-4954\-b8c3\-5107ec101206\.config
+2026-12-01T07:16:49.9637118Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-01T07:16:49.9654731Z /github/runner_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config
+2026-12-01T07:16:49.9659873Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-0e4ec9d1\-d4e9\-4954\-b8c3\-5107ec101206\.config
+2026-12-01T07:16:49.9682348Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T07:16:49.9831095Z Removing credentials config '/home/runner/work/_temp/git-credentials-0e4ec9d1-d4e9-4954-b8c3-5107ec101206.config'
+2026-12-01T07:16:49.9835288Z ##[endgroup]
+2026-12-01T07:16:50.0023856Z ##[group]Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+2026-12-01T07:16:50.0024242Z with:
+2026-12-01T07:16:50.0024450Z   node-version: 24.19.0
+2026-12-01T07:16:50.0024699Z   cache: npm
+2026-12-01T07:16:50.0024901Z   check-latest: false
+2026-12-01T07:16:50.0026883Z   token: ***
+2026-12-01T07:16:50.0027096Z   package-manager-cache: true
+2026-12-01T07:16:50.0027323Z ##[endgroup]
+2026-12-01T07:16:50.1564146Z Attempting to download 24.19.0...
+2026-12-01T07:16:50.7552181Z Acquiring 24.19.0 - x64 from https://github.com/actions/node-versions/releases/download/24.19.0-30872449280/node-24.19.0-linux-x64.tar.gz
+2026-12-01T07:16:51.2558561Z Extracting ...
+2026-12-01T07:16:51.2685583Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/4a95f031-1896-4582-939e-3ab88c5e1d93 -f /home/runner/work/_temp/0bddb9b4-a49a-498f-b9a5-2c11badc3c35
+2026-12-01T07:16:52.2991385Z Adding to the cache ...
+2026-12-01T07:16:53.2865219Z ##[group]Environment details
+2026-12-01T07:16:53.7258983Z node: v24.19.0
+2026-12-01T07:16:53.7259410Z npm: 11.17.0
+2026-12-01T07:16:53.7259828Z yarn: 1.22.22
+2026-12-01T07:16:53.7260497Z ##[endgroup]
+2026-12-01T07:16:53.7271274Z [command]/opt/hostedtoolcache/node/24.19.0/x64/bin/npm config get cache
+2026-12-01T07:16:53.7948266Z /home/runner/.npm
+2026-12-01T07:16:53.8525371Z Cache hit for: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-01T07:16:54.9875877Z Received 134217728 of 296706356 (45.2%), 127.9 MBs/sec
+2026-12-01T07:16:55.7114383Z Received 296706356 of 296706356 (100.0%), 164.3 MBs/sec
+2026-12-01T07:16:55.7115123Z Cache Size: ~283 MB (296706356 B)
+2026-12-01T07:16:55.7175360Z [command]/usr/bin/tar -xf /home/runner/work/_temp/27bd523d-0295-4765-a22d-a78c03aed47d/cache.tzst -P -C /home/runner/work/realtime-estates/realtime-estates --use-compress-program unzstd
+2026-12-01T07:16:55.9256422Z Cache restored successfully
+2026-12-01T07:16:55.9353123Z Cache restored from key: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-01T07:16:55.9501625Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-01T07:16:55.9502097Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-01T07:16:55.9531891Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:16:55.9532260Z ##[endgroup]
+2026-12-01T07:17:00.6637302Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-01T07:17:00.8210979Z npm warn deprecated uuid@7.0.3: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-01T07:17:05.3773079Z 
+2026-12-01T07:17:05.3774476Z added 717 packages in 9s
+2026-12-01T07:17:05.3781846Z npm warn allow-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-01T07:17:05.3782885Z npm warn allow-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+2026-12-01T07:17:05.3784008Z npm warn allow-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+2026-12-01T07:17:05.3786084Z npm warn allow-scripts
+2026-12-01T07:17:05.3787360Z npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+2026-12-01T07:17:05.4389702Z ##[group]Run npm run build:web
+2026-12-01T07:17:05.4390027Z [36;1mnpm run build:web[0m
+2026-12-01T07:17:05.4415528Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:17:05.4415852Z ##[endgroup]
+2026-12-01T07:17:05.5123528Z 
+2026-12-01T07:17:05.5124193Z > realtor-platform@0.1.0 build:web
+2026-12-01T07:17:05.5125268Z > npm run build:packages && npm run build --workspace=@realtor/api && npm run build --workspace=@realtor/web && npm run build --workspace=@realtor/admin
+2026-12-01T07:17:05.5125903Z 
+2026-12-01T07:17:05.5796418Z 
+2026-12-01T07:17:05.5797092Z > realtor-platform@0.1.0 build:packages
+2026-12-01T07:17:05.5798056Z > npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/demo && npm run build --workspace=@realtor/api-client && npm run build --workspace=@realtor/media && npm run build --workspace=@realtor/browser-auth
+2026-12-01T07:17:05.5798727Z 
+2026-12-01T07:17:05.6710391Z 
+2026-12-01T07:17:05.6711122Z > @realtor/domain@0.1.0 build
+2026-12-01T07:17:05.6711877Z > tsc -p tsconfig.json
+2026-12-01T07:17:05.6712071Z 
+2026-12-01T07:17:07.3620913Z 
+2026-12-01T07:17:08.1483739Z > @realtor/demo@0.1.0 build
+2026-12-01T07:17:08.1484202Z > tsc -p tsconfig.json
+2026-12-01T07:17:08.1484345Z 
+2026-12-01T07:17:08.1484350Z 
+2026-12-01T07:17:08.1484504Z > @realtor/api-client@0.1.0 build
+2026-12-01T07:17:08.1484789Z > tsc -p tsconfig.json
+2026-12-01T07:17:08.1484938Z 
+2026-12-01T07:17:09.5240081Z 
+2026-12-01T07:17:09.5241040Z > @realtor/media@0.1.0 build
+2026-12-01T07:17:09.5241459Z > tsc -p tsconfig.json
+2026-12-01T07:17:09.5241621Z 
+2026-12-01T07:17:11.0544506Z 
+2026-12-01T07:17:11.0545314Z > @realtor/browser-auth@0.1.0 build
+2026-12-01T07:17:11.0545742Z > tsc -p tsconfig.json
+2026-12-01T07:17:11.0545881Z 
+2026-12-01T07:17:12.0441488Z 
+2026-12-01T07:17:12.0442681Z > @realtor/api@0.1.0 build
+2026-12-01T07:17:12.0443273Z > tsc -p tsconfig.json
+2026-12-01T07:17:12.0443533Z 
+2026-12-01T07:17:13.9842878Z 
+2026-12-01T07:17:13.9843582Z > @realtor/web@0.1.0 build
+2026-12-01T07:17:13.9843969Z > next build
+2026-12-01T07:17:13.9844172Z 
+2026-12-01T07:17:14.2356830Z ▲ Next.js 16.4.6 (Turbopack)
+2026-12-01T07:17:14.2539887Z ✓ Running next.config.ts took 18ms
+2026-12-01T07:17:14.2541371Z ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+2026-12-01T07:17:14.2607939Z Attention: Next.js now collects completely anonymous telemetry regarding usage.
+2026-12-01T07:17:14.2608928Z This information is used to shape Next.js' roadmap and prioritize features.
+2026-12-01T07:17:14.2610123Z You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+2026-12-01T07:17:14.2610938Z https://nextjs.org/telemetry
+2026-12-01T07:17:14.2611315Z 
+2026-12-01T07:17:14.2754503Z 
+2026-12-01T07:17:14.3009370Z   Creating an optimized production build ...
+2026-12-01T07:17:19.3761267Z ✓ Compiled successfully in 5.1s
+2026-12-01T07:17:19.3793869Z   Running TypeScript ...
+2026-12-01T07:17:21.9945505Z   Finished TypeScript in 2.6s ...
+2026-12-01T07:17:21.9961538Z   Collecting page data using 3 workers ...
+2026-12-01T07:17:22.6784033Z   Generating static pages using 3 workers (0/2) ...
+2026-12-01T07:17:22.7798490Z ✓ Generating static pages using 3 workers (2/2) in 101ms
+2026-12-01T07:17:22.7819972Z   Finalizing page optimization ...
+2026-12-01T07:17:23.0729030Z 
+2026-12-01T07:17:23.0745450Z Route (app)
+2026-12-01T07:17:23.0746217Z ┌ ƒ /
+2026-12-01T07:17:23.0746607Z ├ ○ /_not-found
+2026-12-01T07:17:23.0747071Z ├ ƒ /.well-known/apple-app-site-association
+2026-12-01T07:17:23.0747583Z ├ ƒ /.well-known/assetlinks.json
+2026-12-01T07:17:23.0747930Z ├ ƒ /account
+2026-12-01T07:17:23.0748375Z ├ ƒ /agents/[id]
+2026-12-01T07:17:23.0748752Z ├ ƒ /api/customer/[...segments]
+2026-12-01T07:17:23.0749186Z ├ ƒ /api/enquiry-intake
+2026-12-01T07:17:23.0749910Z ├ ƒ /api/listing-reports/[listing]/[operation]
+2026-12-01T07:17:23.0750425Z ├ ƒ /api/public-floor-plans/[id]/[revision]/[version]
+2026-12-01T07:17:23.0751136Z ├ ƒ /api/public-photos/[listing]/[revision]/[job]/[output]
+2026-12-01T07:17:23.0751586Z ├ ƒ /auth/[...segments]
+2026-12-01T07:17:23.0751907Z ├ ƒ /company
+2026-12-01T07:17:23.0752215Z ├ ƒ /contact
+2026-12-01T07:17:23.0752757Z ├ ƒ /enquire
+2026-12-01T07:17:23.0753063Z ├ ƒ /properties/[id]
+2026-12-01T07:17:23.0753421Z ├ ƒ /robots.txt
+2026-12-01T07:17:23.0753703Z ├ ƒ /sharing-card
+2026-12-01T07:17:23.0753974Z ├ ƒ /sign-in
+2026-12-01T07:17:23.0754252Z ├ ƒ /sitemap.xml
+2026-12-01T07:17:23.0754708Z └ ƒ /v2/customer/[...segments]
+2026-12-01T07:17:23.0754916Z 
+2026-12-01T07:17:23.0754988Z 
+2026-12-01T07:17:23.0755210Z ○  (Static)   prerendered as static content
+2026-12-01T07:17:23.0755700Z ƒ  (Dynamic)  server-rendered on demand
+2026-12-01T07:17:23.0755894Z 
+2026-12-01T07:17:23.4119493Z 
+2026-12-01T07:17:23.4120246Z > @realtor/admin@0.1.0 build
+2026-12-01T07:17:23.4120885Z > next build
+2026-12-01T07:17:23.4121054Z 
+2026-12-01T07:17:23.6549179Z ▲ Next.js 16.4.6 (Turbopack)
+2026-12-01T07:17:23.6729780Z ✓ Running next.config.ts took 18ms
+2026-12-01T07:17:23.6744093Z ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+2026-12-01T07:17:23.6829082Z Attention: Next.js now collects completely anonymous telemetry regarding usage.
+2026-12-01T07:17:23.6830030Z This information is used to shape Next.js' roadmap and prioritize features.
+2026-12-01T07:17:23.6831060Z You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+2026-12-01T07:17:23.6831942Z https://nextjs.org/telemetry
+2026-12-01T07:17:23.6832237Z 
+2026-12-01T07:17:23.6977245Z 
+2026-12-01T07:17:23.7407071Z   Creating an optimized production build ...
+2026-12-01T07:17:30.0684647Z ✓ Compiled successfully in 6.3s
+2026-12-01T07:17:30.0690027Z   Running TypeScript ...
+2026-12-01T07:17:35.1285045Z   Finished TypeScript in 5.1s ...
+2026-12-01T07:17:35.1302265Z   Collecting page data using 3 workers ...
+2026-12-01T07:17:35.9957208Z   Generating static pages using 3 workers (0/2) ...
+2026-12-01T07:17:36.0667565Z ✓ Generating static pages using 3 workers (2/2) in 71ms
+2026-12-01T07:17:36.0694582Z   Finalizing page optimization ...
+2026-12-01T07:17:36.5524870Z 
+2026-12-01T07:17:36.5551190Z Route (app)
+2026-12-01T07:17:36.5551861Z ┌ ƒ /
+2026-12-01T07:17:36.5552261Z ├ ○ /_not-found
+2026-12-01T07:17:36.5552765Z ├ ƒ /api/company-settings
+2026-12-01T07:17:36.5553145Z ├ ƒ /api/company-settings/operations/[id]
+2026-12-01T07:17:36.5553524Z ├ ƒ /api/deletion-privacy
+2026-12-01T07:17:36.5553915Z ├ ƒ /api/deletion-privacy/[customerId]/[requestId]/[operationId]
+2026-12-01T07:17:36.5554542Z ├ ƒ /api/deletion-privacy/[customerId]/[requestId]/[operationId]/processing-plan
+2026-12-01T07:17:36.5554986Z ├ ƒ /api/deletion-triage
+2026-12-01T07:17:36.5555487Z ├ ƒ /api/deletion-triage/[customerId]/[requestId]/[operationId]
+2026-12-01T07:17:36.5556019Z ├ ƒ /api/deletion-triage/[customerId]/[requestId]/[operationId]/return
+2026-12-01T07:17:36.5556419Z ├ ƒ /api/enquiry-intake
+2026-12-01T07:17:36.5556732Z ├ ƒ /api/enquiry-preview/[actor]/assignees
+2026-12-01T07:17:36.5557065Z ├ ƒ /api/enquiry-preview/[actor]/capture
+2026-12-01T07:17:36.5557519Z ├ ƒ /api/enquiry-preview/[actor]/capture-originals/[operationId]
+2026-12-01T07:17:36.5557899Z ├ ƒ /api/enquiry-preview/[actor]/enquiries
+2026-12-01T07:17:36.5558251Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]
+2026-12-01T07:17:36.5558649Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/activity
+2026-12-01T07:17:36.5559072Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/contacts
+2026-12-01T07:17:36.5559507Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/contacts/recover
+2026-12-01T07:17:36.5559918Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/operations
+2026-12-01T07:17:36.5560794Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/operations/[operationId]
+2026-12-01T07:17:36.5561645Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewing-reminder-admissions/[admissionOperationId]/captures
+2026-12-01T07:17:36.5562726Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewing-reminder-admissions/[admissionOperationId]/captures/recover
+2026-12-01T07:17:36.5563296Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings
+2026-12-01T07:17:36.5563718Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]
+2026-12-01T07:17:36.5564252Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/cancellations
+2026-12-01T07:17:36.5564823Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/cancellations/recover
+2026-12-01T07:17:36.5565358Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/completions
+2026-12-01T07:17:36.5565931Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/completions/recover
+2026-12-01T07:17:36.5566447Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/confirmations
+2026-12-01T07:17:36.5567012Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/confirmations/recover
+2026-12-01T07:17:36.5567631Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/declines
+2026-12-01T07:17:36.5568150Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/declines/recover
+2026-12-01T07:17:36.5568858Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/history
+2026-12-01T07:17:36.5569514Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/no-shows
+2026-12-01T07:17:36.5570053Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/no-shows/recover
+2026-12-01T07:17:36.5570566Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/proposals
+2026-12-01T07:17:36.5571132Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reminder-admissions
+2026-12-01T07:17:36.5571713Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reminder-admissions/recover
+2026-12-01T07:17:36.5572306Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reschedules
+2026-12-01T07:17:36.5573076Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reschedules/recover
+2026-12-01T07:17:36.5573546Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/recover
+2026-12-01T07:17:36.5573967Z ├ ƒ /api/enquiry-preview/[actor]/queue
+2026-12-01T07:17:36.5574317Z ├ ƒ /api/enquiry-preview/[actor]/viewing-properties
+2026-12-01T07:17:36.5574672Z ├ ƒ /api/hosted-staff/[...segments]
+2026-12-01T07:17:36.5575109Z ├ ƒ /api/invitation-acceptance/[invitation]/operations/[operation]
+2026-12-01T07:17:36.5575488Z ├ ƒ /api/invitation-acceptance/lease
+2026-12-01T07:17:36.5575935Z ├ ƒ /api/invitation-acceptance/session
+2026-12-01T07:17:36.5576351Z ├ ƒ /api/listing-reports
+2026-12-01T07:17:36.5576907Z ├ ƒ /api/listing-reports/[report]/operations/[operation]
+2026-12-01T07:17:36.5577369Z ├ ƒ /api/private-summary/[kind]
+2026-12-01T07:17:36.5577743Z ├ ƒ /api/private-workspace/lease/[profile]
+2026-12-01T07:17:36.5578168Z ├ ƒ /api/private-workspace/recovery/[kind]/[action]
+2026-12-01T07:17:36.5578474Z ├ ƒ /api/push-queue
+2026-12-01T07:17:36.5578795Z ├ ƒ /api/staff-directory/branches
+2026-12-01T07:17:36.5579142Z ├ ƒ /api/staff-directory/branches/[branch]
+2026-12-01T07:17:36.5579520Z ├ ƒ /api/staff-directory/branches/operations/[operation]
+2026-12-01T07:17:36.5579983Z ├ ƒ /api/staff-directory/invitation-issues/[invitation]/operations/[operation]
+2026-12-01T07:17:36.5580549Z ├ ƒ /api/staff-directory/invitation-issues/[invitation]/operations/[operation]/state
+2026-12-01T07:17:36.5580985Z ├ ƒ /api/staff-directory/invitations
+2026-12-01T07:17:36.5581323Z ├ ƒ /api/staff-directory/invitations/[invitation]
+2026-12-01T07:17:36.5581793Z ├ ƒ /api/staff-directory/invitations/[invitation]/revocations/[operation]
+2026-12-01T07:17:36.5582246Z ├ ƒ /api/staff-directory/invitations/operations/[operation]
+2026-12-01T07:17:36.5582839Z ├ ƒ /api/staff-directory/memberships
+2026-12-01T07:17:36.5583401Z ├ ƒ /api/staff-directory/memberships/[member]
+2026-12-01T07:17:36.5583877Z ├ ƒ /api/staff-directory/memberships/operations/[operation]
+2026-12-01T07:17:36.5584301Z ├ ƒ /api/staff/drafts/[id]/[revision]
+2026-12-01T07:17:36.5584692Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-attach-intents
+2026-12-01T07:17:36.5585186Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-attach-intents/[operationId]
+2026-12-01T07:17:36.5585688Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-attach-intents/[operationId]/finalize
+2026-12-01T07:17:36.5586182Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-jobs/[jobId]/uploads/[uploadId]
+2026-12-01T07:17:36.5586885Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-operations/[operationId]
+2026-12-01T07:17:36.5587393Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-registrations
+2026-12-01T07:17:36.5587967Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-registrations/[registrationId]
+2026-12-01T07:17:36.5588622Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-removals
+2026-12-01T07:17:36.5589119Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-reorders
+2026-12-01T07:17:36.5589648Z ├ ƒ /api/staff/drafts/[id]/[revision]/media/[mediaId]/preview
+2026-12-01T07:17:36.5590141Z ├ ƒ /api/staff/drafts/[id]/[revision]/submit
+2026-12-01T07:17:36.5590556Z ├ ƒ /api/staff/drafts/[id]/[revision]/workspace
+2026-12-01T07:17:36.5590963Z ├ ƒ /api/staff/listing-import-preview
+2026-12-01T07:17:36.5591405Z ├ ƒ /api/staff/listings/[id]/availability-operations/[operationId]
+2026-12-01T07:17:36.5591857Z ├ ƒ /api/staff/listings/[id]/creation-operations/[operationId]
+2026-12-01T07:17:36.5592243Z ├ ƒ /api/staff/listings/[id]/duplicate-candidates
+2026-12-01T07:17:36.5592900Z ├ ƒ /api/staff/listings/[id]/floor-plan-images/[revision]/[version]/[operationId]
+2026-12-01T07:17:36.5593405Z ├ ƒ /api/staff/listings/[id]/floor-plan-inputs/[revision]/[version]/[requestId]
+2026-12-01T07:17:36.5593903Z ├ ƒ /api/staff/listings/[id]/floor-plan-operations/[operationId]
+2026-12-01T07:17:36.5594405Z ├ ƒ /api/staff/listings/[id]/floor-plan-operations/[operationId]/recover
+2026-12-01T07:17:36.5594869Z ├ ƒ /api/staff/listings/[id]/floor-plan-revisions/[revision]
+2026-12-01T07:17:36.5595312Z ├ ƒ /api/staff/listings/[id]/publication-operations/[operationId]
+2026-12-01T07:17:36.5595808Z ├ ƒ /api/staff/listings/[id]/reference-creation-operations/[operationId]
+2026-12-01T07:17:36.5596331Z ├ ƒ /api/staff/listings/[id]/reference-creation-operations/[operationId]/recover
+2026-12-01T07:17:36.5596934Z ├ ƒ /api/staff/listings/[id]/reference-draft-operations/[operationId]
+2026-12-01T07:17:36.5597662Z ├ ƒ /api/staff/listings/[id]/reference-draft-operations/[operationId]/recover
+2026-12-01T07:17:36.5598351Z ├ ƒ /api/staff/listings/[id]/reference-successor-operations/[operationId]
+2026-12-01T07:17:36.5598973Z ├ ƒ /api/staff/listings/[id]/reference-successor-operations/[operationId]/recover
+2026-12-01T07:17:36.5599539Z ├ ƒ /api/staff/listings/[id]/reference-transition-operations/[operationId]
+2026-12-01T07:17:36.5600056Z ├ ƒ /api/staff/listings/[id]/reference-transition-operations/[operationId]/recover
+2026-12-01T07:17:36.5600600Z ├ ƒ /api/staff/listings/[id]/retained-creation-operations/[operationId]
+2026-12-01T07:17:36.5601102Z ├ ƒ /api/staff/listings/[id]/retained-revision-operations/[operationId]
+2026-12-01T07:17:36.5601565Z ├ ƒ /api/staff/listings/[id]/revision-operations/[operationId]
+2026-12-01T07:17:36.5601965Z ├ ƒ /api/staff/listings/[id]/verification-history
+2026-12-01T07:17:36.5602611Z ├ ƒ /api/staff/listings/[id]/verification-operations/[operationId]
+2026-12-01T07:17:36.5603079Z ├ ƒ /api/staff/listings/[id]/video-operations/[operationId]
+2026-12-01T07:17:36.5603506Z ├ ƒ /api/staff/listings/[id]/video-operations/[operationId]/recover
+2026-12-01T07:17:36.5603952Z ├ ƒ /api/staff/reference-catalogues/[version]
+2026-12-01T07:17:36.5604281Z ├ ƒ /api/staff/reference-session
+2026-12-01T07:17:36.5604556Z ├ ƒ /api/staff/reviews
+2026-12-01T07:17:36.5604879Z ├ ƒ /api/staff/reviews/[id]/[revision]
+2026-12-01T07:17:36.5605202Z ├ ƒ /api/staff/reviews/[id]/[revision]/decision
+2026-12-01T07:17:36.5605984Z ├ ƒ /api/staff/reviews/[id]/[revision]/media-gallery
+2026-12-01T07:17:36.5606610Z ├ ƒ /api/staff/reviews/[id]/[revision]/media/[mediaId]/preview
+2026-12-01T07:17:36.5607279Z ├ ƒ /api/staff/reviews/[id]/floor-plan-images/[revision]/[version]/[operationId]
+2026-12-01T07:17:36.5607815Z ├ ƒ /api/support-preview/company
+2026-12-01T07:17:36.5608299Z ├ ƒ /api/support-preview/company/lease
+2026-12-01T07:17:36.5608742Z ├ ƒ /api/support-preview/operator
+2026-12-01T07:17:36.5609144Z ├ ƒ /audit
+2026-12-01T07:17:36.5609511Z ├ ƒ /auth/[...segments]
+2026-12-01T07:17:36.5609868Z ├ ƒ /deletion-privacy
+2026-12-01T07:17:36.5610247Z ├ ƒ /deletion-triage
+2026-12-01T07:17:36.5610625Z ├ ƒ /drafts/[id]/[revision]
+2026-12-01T07:17:36.5611064Z ├ ƒ /drafts/[id]/[revision]/floor-plan
+2026-12-01T07:17:36.5611554Z ├ ƒ /drafts/[id]/[revision]/references
+2026-12-01T07:17:36.5612027Z ├ ƒ /drafts/[id]/[revision]/submission
+2026-12-01T07:17:36.5612762Z ├ ƒ /drafts/[id]/[revision]/video
+2026-12-01T07:17:36.5613176Z ├ ƒ /enquiries/[actor]
+2026-12-01T07:17:36.5613559Z ├ ƒ /enquiries/[actor]/new
+2026-12-01T07:17:36.5613994Z ├ ƒ /enquiry-intake
+2026-12-01T07:17:36.5614377Z ├ ƒ /invitations/accept
+2026-12-01T07:17:36.5614727Z ├ ƒ /listings
+2026-12-01T07:17:36.5615102Z ├ ƒ /listings/[id]/controls
+2026-12-01T07:17:36.5615510Z ├ ƒ /listings/[id]/duplicates
+2026-12-01T07:17:36.5615906Z ├ ƒ /listings/[id]/successor
+2026-12-01T07:17:36.5616283Z ├ ƒ /listings/[id]/verification
+2026-12-01T07:17:36.5616580Z ├ ƒ /listings/import
+2026-12-01T07:17:36.5616826Z ├ ƒ /listings/new
+2026-12-01T07:17:36.5617062Z ├ ƒ /operations
+2026-12-01T07:17:36.5617360Z ├ ƒ /push-queue
+2026-12-01T07:17:36.5617575Z ├ ƒ /reports
+2026-12-01T07:17:36.5617813Z ├ ƒ /reviews
+2026-12-01T07:17:36.5618114Z ├ ƒ /reviews/[id]/[revision]/floor-plan
+2026-12-01T07:17:36.5618472Z ├ ƒ /reviews/[id]/[revision]/references/[version]
+2026-12-01T07:17:36.5618777Z ├ ƒ /settings
+2026-12-01T07:17:36.5619016Z ├ ƒ /sign-in
+2026-12-01T07:17:36.5619235Z ├ ƒ /staff
+2026-12-01T07:17:36.5619445Z ├ ƒ /support
+2026-12-01T07:17:36.5619699Z └ ƒ /viewings/[actor]
+2026-12-01T07:17:36.5619867Z 
+2026-12-01T07:17:36.5619873Z 
+2026-12-01T07:17:36.5620093Z ○  (Static)   prerendered as static content
+2026-12-01T07:17:36.5620435Z ƒ  (Dynamic)  server-rendered on demand
+2026-12-01T07:17:36.5620629Z 
+2026-12-01T07:17:36.6398256Z ##[group]Run node scripts/verify-browser-session-lifecycle.mjs
+2026-12-01T07:17:36.6398712Z [36;1mnode scripts/verify-browser-session-lifecycle.mjs[0m
+2026-12-01T07:17:36.6422077Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:17:36.6422585Z ##[endgroup]
+2026-12-01T07:20:16.2724784Z support499: beginning explicit bounded support browser cases
+2026-12-01T07:20:16.6774233Z support499: waiting for logout closure
+2026-12-01T07:20:17.0801016Z support499: waiting for expiry closure
+2026-12-01T07:20:22.5069294Z {
+2026-12-01T07:20:22.5070982Z   "policy": "synthetic-browser-session-lifecycle-v1",
+2026-12-01T07:20:22.5071457Z   "tests": [
+2026-12-01T07:20:22.5072104Z     "web/customer: pending and failed logout clear both tabs; foreground/BFCache events do not reload",
+2026-12-01T07:20:22.5073032Z     "web/customer: late private response discarded after logout invalidation",
+2026-12-01T07:20:22.5075757Z     "web/customer: expiry and sign-in notifications cannot unlock cleared views; legacy messages fail closed; explicit checks are local",
+2026-12-01T07:20:22.5076827Z     "web/signin: pending and failed logout clear both tabs; foreground/BFCache events do not reload",
+2026-12-01T07:20:22.5077548Z     "web/signin: late private response discarded after logout invalidation",
+2026-12-01T07:20:22.5078388Z     "web/signin: expiry and sign-in notifications cannot unlock cleared views; legacy messages fail closed; explicit checks are local",
+2026-12-01T07:20:22.5079649Z     "admin/staff: pending and failed logout clear both tabs; foreground/BFCache events do not reload",
+2026-12-01T07:20:22.5080359Z     "admin/staff: late private response discarded after logout invalidation",
+2026-12-01T07:20:22.5106892Z     "admin/staff: expiry and sign-in notifications cannot unlock cleared views; legacy messages fail closed; explicit checks are local",
+2026-12-01T07:20:22.5108743Z     "admin/signin: pending and failed logout clear both tabs; foreground/BFCache events do not reload",
+2026-12-01T07:20:22.5109506Z     "admin/signin: late private response discarded after logout invalidation",
+2026-12-01T07:20:22.5110429Z     "admin/signin: expiry and sign-in notifications cannot unlock cleared views; legacy messages fail closed; explicit checks are local",
+2026-12-01T07:20:22.5111483Z     "admin/review: two-tab logout clears cards/address/reason/media subtree; late refresh and sign-in hints cannot restore or dispatch cached decisions",
+2026-12-01T07:20:22.5112759Z     "admin/review: HTTP 401 clears loaded private content and blocks further preview requests",
+2026-12-01T07:20:22.5113646Z     "admin/review: HTTP 403 clears loaded private content and blocks further preview requests",
+2026-12-01T07:20:22.5114459Z     "admin/review: denied gallery clears the containing private review",
+2026-12-01T07:20:22.5115380Z     "admin/private boundary: account change unmounts private media and revokes all four decoded WebP blob URLs",
+2026-12-01T07:20:22.5116215Z     "admin/private boundary: pending private image reads cancel and late replies create no blob URL",
+2026-12-01T07:20:22.5117112Z     "admin/private lease: initial private children and data requests wait for fresh scoped server access",
+2026-12-01T07:20:22.5117988Z     "admin/private lease: verified deadline closes an idle private view and foreground events cannot reopen it",
+2026-12-01T07:20:22.5118830Z     "admin/private lease: fresh access denial closes the view without automatic reauthorization",
+2026-12-01T07:20:22.5119608Z     "admin/private lease: changed current role cannot retain the prior moderation view",
+2026-12-01T07:20:22.5120286Z     "admin/private lease: late renewal response cannot extend or reopen an expired view",
+2026-12-01T07:20:22.5121036Z     "admin/review: pagehide removes private rendering before a persisted-page restore",
+2026-12-01T07:20:22.5121911Z     "admin/creation: logout removes private form/original, cancels held recovery and refuses its late success while retaining exact original storage",
+2026-12-01T07:20:22.5123429Z     "admin/creation: raw HTTP 401 closes private rendering and preserves the uncertain original",
+2026-12-01T07:20:22.5124260Z     "admin/creation: raw HTTP 403 closes private rendering and preserves the uncertain original",
+2026-12-01T07:20:22.5125128Z     "admin/creation: idle credential deadline removes private forms/original and foreground does not reopen them",
+2026-12-01T07:20:22.5126165Z     "admin/successor: logout removes private form/original, cancels held recovery and refuses its late success while retaining exact original storage",
+2026-12-01T07:20:22.5127132Z     "admin/successor: raw HTTP 401 closes private rendering and preserves the uncertain original",
+2026-12-01T07:20:22.5127947Z     "admin/successor: raw HTTP 403 closes private rendering and preserves the uncertain original",
+2026-12-01T07:20:22.5128796Z     "admin/successor: idle credential deadline removes private forms/original and foreground does not reopen them",
+2026-12-01T07:20:22.5129918Z     "admin/allocation-creation: logout clears private fields/original, cancels held recovery and suppresses late success without changing retained bytes",
+2026-12-01T07:20:22.5130888Z     "admin/allocation-creation: raw HTTP 401 closes private rendering while preserving uncertain original",
+2026-12-01T07:20:22.5131787Z     "admin/allocation-creation: raw HTTP 403 closes private rendering while preserving uncertain original",
+2026-12-01T07:20:22.5132816Z     "admin/allocation-creation: verified idle expiry closes private rendering and focus cannot reopen it",
+2026-12-01T07:20:22.5133947Z     "admin/allocation-successor: logout clears private fields/original, cancels held recovery and suppresses late success without changing retained bytes",
+2026-12-01T07:20:22.5134894Z     "admin/allocation-successor: raw HTTP 401 closes private rendering while preserving uncertain original",
+2026-12-01T07:20:22.5135887Z     "admin/allocation-successor: raw HTTP 403 closes private rendering while preserving uncertain original",
+2026-12-01T07:20:22.5136783Z     "admin/allocation-successor: verified idle expiry closes private rendering and focus cannot reopen it",
+2026-12-01T07:20:22.5137776Z     "admin/directory: logout clears private fields/original, cancels held recovery and suppresses late success without changing retained bytes",
+2026-12-01T07:20:22.5139558Z     "admin/directory: raw HTTP 401 closes private rendering while preserving uncertain original",
+2026-12-01T07:20:22.5140351Z     "admin/directory: raw HTTP 403 closes private rendering while preserving uncertain original",
+2026-12-01T07:20:22.5141585Z     "admin/directory: verified idle expiry closes private rendering and focus cannot reopen it",
+2026-12-01T07:20:22.5142633Z     "admin/settings: empty browser storage does not bypass unavailable encrypted recovery; write controls stay disabled",
+2026-12-01T07:20:22.5143768Z     "admin/settings: real BFF seals before write; lost reply/logout preserves opaque original; authorized reload and exact GET receipt release it without a duplicate write",
+2026-12-01T07:20:22.5144785Z     "admin/settings: outcome HTTP 401 preserves encrypted original and closes private rendering",
+2026-12-01T07:20:22.5145537Z     "admin/settings: outcome HTTP 403 preserves encrypted original and closes private rendering",
+2026-12-01T07:20:22.5146309Z     "admin/settings: outcome HTTP 404 preserves encrypted original and blocks replacement",
+2026-12-01T07:20:22.5147017Z     "admin/settings: outcome HTTP 409 preserves encrypted original and blocks replacement",
+2026-12-01T07:20:22.5147754Z     "admin/settings: valid-shaped receipt for another actor cannot release the original",
+2026-12-01T07:20:22.5148686Z     "admin/settings: idle access expiry removes private forms without deleting encrypted intent or reopening on focus",
+2026-12-01T07:20:22.5149629Z     "admin/settings: explicit safe close confirms an applied original without cancelling or duplicating it",
+2026-12-01T07:20:22.5150840Z     "admin/settings: lost retirement reply/logout keeps ciphertext; authorized reload recovers exact cancellation once and delayed original writes remain blocked",
+2026-12-01T07:20:22.5151876Z     "admin/settings: explicit resolution HTTP 401 closes private view without erasing encrypted intent",
+2026-12-01T07:20:22.5153006Z     "admin/settings: explicit resolution HTTP 403 closes private view without erasing encrypted intent",
+2026-12-01T07:20:22.5153894Z     "admin/settings: a changed resolution actor cannot clear encrypted intent",
+2026-12-01T07:20:22.5154880Z     "admin/report: empty browser storage does not bypass unavailable encrypted recovery; write controls stay disabled",
+2026-12-01T07:20:22.5156610Z     "admin/report: real BFF seals before write; lost reply/logout preserves opaque original; authorized reload and exact GET receipt release it without a duplicate write",
+2026-12-01T07:20:22.5157641Z     "admin/report: outcome HTTP 401 preserves encrypted original and closes private rendering",
+2026-12-01T07:20:22.5158422Z     "admin/report: outcome HTTP 403 preserves encrypted original and closes private rendering",
+2026-12-01T07:20:22.5159169Z     "admin/report: outcome HTTP 404 preserves encrypted original and blocks replacement",
+2026-12-01T07:20:22.5159920Z     "admin/report: outcome HTTP 409 preserves encrypted original and blocks replacement",
+2026-12-01T07:20:22.5160630Z     "admin/report: valid-shaped receipt for another actor cannot release the original",
+2026-12-01T07:20:22.5161507Z     "admin/report: idle access expiry removes private forms without deleting encrypted intent or reopening on focus",
+2026-12-01T07:20:22.5162546Z     "admin/report: explicit safe close confirms an applied original without cancelling or duplicating it",
+2026-12-01T07:20:22.5163719Z     "admin/report: lost retirement reply/logout keeps ciphertext; authorized reload recovers exact cancellation once and delayed original writes remain blocked",
+2026-12-01T07:20:22.5164871Z     "admin/report: explicit resolution HTTP 401 closes private view without erasing encrypted intent",
+2026-12-01T07:20:22.5165683Z     "admin/report: explicit resolution HTTP 403 closes private view without erasing encrypted intent",
+2026-12-01T07:20:22.5166433Z     "admin/report: a changed resolution actor cannot clear encrypted intent",
+2026-12-01T07:20:22.5167268Z     "admin/triage: retained before write; lost reply/logout leaves opaque original; authorized reload confirms exact GET receipt without duplicate write",
+2026-12-01T07:20:22.5168242Z     "admin/triage: outcome HTTP 401 preserves encrypted original and closes private view",
+2026-12-01T07:20:22.5168956Z     "admin/triage: outcome HTTP 403 preserves encrypted original and closes private view",
+2026-12-01T07:20:22.5169607Z     "admin/triage: outcome HTTP 404 preserves encrypted original",
+2026-12-01T07:20:22.5170218Z     "admin/triage: outcome HTTP 409 preserves encrypted original",
+2026-12-01T07:20:22.5170786Z     "admin/triage: changed reviewer receipt cannot release original",
+2026-12-01T07:20:22.5171558Z     "admin/triage: idle expiry removes private controls while preserving encrypted original; focus cannot reopen",
+2026-12-01T07:20:22.5172644Z     "admin/triage: changed initial SQL lease role blocks mounting private controls without deleting original",
+2026-12-01T07:20:22.5173734Z     "admin/return: retained before write; lost reply/logout leaves opaque original; authorized reload confirms exact GET receipt without duplicate write",
+2026-12-01T07:20:22.5174630Z     "admin/return: outcome HTTP 401 preserves encrypted original and closes private view",
+2026-12-01T07:20:22.5175360Z     "admin/return: outcome HTTP 403 preserves encrypted original and closes private view",
+2026-12-01T07:20:22.5176021Z     "admin/return: outcome HTTP 404 preserves encrypted original",
+2026-12-01T07:20:22.5176629Z     "admin/return: outcome HTTP 409 preserves encrypted original",
+2026-12-01T07:20:22.5177282Z     "admin/return: changed reviewer receipt cannot release original",
+2026-12-01T07:20:22.5178006Z     "admin/return: idle expiry removes private controls while preserving encrypted original; focus cannot reopen",
+2026-12-01T07:20:22.5179033Z     "admin/return: changed initial SQL lease role blocks mounting private controls without deleting original",
+2026-12-01T07:20:22.5180051Z     "admin/privacy: retained before write; lost reply/logout leaves opaque original; authorized reload confirms exact GET receipt without duplicate write",
+2026-12-01T07:20:22.5181021Z     "admin/privacy: outcome HTTP 401 preserves encrypted original and closes private view",
+2026-12-01T07:20:22.5181802Z     "admin/privacy: outcome HTTP 403 preserves encrypted original and closes private view",
+2026-12-01T07:20:22.5183032Z     "admin/privacy: outcome HTTP 404 preserves encrypted original",
+2026-12-01T07:20:22.5183855Z     "admin/privacy: outcome HTTP 409 preserves encrypted original",
+2026-12-01T07:20:22.5184471Z     "admin/privacy: changed reviewer receipt cannot release original",
+2026-12-01T07:20:22.5185226Z     "admin/privacy: idle expiry removes private controls while preserving encrypted original; focus cannot reopen",
+2026-12-01T07:20:22.5186110Z     "admin/privacy: changed initial SQL lease role blocks mounting private controls without deleting original",
+2026-12-01T07:20:22.5186949Z     "admin/audit: HTML and actual RSC responses contain no private rows/counts and make no private data read",
+2026-12-01T07:20:22.5187765Z     "admin/audit: sign-out clears loaded data and a held successful refresh cannot repopulate it",
+2026-12-01T07:20:22.5188505Z     "admin/audit: HTTP 401 clears loaded private data",
+2026-12-01T07:20:22.5189017Z     "admin/audit: HTTP 403 clears loaded private data",
+2026-12-01T07:20:22.5189527Z     "admin/audit: HTTP 503 clears loaded private data",
+2026-12-01T07:20:22.5190228Z     "admin/audit: idle expiry clears rows/counts and focus cannot reopen the closed lifetime",
+2026-12-01T07:20:22.5191016Z     "admin/audit: another actor envelope never renders",
+2026-12-01T07:20:22.5191718Z     "admin/audit: actual back navigation does not restore rows/counts or automatically fetch private data",
+2026-12-01T07:20:22.5192682Z     "admin/audit: changed initial role prevents mounting private read controls",
+2026-12-01T07:20:22.5193519Z     "admin/push: HTML and actual RSC responses contain no private rows/counts and make no private data read",
+2026-12-01T07:20:22.5194385Z     "admin/push: sign-out clears loaded data and a held successful refresh cannot repopulate it",
+2026-12-01T07:20:22.5195035Z     "admin/push: HTTP 401 clears loaded private data",
+2026-12-01T07:20:22.5195567Z     "admin/push: HTTP 403 clears loaded private data",
+2026-12-01T07:20:22.5196070Z     "admin/push: HTTP 503 clears loaded private data",
+2026-12-01T07:20:22.5196765Z     "admin/push: idle expiry clears rows/counts and focus cannot reopen the closed lifetime",
+2026-12-01T07:20:22.5197385Z     "admin/push: another actor envelope never renders",
+2026-12-01T07:20:22.5198506Z     "admin/push: actual back navigation does not restore rows/counts or automatically fetch private data",
+2026-12-01T07:20:22.5199265Z     "admin/push: changed initial role prevents mounting private read controls",
+2026-12-01T07:20:22.5200357Z     "admin/capture-admin: real BFF seals before write; lost reply/logout preserves ciphertext; authorized reload and exact GET receipt recover without duplicate capture",
+2026-12-01T07:20:22.5201315Z     "admin/capture-admin: outcome HTTP 401 preserves encrypted original",
+2026-12-01T07:20:22.5201956Z     "admin/capture-admin: outcome HTTP 403 preserves encrypted original",
+2026-12-01T07:20:22.5203105Z     "admin/capture-admin: outcome HTTP 404 preserves encrypted original; only explicit same-original replay releases the matched receipt",
+2026-12-01T07:20:22.5203955Z     "admin/capture-admin: outcome HTTP 409 preserves encrypted original",
+2026-12-01T07:20:22.5204769Z     "admin/capture-admin: another creator receipt cannot release the retained contact original",
+2026-12-01T07:20:22.5205588Z     "admin/capture-admin: expiry removes contact details but preserves encrypted original and focus cannot reopen",
+2026-12-01T07:20:22.5206740Z     "admin/capture-admin: changed initial role blocks private form mounting without deleting original",
+2026-12-01T07:20:22.5207727Z     "admin/capture-agent: real BFF seals before write; lost reply/logout preserves ciphertext; authorized reload and exact GET receipt recover without duplicate capture",
+2026-12-01T07:20:22.5208668Z     "admin/capture-agent: outcome HTTP 401 preserves encrypted original",
+2026-12-01T07:20:22.5209375Z     "admin/capture-agent: outcome HTTP 403 preserves encrypted original",
+2026-12-01T07:20:22.5210223Z     "admin/capture-agent: outcome HTTP 404 preserves encrypted original; only explicit same-original replay releases the matched receipt",
+2026-12-01T07:20:22.5211022Z     "admin/capture-agent: outcome HTTP 409 preserves encrypted original",
+2026-12-01T07:20:22.5211682Z     "admin/capture-agent: another creator receipt cannot release the retained contact original",
+2026-12-01T07:20:22.5213013Z     "admin/capture-agent: expiry removes contact details but preserves encrypted original and focus cannot reopen",
+2026-12-01T07:20:22.5213970Z     "admin/capture-agent: changed initial role blocks private form mounting without deleting original",
+2026-12-01T07:20:22.5214826Z     "admin/recipient: actual HTML and RSC contain no recipient email or acceptance command",
+2026-12-01T07:20:22.5215686Z     "admin/recipient: private identity, retained operation and code form wait for fresh identity-only lease",
+2026-12-01T07:20:22.5216654Z     "admin/recipient: logout removes identity/code/forms, suppresses late receipt and preserves uncertain metadata",
+2026-12-01T07:20:22.5217571Z     "admin/recipient: fresh lease HTTP 401 closes private rendering and retains original metadata",
+2026-12-01T07:20:22.5218401Z     "admin/recipient: fresh lease HTTP 403 closes private rendering and retains original metadata",
+2026-12-01T07:20:22.5219329Z     "admin/recipient: fresh lease HTTP 503 closes private rendering and retains original metadata",
+2026-12-01T07:20:22.5220145Z     "admin/recipient: bounded idle expiry closes private form and foreground cannot reopen it",
+2026-12-01T07:20:22.5220952Z     "admin/recipient: renewed recipientActor change cannot switch the captured identity",
+2026-12-01T07:20:22.5221760Z     "admin/recipient: renewed recipientEmail change cannot switch the captured identity",
+2026-12-01T07:20:22.5222763Z     "admin/recipient: persisted-page lifecycle events clear private rendering before restore",
+2026-12-01T07:20:22.5223725Z     "admin/actual-wire: unproxied compressed staff lease and audit response pass bounded Fetch readers; logout clears the rendered data",
+2026-12-01T07:20:22.5224837Z     "admin/actual-wire: actual short server lease expires a view opened through compressed Next responses and cannot reopen on focus",
+2026-12-01T07:20:22.5225754Z     "admin/support: held initial current-admin observation prevents private form and original mounting",
+2026-12-01T07:20:22.5226738Z     "admin/support: logout closes private originals and forms, rejects held success and preserves ciphertext without focus/BFCache reopening",
+2026-12-01T07:20:22.5227798Z     "admin/support: expiry closes private originals and forms, rejects held success and preserves ciphertext without focus/BFCache reopening",
+2026-12-01T07:20:22.5228888Z     "admin/support: denied current-admin refresh closes idle private display and retains the exact envelope",
+2026-12-01T07:20:22.5229949Z     "admin/support: deliberate fresh authorized page recovers the same approval and expiry and releases only the matching original with zero approval writes"
+2026-12-01T07:20:22.5230744Z   ],
+2026-12-01T07:20:22.5231151Z   "realProviderVerified": false,
+2026-12-01T07:20:22.5231615Z   "realDatabaseVerified": false,
+2026-12-01T07:20:22.5232072Z   "nativeDeviceVerified": false,
+2026-12-01T07:20:22.5232740Z   "browser": "Chrome/158.0.8127.36",
+2026-12-01T07:20:22.5233230Z   "productionRecoveryRouteCasesPassed": 3,
+2026-12-01T07:20:22.5233694Z   "unproxiedPrivateWire": [
+2026-12-01T07:20:22.5234151Z     {
+2026-12-01T07:20:22.5234548Z       "path": "/api/private-workspace/lease/staff",
+2026-12-01T07:20:22.5235159Z       "status": 200,
+2026-12-01T07:20:22.5235628Z       "encoding": "gzip"
+2026-12-01T07:20:22.5236072Z     },
+2026-12-01T07:20:22.5236402Z     {
+2026-12-01T07:20:22.5236768Z       "path": "/api/private-summary/audit",
+2026-12-01T07:20:22.5237215Z       "status": 200,
+2026-12-01T07:20:22.5237623Z       "encoding": "gzip"
+2026-12-01T07:20:22.5238049Z     },
+2026-12-01T07:20:22.5238395Z     {
+2026-12-01T07:20:22.5238784Z       "path": "/api/private-workspace/lease/staff",
+2026-12-01T07:20:22.5239294Z       "status": 200,
+2026-12-01T07:20:22.5239665Z       "encoding": "gzip"
+2026-12-01T07:20:22.5240062Z     },
+2026-12-01T07:20:22.5240417Z     {
+2026-12-01T07:20:22.5240810Z       "path": "/api/private-summary/audit",
+2026-12-01T07:20:22.5241261Z       "status": 200,
+2026-12-01T07:20:22.5241670Z       "encoding": "gzip"
+2026-12-01T07:20:22.5242066Z     },
+2026-12-01T07:20:22.5242585Z     {
+2026-12-01T07:20:22.5243064Z       "path": "/api/private-workspace/lease/staff",
+2026-12-01T07:20:22.5243519Z       "status": 200,
+2026-12-01T07:20:22.5243902Z       "encoding": "gzip"
+2026-12-01T07:20:22.5244504Z     },
+2026-12-01T07:20:22.5244827Z     {
+2026-12-01T07:20:22.5245320Z       "path": "/api/private-workspace/lease/staff",
+2026-12-01T07:20:22.5245885Z       "status": 200,
+2026-12-01T07:20:22.5246283Z       "encoding": "gzip"
+2026-12-01T07:20:22.5246659Z     },
+2026-12-01T07:20:22.5247009Z     {
+2026-12-01T07:20:22.5247455Z       "path": "/api/private-workspace/lease/staff",
+2026-12-01T07:20:22.5247959Z       "status": 200,
+2026-12-01T07:20:22.5248363Z       "encoding": "gzip"
+2026-12-01T07:20:22.5248715Z     }
+2026-12-01T07:20:22.5249080Z   ],
+2026-12-01T07:20:22.5249512Z   "support499CancelledLateReplies": 2,
+2026-12-01T07:20:22.5250011Z   "support499BrowserCasesPassed": 5
+2026-12-01T07:20:22.5250632Z }
+2026-12-01T07:20:25.5891937Z ##[group]Run node scripts/verify-settings-recovery-browser.mjs --stdout-only
+2026-12-01T07:20:25.5892609Z [36;1mnode scripts/verify-settings-recovery-browser.mjs --stdout-only[0m
+2026-12-01T07:20:25.5915999Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:20:25.5916273Z ##[endgroup]
+2026-12-01T07:20:32.8747528Z {"policy":"owned-next-settings-restart-browser-v1","browser":"Chrome/158.0.8127.36","tests":["Actual unproxied Next settings form waits for signed current authority.","Committed malformed reply502 retains ciphertext-only original in actual sessionStorage.","Fresh Next/API authority and same persistent ledger restore the exact tab capsule without automatic mutation.","Current role denial after restart hides private original and preserves ciphertext without writes.","Restored current admin explicitly reopens the same original without changing its operation or key namespace.","Original result GET confirms the immutable receipt, releases matching capsule and leaves one ledger record with no replay POST.","Confirmed release remains clear after reload and does not generate another operation."],"protection":"owned-disposable-test-v1","networkInterceptionUsed":false,"actualFileBackedPGlite":true,"actualNextAndSignedApi":true,"settingsLedgerRows":1,"wire":[{"path":"/api/private-workspace/lease/staff","status":200},{"path":"/api/private-workspace/recovery/settings/check","status":200},{"path":"/api/private-workspace/recovery/settings/seal","status":200},{"path":"/api/company-settings/operations/34270cd7-b437-4e07-99d1-f3c4f7ab7342","status":502},{"path":"/api/private-workspace/lease/staff","status":200},{"path":"/api/private-workspace/recovery/settings/check","status":200},{"path":"/api/private-workspace/recovery/settings/open","status":200},{"path":"/api/private-workspace/lease/staff","status":200},{"path":"/api/private-workspace/recovery/settings/check","status":200},{"path":"/api/private-workspace/recovery/settings/open","status":200},{"path":"/api/private-workspace/recovery/settings/open","status":200},{"path":"/api/company-settings/operations/34270cd7-b437-4e07-99d1-f3c4f7ab7342","status":200},{"path":"/api/private-workspace/recovery/settings/open","status":200},{"path":"/api/company-settings","status":200},{"path":"/api/private-workspace/lease/staff","status":200},{"path":"/api/private-workspace/recovery/settings/check","status":200}],"gracefulSqlApiRestartVerified":true,"actualApiLauncherProcessRestartVerified":true,"actualNextProcessRestartVerified":true,"freshDocumentAfterEachReloadVerified":true,"powerLossOrCrashVerified":false,"closedTabRestoreVerified":false,"managedProviderVerified":false,"nativeDeviceVerified":false,"plaintextMigrationVerified":false}
+2026-12-01T07:20:32.9637025Z ##[group]Run node scripts/verify-support-approval-browser.mjs logout
+2026-12-01T07:20:32.9637507Z [36;1mnode scripts/verify-support-approval-browser.mjs logout[0m
+2026-12-01T07:20:32.9637906Z [36;1mnode scripts/verify-support-approval-browser.mjs expiry[0m
+2026-12-01T07:20:32.9662097Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:20:32.9662588Z ##[endgroup]
+2026-12-01T07:20:37.9908506Z {"policy":"owned-support-approval-ack-browser-v1","authorityDiagnostics":[{"process":1,"entries":[]},{"process":2,"entries":[]}],"initialUnavailableReload":false,"postRestartUnavailableReload":false,"mode":"logout","browser":"Chrome/158.0.8127.36","tests":["Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.","Logout notification closes private work before release of the actual committed approval acknowledgement; the exact envelope is preserved.","Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals."],"networkInterceptionUsed":false,"actualFileBackedPGlite":true,"actualNextAndSignedApi":true,"companyCredentialExpiryVerified":false,"logoutNotificationVerified":true,"approvalRows":1,"approvalAudits":1,"initialApprovalPosts":1,"recoveryApprovalPosts":0,"originalDigestBeforeAndAfter":"e45345bcc716bd51201666c9a604b462c35f6a97cb6e86fc784c7d45c5952451","wire":[{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/private-workspace/recovery/support-consent/check","status":200},{"path":"/api/private-workspace/recovery/support-consent/seal","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/private-workspace/recovery/support-consent/check","status":200},{"path":"/api/private-workspace/recovery/support-consent/open","status":200},{"path":"/api/private-workspace/recovery/support-consent/open","status":200},{"path":"/api/support-preview/company","status":200},{"path":"/api/private-workspace/recovery/support-consent/open","status":200}],"protection":"owned-disposable-test-v1","managedProviderVerified":false,"nativeDeviceVerified":false,"concurrentRevocationVerified":false,"powerLossOrCrashVerified":false,"closedTabRestoreVerified":false}
+2026-12-01T07:21:26.7134027Z {"policy":"owned-support-approval-ack-browser-v1","authorityDiagnostics":[{"process":1,"entries":[{"phase":"http","reason":"unavailable","leadMs":null,"elapsedMs":null,"status":401}]},{"process":2,"entries":[]}],"initialUnavailableReload":false,"postRestartUnavailableReload":false,"mode":"expiry","browser":"Chrome/158.0.8127.36","tests":["Actual signed approval POST committed one SQL grant/audit while the success reply was held; ciphertext was retained before dispatch.","Actual signed company credential expiry closes idle private work and withholds the committed acknowledgement while preserving its exact envelope.","Fresh API/Next processes and signing keys recover the identical committed SQL original/expiry by GET, release only its matching envelope and send zero replay approvals."],"networkInterceptionUsed":false,"actualFileBackedPGlite":true,"actualNextAndSignedApi":true,"companyCredentialExpiryVerified":true,"logoutNotificationVerified":false,"approvalRows":1,"approvalAudits":1,"initialApprovalPosts":1,"recoveryApprovalPosts":0,"originalDigestBeforeAndAfter":"7249f590d34d64ea70ea3aff205081013b0cfa5b31a88b97c6c25ee133ed7191","wire":[{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/private-workspace/recovery/support-consent/check","status":200},{"path":"/api/private-workspace/recovery/support-consent/seal","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company","status":502},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/support-preview/company/lease","status":403},{"path":"/api/support-preview/company/lease","status":200},{"path":"/api/private-workspace/recovery/support-consent/check","status":200},{"path":"/api/private-workspace/recovery/support-consent/open","status":200},{"path":"/api/private-workspace/recovery/support-consent/open","status":200},{"path":"/api/support-preview/company","status":200},{"path":"/api/private-workspace/recovery/support-consent/open","status":200}],"protection":"owned-disposable-test-v1","managedProviderVerified":false,"nativeDeviceVerified":false,"concurrentRevocationVerified":false,"powerLossOrCrashVerified":false,"closedTabRestoreVerified":false}
+2026-12-01T07:21:26.8107393Z ##[group]Run node scripts/verify-support-approval-browser.mjs operator-expiry
+2026-12-01T07:21:26.8108268Z [36;1mnode scripts/verify-support-approval-browser.mjs operator-expiry[0m
+2026-12-01T07:21:26.8139238Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:21:26.8139606Z ##[endgroup]
+2026-12-01T07:23:08.8878684Z ##[error]The operation was canceled.
+2026-12-01T07:23:08.8993000Z Post job cleanup.
+2026-12-01T07:23:08.9638141Z [command]/usr/bin/git version
+2026-12-01T07:23:08.9672066Z git version 2.56.1
+2026-12-01T07:23:08.9701078Z Temporarily overriding HOME='/home/runner/work/_temp/4afc8220-d431-4533-afb3-eec2a4254700' before making global git config changes
+2026-12-01T07:23:08.9702051Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-01T07:23:08.9705862Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-01T07:23:08.9729227Z Removing SSH command configuration
+2026-12-01T07:23:08.9734640Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T07:23:08.9759866Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T07:23:08.9924469Z Removing HTTP extra header
+2026-12-01T07:23:08.9927756Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T07:23:08.9964816Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T07:23:09.0141889Z Removing includeIf entries pointing to credentials config files
+2026-12-01T07:23:09.0145291Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T07:23:09.0169003Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T07:23:09.0425421Z Print service container logs: b0a60c724f3c46f7a9152a1ec68daa4f_postgres17bookwormsha256837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b_229ef7
+2026-12-01T07:23:09.0430607Z ##[command]/usr/bin/docker logs --details 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:23:09.0534784Z  The files belonging to this database system will be owned by user "postgres".
+2026-12-01T07:23:09.0536551Z  initdb: warning: enabling "trust" authentication for local connections
+2026-12-01T07:23:09.0537128Z  This user must also own the server process.
+2026-12-01T07:23:09.0538554Z  initdb: hint: You can change this by editing pg_hba.conf or using the option -A, or --auth-local and --auth-host, the next time you run initdb.
+2026-12-01T07:23:09.0539253Z  
+2026-12-01T07:23:09.0539978Z  2026-12-01 07:16:37.906 UTC [1] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+2026-12-01T07:23:09.0540896Z  2026-12-01 07:16:37.906 UTC [1] LOG:  listening on IPv4 address "0.0.0.0", port 5432
+2026-12-01T07:23:09.0541412Z  2026-12-01 07:16:37.906 UTC [1] LOG:  listening on IPv6 address "::", port 5432
+2026-12-01T07:23:09.0542071Z  2026-12-01 07:16:37.907 UTC [1] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-01T07:23:09.0542902Z  2026-12-01 07:16:37.908 UTC [64] LOG:  database system was shut down at 2026-12-01 07:16:37 UTC
+2026-12-01T07:23:09.0543504Z  2026-12-01 07:16:37.911 UTC [1] LOG:  database system is ready to accept connections
+2026-12-01T07:23:09.0544052Z  2026-12-01 07:21:38.000 UTC [62] LOG:  checkpoint starting: time
+2026-12-01T07:23:09.0545070Z  2026-12-01 07:21:42.310 UTC [62] LOG:  checkpoint complete: wrote 46 buffers (0.3%); 0 WAL file(s) added, 0 removed, 0 recycled; write=4.308 s, sync=0.001 s, total=4.311 s; sync files=12, longest=0.001 s, average=0.001 s; distance=269 kB, estimate=269 kB; lsn=0/1972740, redo lsn=0/19726E8
+2026-12-01T07:23:09.0546453Z  The database cluster will be initialized with locale "en_US.utf8".
+2026-12-01T07:23:09.0547113Z  The default database encoding has accordingly been set to "UTF8".
+2026-12-01T07:23:09.0547695Z  The default text search configuration will be set to "english".
+2026-12-01T07:23:09.0548161Z  
+2026-12-01T07:23:09.0548371Z  Data page checksums are disabled.
+2026-12-01T07:23:09.0548806Z  
+2026-12-01T07:23:09.0549107Z  fixing permissions on existing directory /var/lib/postgresql/data ... ok
+2026-12-01T07:23:09.0549447Z  creating subdirectories ... ok
+2026-12-01T07:23:09.0549765Z  selecting dynamic shared memory implementation ... posix
+2026-12-01T07:23:09.0550070Z  selecting default "max_connections" ... 100
+2026-12-01T07:23:09.0550350Z  selecting default "shared_buffers" ... 128MB
+2026-12-01T07:23:09.0550658Z  selecting default time zone ... Etc/UTC
+2026-12-01T07:23:09.0550908Z  creating configuration files ... ok
+2026-12-01T07:23:09.0551166Z  running bootstrap script ... ok
+2026-12-01T07:23:09.0551439Z  performing post-bootstrap initialization ... ok
+2026-12-01T07:23:09.0551738Z  syncing data to disk ... ok
+2026-12-01T07:23:09.0551964Z  
+2026-12-01T07:23:09.0552123Z  
+2026-12-01T07:23:09.0552530Z  Success. You can now start the database server using:
+2026-12-01T07:23:09.0552800Z  
+2026-12-01T07:23:09.0553043Z      pg_ctl -D /var/lib/postgresql/data -l logfile start
+2026-12-01T07:23:09.0553338Z  
+2026-12-01T07:23:09.0553858Z  waiting for server to start....2026-12-01 07:16:37.640 UTC [48] LOG:  starting PostgreSQL 17.12 (Debian 17.12-1.pgdg12+1) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit
+2026-12-01T07:23:09.0554533Z  2026-12-01 07:16:37.641 UTC [48] LOG:  listening on Unix socket "/var/run/postgresql/.s.PGSQL.5432"
+2026-12-01T07:23:09.0554979Z  2026-12-01 07:16:37.642 UTC [51] LOG:  database system was shut down at 2026-12-01 07:16:37 UTC
+2026-12-01T07:23:09.0555413Z  2026-12-01 07:16:37.645 UTC [48] LOG:  database system is ready to accept connections
+2026-12-01T07:23:09.0555829Z   done
+2026-12-01T07:23:09.0556045Z  server started
+2026-12-01T07:23:09.0556238Z  CREATE DATABASE
+2026-12-01T07:23:09.0556437Z  
+2026-12-01T07:23:09.0556657Z  
+2026-12-01T07:23:09.0556929Z  /usr/local/bin/docker-entrypoint.sh: ignoring /docker-entrypoint-initdb.d/*
+2026-12-01T07:23:09.0557254Z  
+2026-12-01T07:23:09.0557572Z  waiting for server to shut down....2026-12-01 07:16:37.791 UTC [48] LOG:  received fast shutdown request
+2026-12-01T07:23:09.0558004Z  2026-12-01 07:16:37.792 UTC [48] LOG:  aborting any active transactions
+2026-12-01T07:23:09.0558451Z  2026-12-01 07:16:37.793 UTC [48] LOG:  background worker "logical replication launcher" (PID 54) exited with exit code 1
+2026-12-01T07:23:09.0558879Z  2026-12-01 07:16:37.793 UTC [49] LOG:  shutting down
+2026-12-01T07:23:09.0559221Z  2026-12-01 07:16:37.793 UTC [49] LOG:  checkpoint starting: shutdown immediate
+2026-12-01T07:23:09.0560011Z  2026-12-01 07:16:37.804 UTC [49] LOG:  checkpoint complete: wrote 930 buffers (5.7%); 0 WAL file(s) added, 0 removed, 0 recycled; write=0.010 s, sync=0.001 s, total=0.012 s; sync files=301, longest=0.001 s, average=0.001 s; distance=4311 kB, estimate=4311 kB; lsn=0/192EF08, redo lsn=0/192EF08
+2026-12-01T07:23:09.0560839Z  2026-12-01 07:16:37.807 UTC [48] LOG:  database system is shut down
+2026-12-01T07:23:09.0561112Z   done
+2026-12-01T07:23:09.0561287Z  server stopped
+2026-12-01T07:23:09.0561518Z  
+2026-12-01T07:23:09.0561752Z  PostgreSQL init process complete; ready for start up.
+2026-12-01T07:23:09.0562019Z  
+2026-12-01T07:23:09.0566154Z Stop and remove container: b0a60c724f3c46f7a9152a1ec68daa4f_postgres17bookwormsha256837bed18782820fe967067cb5328b02b0d9992c1be9a37ee0c9c492cfc03af3b_229ef7
+2026-12-01T07:23:09.0569725Z ##[command]/usr/bin/docker rm --force 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:23:09.1461793Z 6e78a2c80227dba10c209863a0ddf06c685703f291cf0b0a77fee6a578b47184
+2026-12-01T07:23:09.1480480Z Remove container network: github_network_13a8c384f2d24e3291f86e54d63f579d
+2026-12-01T07:23:09.1483988Z ##[command]/usr/bin/docker network rm github_network_13a8c384f2d24e3291f86e54d63f579d
+2026-12-01T07:23:09.2222575Z github_network_13a8c384f2d24e3291f86e54d63f579d
+2026-12-01T07:23:09.2282196Z Cleaning up orphan processes
+2026-12-01T07:23:09.2459799Z Terminate orphan process: pid (7424) (MainThread)
+2026-12-01T07:23:09.2475031Z Terminate orphan process: pid (7466) (chrome)
+2026-12-01T07:23:09.2491567Z Terminate orphan process: pid (7470) (cat)
+2026-12-01T07:23:09.2506754Z Terminate orphan process: pid (7471) (cat)
+2026-12-01T07:23:09.2524078Z Terminate orphan process: pid (7473) (chrome_crashpad_handler)
+2026-12-01T07:23:09.2543466Z Terminate orphan process: pid (7475) (chrome_crashpad_handler)
+2026-12-01T07:23:09.2587727Z Terminate orphan process: pid (8360) (MainThread)
