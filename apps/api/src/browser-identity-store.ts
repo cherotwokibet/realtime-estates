@@ -16,8 +16,28 @@ export function createPostgresBrowserIdentityStore(
   database: IdentityStateDatabase,
   encryptionKeyHex: string,
 ): BrowserIdentityStore & { pruneExpired(now?: number): Promise<void> } {
+  return createScopedPostgresBrowserIdentityStore(database, encryptionKeyHex, 'browser_state');
+}
+/** Separate owner-installed operator state table; never selected from HTTP input. */
+export function createPostgresOperatorBrowserIdentityStore(
+  database: IdentityStateDatabase,
+  encryptionKeyHex: string,
+): BrowserIdentityStore & { pruneExpired(now?: number): Promise<void> } {
+  return createScopedPostgresBrowserIdentityStore(
+    database,
+    encryptionKeyHex,
+    'operator_browser_state',
+  );
+}
+function createScopedPostgresBrowserIdentityStore(
+  database: IdentityStateDatabase,
+  encryptionKeyHex: string,
+  table: 'browser_state' | 'operator_browser_state',
+): BrowserIdentityStore & { pruneExpired(now?: number): Promise<void> } {
   if (!/^[0-9a-f]{64}$/.test(encryptionKeyHex)) throw Error('Invalid identity storage key.');
   const encryptionKey = Buffer.from(encryptionKeyHex, 'hex');
+  const query = (sql: string, values: unknown[]) =>
+    database.query(sql.replaceAll('identity.browser_state', 'identity.' + table), values);
   const keyPattern = /^[0-9a-f]{64}:(?:login|session):[0-9a-f]{64}$/;
   function check(key: string, kind: string) {
     if (!keyPattern.test(key) || !key.includes(':' + kind + ':'))
@@ -53,7 +73,7 @@ export function createPostgresBrowserIdentityStore(
     check(key, kind);
     if (!Number.isSafeInteger(value.expiresAt)) throw Error('Invalid identity state expiry.');
     // No upsert: an opaque login/session identifier may never overwrite an existing record.
-    await database.query(
+    await query(
       'INSERT INTO identity.browser_state (key, kind, sealed, expires_at, state_hash) VALUES ($1,$2,$3,$4,$5)',
       [
         key,
@@ -72,7 +92,7 @@ export function createPostgresBrowserIdentityStore(
     putLogin: (key: string, value: LoginTransaction) => put(key, 'login', value),
     async claimLogin(key: string, state: string, now: number): Promise<LoginTransaction | null> {
       check(key, 'login');
-      const { rows } = await database.query(
+      const { rows } = await query(
         "UPDATE identity.browser_state SET claimed=true WHERE key=$1 AND kind='login' AND claimed=false AND expires_at>$2 AND state_hash=$3 RETURNING sealed, expires_at",
         [key, now, createHash('sha256').update(state).digest('hex')],
       );
@@ -92,7 +112,7 @@ export function createPostgresBrowserIdentityStore(
         value.expiresAt <= now
       )
         throw Error('Invalid identity session completion.');
-      const { rows } = await database.query(
+      const { rows } = await query(
         `WITH eligible AS (
         UPDATE identity.browser_state SET issued_session_key=$2
         WHERE key=$1 AND kind='login' AND claimed=true AND issued_session_key IS NULL AND expires_at>$5
@@ -105,7 +125,7 @@ export function createPostgresBrowserIdentityStore(
     },
     async cancelLogin(key: string) {
       check(key, 'login');
-      await database.query(
+      await query(
         `WITH cancelled AS (
         DELETE FROM identity.browser_state WHERE key=$1 AND kind='login' RETURNING issued_session_key
       ) DELETE FROM identity.browser_state WHERE kind='session' AND key IN (SELECT issued_session_key FROM cancelled)`,
@@ -117,7 +137,7 @@ export function createPostgresBrowserIdentityStore(
       // Require the issuance marker on every read. READ COMMITTED cancellation can wait
       // for a callback's row lock yet miss its new session in the statement snapshot.
       // Removing the marker still revokes that orphan even when physical cleanup misses it.
-      const { rows } = await database.query(
+      const { rows } = await query(
         `SELECT s.sealed, s.expires_at FROM identity.browser_state s
          WHERE s.key=$1 AND s.kind='session' AND s.expires_at>$2
          AND EXISTS (SELECT 1 FROM identity.browser_state l
@@ -128,13 +148,11 @@ export function createPostgresBrowserIdentityStore(
     },
     async deleteSession(key: string) {
       check(key, 'session');
-      await database.query("DELETE FROM identity.browser_state WHERE key=$1 AND kind='session'", [
-        key,
-      ]);
+      await query("DELETE FROM identity.browser_state WHERE key=$1 AND kind='session'", [key]);
     },
     async pruneExpired(now = Date.now()) {
       if (!Number.isSafeInteger(now)) throw Error('Invalid cleanup timestamp.');
-      await database.query(
+      await query(
         `DELETE FROM identity.browser_state expired WHERE expires_at<=$1
         AND (kind='session' OR issued_session_key IS NULL OR NOT EXISTS (
           SELECT 1 FROM identity.browser_state live

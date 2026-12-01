@@ -1,3 +1,11 @@
+## Separate operator browser protocol 507 - 1 December 2026 EAT
+
+Implemented a default-off nonproduction operator browser protocol and runtime constructor. The shared Firebase protocol retains existing company cookies/scope/routes/account fields. Operators use /operator/auth/*, distinct scoped cookies, operatorId without a company tenant, and a separate owner-installed encrypted operator_browser_state table. The new identity profile requires only that table and refuses company bindings/state/originals and app/platform schema rights. Binding resolution uses the separately attested platform runtime. Current provider policy, active binding, expiry, CSRF, duplicate-cookie and logout checks remain required.
+
+Three new local reports and nineteen existing company/profile reports passed (22 total). Initial operator profile fixture failure is retained: its multi-statement PGlite role reset could not grant as owner; cases now create separate disposable databases with owner grants before switching session identity. No product authorization bypass was added. Two additional restricted PostgreSQL cases are authored but NOT yet run; exact-source CI is next. No real Firebase provider verification, maintained Next operator sign-in UI, mounted production route, real enrollment, normal migration activation or device pass is claimed.
+
+Next run exact-source CI including both new PostgreSQL cases and existing five browser cohorts, publish this checkpoint preserving current browser notes/manual fields, then implement the maintained operator sign-in UI and BFF mount. Whole 10-3/all 14 gates remain open; 57/97 (59%) accepted, billing disabled, KES 10,000 baseline and vendor/live resources preserved. Root continues.
+
 ## Published Firebase support identity bindings 506 - 1 December 2026 EAT
 
 Private dashboard c0c23287d5cb74d6ec3c0125776ca45289ca9361/version 410 deployed successfully as appgdep_6b0e9e5153c88191bebb6a9321a75da4. Saved source, authenticated heading and 59% progress verified. All 1106 prior notes and every manual field/27 checked tasks survived; 1108 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot506-publication.json.

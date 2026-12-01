@@ -30,6 +30,59 @@ export function createFirebaseBrowserIdentity(
   verify: FirebaseBrowserTokenVerifier,
   now: () => number = Date.now,
 ) {
+  const core = createScopedFirebaseBrowserIdentity(input, store, verify, now, 'company');
+  const tenantId = input.tenantId;
+  return Object.freeze({
+    ...core,
+    tenantId,
+    async authenticate(request: Request) {
+      return Object.freeze({ ...(await core.authenticate(request)), tenantId });
+    },
+    async authenticateSession(request: Request) {
+      return Object.freeze({ ...(await core.authenticateSession(request)), tenantId });
+    },
+  });
+}
+export interface FirebaseOperatorBrowserIdentityConfig extends Omit<
+  FirebaseBrowserIdentityConfig,
+  'tenantId'
+> {
+  readonly mode?: 'synthetic-operator-browser-v1';
+}
+/** Explicit, default-off nonproduction operator protocol. No company membership is invented. */
+export function createFirebaseOperatorBrowserIdentity(
+  input: FirebaseOperatorBrowserIdentityConfig,
+  store: BrowserIdentityStore,
+  verify: FirebaseBrowserTokenVerifier,
+  now: () => number = Date.now,
+) {
+  if (
+    input.mode !== 'synthetic-operator-browser-v1' ||
+    'tenantId' in input ||
+    process.env.NODE_ENV === 'production'
+  )
+    throw new Refused();
+  const core = createScopedFirebaseBrowserIdentity(input, store, verify, now, 'operator');
+  return Object.freeze({
+    handle: core.handle,
+    applicationOrigin: core.applicationOrigin,
+    async authenticate(request: Request) {
+      const { actorId, ...rest } = await core.authenticate(request);
+      return Object.freeze({ ...rest, operatorId: actorId });
+    },
+    async authenticateSession(request: Request) {
+      const { actorId, ...rest } = await core.authenticateSession(request);
+      return Object.freeze({ ...rest, operatorId: actorId });
+    },
+  });
+}
+function createScopedFirebaseBrowserIdentity(
+  input: Omit<FirebaseBrowserIdentityConfig, 'tenantId'> & { readonly tenantId?: string },
+  store: BrowserIdentityStore,
+  verify: FirebaseBrowserTokenVerifier,
+  now: () => number,
+  profile: 'company' | 'operator',
+) {
   const c = Object.freeze({ ...input }),
     origin = new URL(c.applicationOrigin);
   const local =
@@ -41,24 +94,25 @@ export function createFirebaseBrowserIdentity(
   if (
     origin.origin !== c.applicationOrigin ||
     (origin.protocol !== 'https:' && !local) ||
-    !uuid.test(c.tenantId) ||
+    (profile === 'company' && (typeof c.tenantId !== 'string' || !uuid.test(c.tenantId))) ||
     !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(c.projectId) ||
     (c.authTenantId !== undefined && !/^[A-Za-z0-9_-]{1,128}$/.test(c.authTenantId))
   )
     throw new Refused();
   const scope = hash(
-    'firebase|' +
+    (profile === 'company' ? 'firebase|' : 'firebase-platform-operator-v1|') +
       c.projectId +
       '|' +
       (c.authTenantId ?? '') +
       '|' +
       origin.origin +
-      '|' +
-      c.tenantId,
+      (profile === 'company' ? '|' + c.tenantId : ''),
   );
   const prefix = origin.protocol === 'https:' ? '__Host-' : '';
-  const loginCookie = prefix + 'realtor_firebase_login_' + scope.slice(0, 12);
-  const sessionCookie = prefix + 'realtor_firebase_session_' + scope.slice(0, 12);
+  const namespace = profile === 'company' ? 'realtor_firebase_' : 'realtor_firebase_operator_';
+  const route = profile === 'company' ? '/auth/' : '/operator/auth/';
+  const loginCookie = prefix + namespace + 'login_' + scope.slice(0, 12);
+  const sessionCookie = prefix + namespace + 'session_' + scope.slice(0, 12);
   const key = (kind: string, value: string) => scope + ':' + kind + ':' + hash(value);
   function cookie(r: Request, name: string) {
     const values = (r.headers.get('cookie') ?? '')
@@ -90,6 +144,7 @@ export function createFirebaseBrowserIdentity(
     return new Response(JSON.stringify(value), { status, headers });
   }
   function trustedRequest(r: Request, post = false) {
+    if (profile === 'operator' && process.env.NODE_ENV === 'production') throw new Refused();
     const u = new URL(r.url),
       supplied = r.headers.get('origin');
     if (
@@ -100,6 +155,16 @@ export function createFirebaseBrowserIdentity(
       (post && supplied !== origin.origin)
     )
       throw new Refused();
+    if (profile === 'operator')
+      r.headers.forEach((_value, name) => {
+        if (
+          name.startsWith('x-actor') ||
+          name.startsWith('x-tenant') ||
+          name.startsWith('x-company') ||
+          name.startsWith('x-platform')
+        )
+          throw new Refused();
+      });
     for (const name of ['authorization', 'x-actor-id', 'x-tenant-id', 'x-role'])
       if (r.headers.has(name)) throw new Refused();
   }
@@ -124,7 +189,6 @@ export function createFirebaseBrowserIdentity(
       throw new Refused();
     return Object.freeze({
       actorId: value.actorId,
-      tenantId: c.tenantId,
       accessToken: value.accessToken,
     });
   }
@@ -189,7 +253,7 @@ export function createFirebaseBrowserIdentity(
         post = r.method === 'POST';
       if (new URL(r.url).search) throw new Refused();
       trustedRequest(r, post);
-      if (post && path === '/auth/login') {
+      if (post && path === route + 'login') {
         const previous = cookie(r, loginCookie);
         if (previous) await store.cancelLogin(key('login', previous));
         const binding = random(),
@@ -200,11 +264,19 @@ export function createFirebaseBrowserIdentity(
           nonce: random(),
           expiresAt: now() + 300000,
         });
-        return reply(200, { policy: 'firebase-browser-login-v1', state }, [
-          cookieValue(loginCookie, binding, 300),
-        ]);
+        return reply(
+          200,
+          {
+            policy:
+              profile === 'company'
+                ? 'firebase-browser-login-v1'
+                : 'firebase-operator-browser-login-v1',
+            state,
+          },
+          [cookieValue(loginCookie, binding, 300)],
+        );
       }
-      if (post && path === '/auth/firebase') {
+      if (post && path === route + 'firebase') {
         const binding = cookie(r, loginCookie),
           previous = cookie(r, sessionCookie);
         if (!binding) throw new Refused();
@@ -240,20 +312,21 @@ export function createFirebaseBrowserIdentity(
           cookieValue(sessionCookie, id, Math.floor((expiresAt - now()) / 1000)),
         ]);
       }
-      if (r.method === 'GET' && path === '/auth/session') {
+      if (r.method === 'GET' && path === route + 'session') {
         const value = await rawSession(r);
         if (!value) return reply(200, { account: null, csrf: null });
         await authenticate(r);
         return reply(200, {
           account: {
-            actorId: value.actorId,
-            tenantId: c.tenantId,
+            ...(profile === 'company'
+              ? { actorId: value.actorId, tenantId: c.tenantId }
+              : { operatorId: value.actorId }),
             expiresAt: new Date(value.expiresAt).toISOString(),
           },
           csrf: value.csrf,
         });
       }
-      if (post && path === '/auth/logout') {
+      if (post && path === route + 'logout') {
         const value = await rawSession(r);
         if (value && r.headers.get('x-csrf-token') !== value.csrf) throw new Refused();
         const login = cookie(r, loginCookie),
@@ -285,6 +358,5 @@ export function createFirebaseBrowserIdentity(
       });
     },
     applicationOrigin: origin.origin,
-    tenantId: c.tenantId,
   });
 }
