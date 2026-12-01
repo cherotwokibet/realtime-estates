@@ -1,3 +1,13 @@
+## Published company and operator support browser sessions 509 - 1 December 2026 EAT
+
+Private dashboard 1b28bbe90793f0ce6c2f001cf959a04f3aa0ce40/version 413 deployed successfully as appgdep_6b0f33bc2adc81919cb44a6a311125c6. Authenticated heading and 59% progress verified. All 1112 prior notes and every manual field/27 checked tasks survived; 1114 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot509-publication.json.
+
+Source 0fc202da874dea2d0a961c499eff7eefbae6a16b passed all seven CI 46691779526 jobs. Twenty-five local reports, compiled admin build and owned Windows company/operator Chromium flows passed. The new company and extended operator Linux flows and five existing support cohorts passed. Two new actual restricted PostgreSQL profile/original cases passed; the runtime log reports 55 tests including 53 existing. Company approval/status/audit/revoke uses current company sessions and CSRF with an encrypted exact-original SQL journal. Lost committed replies recover without another approval or renewed expiry. Operator support reads retain the original audit/deadline and clear within 15 seconds; current revocation refuses another read.
+
+Provider client REST/Admin responses are injected. Owned browser cases use PGlite; separate network cases use actual restricted PostgreSQL. No live Google verification, production activation, real enrollment, billing or native-device pass is claimed.
+
+Next implement paged company access-audit navigation and actual restricted PostgreSQL/HTTP composition of the new support gateway with the real support service, then review complete 10-3. See platform-operations-completion-review.md. Independent provider/IAM/device/UAT/cutover gates remain open. Whole 10-3/all 14 gates remain open, accepted 57/97 (59%), KES 10,000 baseline and vendor/live resources preserved. Root continues the active 100% goal.
+
 ## Verified company and operator support sessions 509 - 1 December 2026 EAT
 
 Source 0fc202da874dea2d0a961c499eff7eefbae6a16b passed all seven CI 46691779526 jobs. Twenty-five local reports, compiled admin build and owned Windows company/operator Chromium flows passed. The new company and extended operator Linux browser flows and five existing support cohorts passed. Two new actual restricted PostgreSQL profile/original cases passed; the network runtime log reports 55 tests including 53 existing.
