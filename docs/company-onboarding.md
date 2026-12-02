@@ -31,3 +31,5 @@ Full task 10-2 still requires:
 - Meaningful integration/recovery verification of those components and a full written implementation review before checklist acceptance.
 
 Independent managed hosting/IAM, real provider/enrollment/DNS, native-device, UAT and approved cutover gates remain open. Overall accepted implementation remains 58/97 (60%), with all 14 launch gates open. Preserve vendor/live resources and use synthetic data until rights/account control evidence changes.
+
+Initial CI 46786713600 stopped at an existing browser lifecycle EADDRINUSE before the new PostgreSQL cases. The harness now reserves its child port while owned HTTP fixtures start; a real-socket regression passed locally. The corrected source requires a fresh full CI run; no browser or network pass is inferred from the socket regression.

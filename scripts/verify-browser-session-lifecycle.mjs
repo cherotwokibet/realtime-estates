@@ -7,7 +7,7 @@ import { registerHooks } from 'node:module';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { once } from 'node:events';
-import { createServer } from 'node:net';
+import { reserveLoopbackPort } from './loopback-port.mjs';
 import { createServer as httpServer } from 'node:http';
 import * as creationFixture from '../packages/api-client/tests/fixtures/reference-creation.mjs';
 import * as successorFixture from '../packages/api-client/tests/fixtures/reference-successor.mjs';
@@ -65,6 +65,7 @@ const evidence = {
   nativeDeviceVerified: false,
 };
 const children = [];
+const portReservations = new Set();
 let socket, referenceServer;
 const pending = new Map(),
   handlers = new Map();
@@ -79,14 +80,6 @@ function send(method, params = {}, sessionId) {
     pending.set(n, { res, rej, timer });
     socket.send(JSON.stringify({ id: n, method, params, ...(sessionId ? { sessionId } : {}) }));
   });
-}
-async function port() {
-  const s = createServer();
-  s.listen(0, '127.0.0.1');
-  await once(s, 'listening');
-  const p = s.address().port;
-  await new Promise((r) => s.close(r));
-  return p;
 }
 // Owned mutable HTTP fixtures, not SQL/provider evidence. Recovery still uses the real Node BFF cipher.
 let supportWrites = 0;
@@ -471,7 +464,9 @@ async function sealedFixture(req, res) {
   return false;
 }
 async function start(app, review = false) {
-  const p = await port(),
+  const reserved = await reserveLoopbackPort();
+  portReservations.add(reserved);
+  const p = reserved.port,
     env = { ...process.env, NODE_ENV: 'production', APP_ENV: 'staging' };
   for (const k of Object.keys(env))
     if (
@@ -589,6 +584,8 @@ async function start(app, review = false) {
           : { STAFF_DIRECTORY_PREVIEW_MODE: 'synthetic-v1' }),
     });
   }
+  await reserved.release();
+  portReservations.delete(reserved);
   const child = spawn(
     process.execPath,
     [resolve(root, 'node_modules/next/dist/bin/next'), 'start', '-p', String(p), '-H', '127.0.0.1'],
@@ -3190,6 +3187,7 @@ try {
   }
   console.log(JSON.stringify(evidence, null, 2));
 } finally {
+  await Promise.all([...portReservations].map((reserved) => reserved.release()));
   if (socket?.readyState === 1) {
     await send('Browser.close').catch(() => {});
     socket.close();
