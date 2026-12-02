@@ -6,7 +6,12 @@ import { createCompanySupportOriginals } from '../../apps/api/dist/company-suppo
 import { PlatformRuntimeDatabase } from '../../apps/api/dist/platform-database.js';
 import { createPlatformOperationsService } from '../../apps/api/dist/platform-service.js';
 import { createFirebasePlatformSupportAuthorization } from '../../apps/api/dist/firebase-support-authorization.js';
-import { verifyOperatorGateway } from '../../apps/api/tests/operator-gateway-scenarios.mjs';
+import { PostgresTransactionDatabase } from '../../apps/api/dist/database.js';
+import { validateOperatorBrowserSupportRead } from '@realtor/domain';
+import {
+  verifyOperatorGateway,
+  openOperatorGatewayHarness,
+} from '../../apps/api/tests/operator-gateway-scenarios.mjs';
 import {
   assertSafeIdentityConnection,
   createIdentityDatabase,
@@ -291,7 +296,7 @@ export async function verifyOperatorBrowserPostgres(t, owner, ownerUrl) {
       },
     );
     await t.test(
-      'operator gateway HTTP keeps restricted SQL identity current and suppresses a held directory after logout',
+      'operator gateway HTTP composes real restricted directory/support services and suppresses held data after logout or committed consent revocation',
       async () => {
         const issued = Math.floor(Date.now() / 1000);
         const options = {
@@ -349,6 +354,103 @@ export async function verifyOperatorBrowserPostgres(t, owner, ownerUrl) {
               }),
             ),
         });
+        const companyDatabase = new PostgresTransactionDatabase(
+          poolFor('staging_ci_runtime', 'synthetic-ci-runtime-only'),
+        );
+        const context = {
+          tenantId: '00000000-0000-4000-8000-000000493001',
+          actorId: '00000000-0000-4000-8000-000000493010',
+          correlationId: '00000000-0000-4000-8000-000000510800',
+        };
+        const grant = '00000000-0000-4000-8000-000000510801';
+        await companyDatabase.transaction(context, (q) =>
+          q.query('SELECT app_api.approve_platform_support($1,$2,300,$3)', [
+            grant,
+            operatorId,
+            'Synthetic current-session support gateway',
+          ]),
+        );
+        const original = (
+          await owner.query('SELECT expires_at FROM platform_private.support_grants WHERE id=$1', [
+            grant,
+          ])
+        ).rows[0].expires_at;
+        let hold = null;
+        const invoke = (identity, reference, suffix = '') =>
+          service(
+            new Request('http://127.0.0.1/v1/platform/support/' + reference + suffix, {
+              headers: { authorization: 'Bearer ' + identity.accessToken },
+            }),
+          );
+        const harness = await openOperatorGatewayHarness({
+          bridge: operator,
+          directory: async () => Response.json({ error: 'unused' }, { status: 404 }),
+          support: {
+            read: async (identity, reference) => {
+              const response = await invoke(identity, reference);
+              if (hold) {
+                hold.arrive();
+                await hold.promise;
+                hold = null;
+              }
+              return response;
+            },
+            authority: (identity, reference) => invoke(identity, reference, '/authority'),
+          },
+        });
+        try {
+          await harness.client.signIn('password', 'synthetic@example.test', 'synthetic-only');
+          let response = await harness.frontend(harness.request('/operator/api/support/' + grant));
+          assert.equal(response.status, 200);
+          const captured = validateOperatorBrowserSupportRead(
+            await response.json(),
+            grant,
+            Date.now(),
+          );
+          assert.equal(captured.summary.tenantId, context.tenantId);
+          assert.equal(captured.validUntil, new Date(original).getTime());
+          let release, arrive;
+          const reached = new Promise((r) => {
+            arrive = r;
+          });
+          hold = {
+            arrive,
+            promise: new Promise((r) => {
+              release = r;
+            }),
+          };
+          const pending = harness.frontend(harness.request('/operator/api/support/' + grant));
+          await reached;
+          await companyDatabase.transaction(context, (q) =>
+            q.query('SELECT app_api.revoke_platform_support($1)', [grant]),
+          );
+          release();
+          response = await pending;
+          assert.equal(response.status, 403);
+          assert.doesNotMatch(await response.text(), /listingCount|pendingReviewCount|auditId/);
+          assert.equal(
+            (
+              await owner.query(
+                "SELECT count(*)::int AS n FROM platform_private.audit_events WHERE grant_id=$1 AND kind='support_summary_read'",
+                [grant],
+              )
+            ).rows[0].n,
+            2,
+          );
+          assert.equal(
+            new Date(
+              (
+                await owner.query(
+                  'SELECT expires_at FROM platform_private.support_grants WHERE id=$1',
+                  [grant],
+                )
+              ).rows[0].expires_at,
+            ).getTime(),
+            new Date(original).getTime(),
+          );
+        } finally {
+          await harness.close();
+        }
       },
     );
   } finally {

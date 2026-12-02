@@ -98,3 +98,37 @@ test('company client blocks concurrent writes and rejects expired, aborted or in
   assert.throws(() => client.submit(access, { ...original(), tenantId: id(9) }, signal()));
   assert.equal(calls, 1);
 });
+
+test('audit navigation makes one pure fixed-grant request and rejects crossed actor/cursor without command replay', async () => {
+  const access = scope(),
+    calls = [];
+  const page = {
+    policy: 'synthetic-company-support-audit-page-v1',
+    tenantId: access.authority.tenantId,
+    grantId: id(3),
+    after: id(5),
+    next: null,
+    limit: 25,
+    checkedAt: Date.now(),
+    items: [],
+  };
+  let reply = {
+    policy: 'synthetic-company-browser-support-audit-v1',
+    authority: access.authority,
+    page,
+  };
+  const client = createCompanySupportClient(async (url, init) => {
+    calls.push({ url, init });
+    return Response.json(reply);
+  });
+  assert.equal((await client.audit(access, id(3), id(5), signal())).page.after, id(5));
+  assert.equal(calls[0].url, '/company/support/api/grants/' + id(3) + '/audit/' + id(5));
+  assert.equal(calls[0].init.method, 'GET');
+  assert.equal(calls[0].init.body, undefined);
+  reply = { ...reply, authority: { ...access.authority, actorId: id(9) } };
+  await assert.rejects(client.audit(access, id(3), id(5), signal()), (e) => e.kind === 'access');
+  reply = { ...reply, authority: access.authority, page: { ...page, after: id(9) } };
+  await assert.rejects(client.audit(access, id(3), id(5), signal()));
+  await assert.rejects(client.audit(access, id(3), '../invalid', signal()));
+  assert.equal(calls.length, 3);
+});

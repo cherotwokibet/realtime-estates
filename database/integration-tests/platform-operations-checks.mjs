@@ -6,6 +6,8 @@ import { PlatformRuntimeDatabase } from '../../apps/api/dist/platform-database.j
 import { createIdentityVerifier, parseBearerHeader } from '../../apps/api/dist/auth.js';
 import { createDevelopmentServer } from '../../apps/api/dist/http.js';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { verifySupportAuditPages } from '../test-helpers/support-audit-page-cases.mjs';
 import pg from 'pg';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { verifyPlatformOperationsCandidate } from '../test-helpers/platform-operations-cases.mjs';
@@ -57,6 +59,27 @@ export async function verifyPlatformOperationsPostgres(t, owner, ownerUrl) {
   };
   try {
     await verifyPlatformOperationsCandidate(t, db, { migrate: false, runner, realRoles: true });
+    await owner.query(
+      await readFile(
+        new URL('../proposals/platform-support-audit-pages.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await t.test(
+      'actual restricted PostgreSQL support audit pages preserve timestamp ties, reject crossed cursors and append no read events',
+      async () => {
+        const id = (n) => '00000000-0000-4000-8000-' + String(n + 493000).padStart(12, '0');
+        await verifySupportAuditPages({
+          owner,
+          asCompany: (fn) => runner('api_runtime', id(1), id(10), () => fn(db)),
+          tenantId: id(1),
+          operatorId: id(80),
+          grantId: id(510100),
+          otherGrantId: id(510101),
+        });
+      },
+    );
+
     await t.test(
       'lease expiry during a delayed audit withholds the summary and rolls back that access event',
       async () => {

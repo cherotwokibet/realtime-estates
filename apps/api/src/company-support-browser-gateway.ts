@@ -9,6 +9,8 @@ import {
   validateSupportSession,
   validateCompanySupportBrowserAccess,
   validateCompanySupportBrowserView,
+  validateCompanySupportBrowserAudit,
+  validateSupportAuditPage,
   type SupportApprovalOriginalCommand,
 } from '@realtor/domain';
 import type { createFirebaseBrowserIdentity } from './firebase-browser-identity.js';
@@ -25,7 +27,7 @@ const privatePaths = new Set([
   '/company/support/api/approvals',
 ]);
 const grantPath = (path: string) =>
-  /^\/company\/support\/api\/grants\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(\/revoke)?$/.exec(
+  /^\/company\/support\/api\/grants\/([0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})(\/revoke|\/audit(?:\/([0-9a-f-]{36}))?)?$/.exec(
     path,
   );
 export interface CompanySupportGatewayConfig {
@@ -259,7 +261,7 @@ export function createCompanySupportBrowserGatewayBackend(
         !['GET', 'POST'].includes(request.method) ||
         (url.pathname.endsWith('/session') && request.method !== 'GET') ||
         (url.pathname.endsWith('/approvals') && request.method !== 'POST') ||
-        (grant && request.method !== (grant[2] ? 'POST' : 'GET'))
+        (grant && request.method !== (grant[2] === '/revoke' ? 'POST' : 'GET'))
       )
         throw new Refusal(405);
       if (request.method === 'GET' && (request.body || request.headers.has('content-type')))
@@ -279,6 +281,7 @@ export function createCompanySupportBrowserGatewayBackend(
           authority: initial.authority,
           csrf: initial.csrf,
         });
+      let auditPage: unknown;
       let original = await originals.read(scope),
         state: ReturnType<typeof validateSupportState> | null = null,
         resolution: 'empty' | 'pending' | 'missing' | 'found' | 'read' = original
@@ -396,6 +399,20 @@ export function createCompanySupportBrowserGatewayBackend(
           original = null;
           resolution = 'read';
         }
+      } else if (grant?.[2]?.startsWith('/audit')) {
+        const cursor = grant[3] ?? null;
+        if (cursor !== null && !PLATFORM_SUPPORT_UUID.test(cursor)) throw new Refusal(400);
+        const response = await service(
+          initial.identity,
+          '/v1/company/support/' + grant[1] + grant[2],
+          'GET',
+        );
+        if (response.status !== 200) {
+          await response.body?.cancel();
+          throw new Refusal([401, 403, 404].includes(response.status) ? response.status : 502);
+        }
+        auditPage = await json(response);
+        validateSupportAuditPage(auditPage, scope.tenantId, grant[1]!, cursor, Date.now());
       } else if (grant) {
         if (grant[2]) {
           try {
@@ -436,6 +453,21 @@ export function createCompanySupportBrowserGatewayBackend(
         Date.now() >= Math.min(initial.authority.expiresAt, current.authority.expiresAt)
       )
         throw new Refusal(403);
+      if (auditPage !== undefined && grant) {
+        const payload = {
+          policy: 'synthetic-company-browser-support-audit-v1',
+          authority: current.authority,
+          page: auditPage,
+        };
+        validateCompanySupportBrowserAudit(
+          payload,
+          scope.tenantId,
+          grant[1]!,
+          grant[3] ?? null,
+          Date.now(),
+        );
+        return reply(200, payload);
+      }
       const payload = {
         policy: 'synthetic-company-browser-support-v1',
         authority: current.authority,
@@ -528,6 +560,14 @@ export function createCompanySupportBrowserGatewayFrontend(
       if (privateRequest) {
         if (url.pathname.endsWith('/session'))
           validateCompanySupportBrowserAccess(value, Date.now());
+        else if (grant?.[2]?.startsWith('/audit'))
+          validateCompanySupportBrowserAudit(
+            value,
+            c.tenantId,
+            grant[1]!,
+            grant[3] ?? null,
+            Date.now(),
+          );
         else validateCompanySupportBrowserView(value, c.tenantId, Date.now(), grant?.[1]);
         const after = await call('/company/support/api/session', sessionRequest(request));
         if (after.response.status !== 200) throw new Refusal(403);
@@ -542,7 +582,15 @@ export function createCompanySupportBrowserGatewayFrontend(
         )
           throw new Refusal(403);
         if (!url.pathname.endsWith('/session')) {
-          const view = validateCompanySupportBrowserView(value, c.tenantId, Date.now(), grant?.[1]);
+          const view = grant?.[2]?.startsWith('/audit')
+            ? validateCompanySupportBrowserAudit(
+                value,
+                c.tenantId,
+                grant[1]!,
+                grant[3] ?? null,
+                Date.now(),
+              )
+            : validateCompanySupportBrowserView(value, c.tenantId, Date.now(), grant?.[1]);
           if (view.authority.actorId !== current.authority.actorId) throw new Refusal(403);
         }
       } else {

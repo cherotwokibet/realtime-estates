@@ -1,6 +1,10 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { PLATFORM_SUPPORT_UUID, type validateCompanySupportBrowserView } from '@realtor/domain';
+import {
+  PLATFORM_SUPPORT_UUID,
+  type validateCompanySupportBrowserAudit,
+  type validateCompanySupportBrowserView,
+} from '@realtor/domain';
 import { createBrowserSignInClient } from '@realtor/browser-auth/client';
 import { authChange, authChangeEffect } from '@realtor/browser-auth/events';
 import {
@@ -13,6 +17,9 @@ export default function CompanySupportWorkspace() {
   const client = useRef(createCompanySupportClient());
   const [access, setAccess] = useState<CompanySupportAccess | null>(null);
   const [view, setView] = useState<View | null>(null);
+  const [audit, setAudit] = useState<ReturnType<typeof validateCompanySupportBrowserAudit> | null>(
+    null,
+  );
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
   const [operator, setOperator] = useState('');
@@ -31,6 +38,7 @@ export default function CompanySupportWorkspace() {
     active.current?.abort();
     setAccess(null);
     setView(null);
+    setAudit(null);
     setReady(false);
     setBusy(false);
     setOperator('');
@@ -102,6 +110,47 @@ export default function CompanySupportWorkspace() {
     );
     return () => clearTimeout(timer);
   }, [view]);
+  useEffect(() => {
+    if (!audit) return;
+    const timer = setTimeout(
+      () => setAudit(null),
+      Math.max(0, Math.min(audit.authority.expiresAt, audit.page.checkedAt + 15000) - Date.now()),
+    );
+    return () => clearTimeout(timer);
+  }, [audit]);
+  async function history(after: string | null) {
+    if (writing.current || logoutPending.current) return;
+    const grant = reference.trim();
+    if (!access || !PLATFORM_SUPPORT_UUID.test(grant)) return;
+    writing.current = true;
+    active.current?.abort();
+    const version = ++epoch.current,
+      controller = new AbortController();
+    active.current = controller;
+    setBusy(true);
+    setAudit(null);
+    setMessage('Reading company support audit�');
+    try {
+      const current = await client.current.access(controller.signal);
+      if (
+        current.authority.actorId !== access.authority.actorId ||
+        current.authority.tenantId !== access.authority.tenantId ||
+        current.csrf !== access.csrf
+      )
+        throw Error();
+      const page = await client.current.audit(current, grant, after, controller.signal);
+      if (version !== epoch.current || controller.signal.aborted) return;
+      setAccess(current);
+      setAudit(page);
+      setMessage('Audit page loaded. History reads do not create support-access events.');
+    } catch {
+      if (version === epoch.current)
+        clear('Current audit access could not be confirmed. Check company access again.');
+    } finally {
+      writing.current = false;
+      if (version === epoch.current) setBusy(false);
+    }
+  }
   async function run(
     action: 'check' | 'submit' | 'recover' | 'retry' | 'acknowledge' | 'read' | 'revoke',
   ) {
@@ -315,11 +364,19 @@ export default function CompanySupportWorkspace() {
             value={reference}
             onChange={(e) => {
               setView(null);
+              setAudit(null);
               setReference(e.target.value);
             }}
           />
         </label>
         <button disabled={busy || !access}>Read approval and audit</button>
+        <button
+          type="button"
+          disabled={busy || !access || !PLATFORM_SUPPORT_UUID.test(reference.trim())}
+          onClick={() => void history(null)}
+        >
+          Read audit history
+        </button>
         <button
           type="button"
           disabled={
@@ -334,6 +391,30 @@ export default function CompanySupportWorkspace() {
           Revoke support approval
         </button>
       </form>
+      {audit && (
+        <section aria-label="Support audit history">
+          <h2>Support audit history</h2>
+          <p>Approval reference: {audit.page.grantId}</p>
+          <ol>
+            {audit.page.items.map((a) => (
+              <li key={a.eventId}>
+                {a.kind} � {new Date(a.occurredAt).toISOString()} � {a.eventId}
+              </li>
+            ))}
+          </ol>
+          {audit.page.items.length === 0 && <p>No audit events in this page.</p>}
+          {audit.page.next !== null ? (
+            <button disabled={busy} onClick={() => void history(audit.page.next)}>
+              Older audit events
+            </button>
+          ) : (
+            <p>End of audit history.</p>
+          )}
+          <button disabled={busy} onClick={() => void history(null)}>
+            Latest audit events
+          </button>
+        </section>
+      )}
       {view?.state && (
         <section aria-label="Approval and audit">
           <h2>Approval and audit</h2>

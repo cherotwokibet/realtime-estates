@@ -382,3 +382,72 @@ export function validateCompanySupportBrowserView(
     state,
   };
 }
+
+/** Cursor is an immutable event reference, scoped by SQL to this company and grant. */
+export function validateSupportAuditPage(
+  value: unknown,
+  tenantId: string,
+  grantId: string,
+  after: string | null,
+  now: number,
+) {
+  const v = supportFields(value, [
+    'policy',
+    'tenantId',
+    'grantId',
+    'after',
+    'next',
+    'limit',
+    'checkedAt',
+    'items',
+  ]);
+  const checkedAt = ms(v.checkedAt);
+  if (
+    v.policy !== 'synthetic-company-support-audit-page-v1' ||
+    v.tenantId !== id(tenantId) ||
+    v.grantId !== id(grantId) ||
+    v.after !== (after === null ? null : id(after)) ||
+    v.limit !== 25 ||
+    checkedAt > now ||
+    now - checkedAt >= 15000 ||
+    !Array.isArray(v.items) ||
+    v.items.length > 25
+  )
+    throw Error('Invalid support audit page.');
+  const seen = new Set<string>();
+  let previous = checkedAt;
+  const items = v.items.map((item) => {
+    const a = supportFields(item, ['eventId', 'actorId', 'kind', 'occurredAt']);
+    const eventId = id(a.eventId),
+      actorId = id(a.actorId),
+      occurredAt = ms(a.occurredAt);
+    if (
+      eventId === after ||
+      seen.has(eventId) ||
+      occurredAt > previous ||
+      !['approved', 'revoked', 'support_summary_read'].includes(a.kind as string)
+    )
+      throw Error('Invalid audit event.');
+    seen.add(eventId);
+    previous = occurredAt;
+    return { eventId, actorId, kind: a.kind as SupportState['audit'][number]['kind'], occurredAt };
+  });
+  const next = v.next === null ? null : id(v.next);
+  if (next !== null && (items.length !== 25 || next !== items.at(-1)?.eventId))
+    throw Error('Invalid audit continuation.');
+  return { tenantId, grantId, after, next, limit: 25 as const, checkedAt, items };
+}
+export function validateCompanySupportBrowserAudit(
+  value: unknown,
+  tenantId: string,
+  grantId: string,
+  after: string | null,
+  now: number,
+) {
+  const v = supportFields(value, ['policy', 'authority', 'page']);
+  if (v.policy !== 'synthetic-company-browser-support-audit-v1')
+    throw Error('Invalid browser audit page.');
+  const authority = validateSupportSession(v.authority, now);
+  if (authority.tenantId !== id(tenantId)) throw Error('Crossed audit company.');
+  return { authority, page: validateSupportAuditPage(v.page, tenantId, grantId, after, now) };
+}

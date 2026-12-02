@@ -382,8 +382,7 @@ try {
     () => evaluate("document.body.innerText.includes('Finish approval recovery')"),
     'original receipt',
   );
-  const original = (await company.business.query('SELECT * FROM platform_private.support_grants'))
-    .rows;
+  const original = (await company.ownerQuery('SELECT * FROM platform_private.support_grants')).rows;
   assert.equal(original.length, 1);
   await click('Finish approval recovery');
   await until(
@@ -398,6 +397,52 @@ try {
   );
   checks.push(
     'Maintained company consent form retained a lost committed approval, recovered its exact original, acknowledged explicitly and revoked without a second approval POST.',
+  );
+  await company.ownerQuery(
+    "INSERT INTO platform_private.audit_events(tenant_id,grant_id,actor_id,kind) SELECT tenant_id,id,operator_id,'support_summary_read' FROM platform_private.support_grants CROSS JOIN generate_series(1,60) WHERE id=$1",
+    [original[0].id],
+  );
+  await click('Read audit history');
+  await until(
+    () => evaluate('!!document.querySelector(\'section[aria-label="Support audit history"]\')'),
+    'first audit history page',
+  );
+  assert.equal(
+    await evaluate(
+      'document.querySelectorAll(\'section[aria-label="Support audit history"] li\').length',
+    ),
+    25,
+  );
+  await click('Older audit events');
+  await until(
+    () => evaluate('!!document.querySelector(\'section[aria-label="Support audit history"]\')'),
+    'second audit history page',
+  );
+  assert.equal(
+    await evaluate(
+      'document.querySelectorAll(\'section[aria-label="Support audit history"] li\').length',
+    ),
+    25,
+  );
+  await click('Older audit events');
+  await until(
+    () => evaluate("document.body.innerText.includes('End of audit history.')"),
+    'last audit history page',
+  );
+  assert.equal(
+    await evaluate(
+      'document.querySelectorAll(\'section[aria-label="Support audit history"] li\').length',
+    ),
+    12,
+  );
+  assert.equal(
+    (await company.ownerQuery('SELECT count(*)::int AS n FROM platform_private.audit_events'))
+      .rows[0].n,
+    62,
+  );
+  assert.equal(company.sends(), 1);
+  checks.push(
+    'Explicit maintained audit navigation reads all 62 events in three bounded pages, including equal timestamps, with no approval replay or extra history-read audit.',
   );
   await company.role('agent');
   await until(

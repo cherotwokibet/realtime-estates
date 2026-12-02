@@ -6,6 +6,7 @@ import {
   validateSupportState,
   supportFields,
   validateSupportSession,
+  validateSupportAuditPage,
 } from '@realtor/domain';
 import type { VerifiedIdentity } from './auth.js';
 import type { TransactionDatabase } from './database.js';
@@ -47,12 +48,22 @@ export function createCompanySupportService(options: {
     try {
       const url = new URL(request.url),
         session = url.pathname === '/v1/company/support-session',
-        match = /^\/v1\/company\/support\/([0-9a-f-]+)(\/revoke)?$/.exec(url.pathname);
+        match = /^\/v1\/company\/support\/([0-9a-f-]+)(\/revoke|\/audit(?:\/([0-9a-f-]+))?)?$/.exec(
+          url.pathname,
+        );
       if (!session && (!match || !PLATFORM_SUPPORT_UUID.test(match[1]!)))
         return reply(404, { error: 'UNAVAILABLE' });
-      const revoke = !!match?.[2],
-        allow = session ? 'GET' : revoke ? 'POST' : 'GET, POST';
-      if (!(session ? ['GET'] : ['POST', ...(revoke ? [] : ['GET'])]).includes(request.method))
+      const revoke = match?.[2] === '/revoke',
+        audit = match?.[2]?.startsWith('/audit') === true,
+        cursor = match?.[3] ?? null;
+      if (cursor !== null && !PLATFORM_SUPPORT_UUID.test(cursor))
+        return reply(404, { error: 'UNAVAILABLE' });
+      const allow = session || audit ? 'GET' : revoke ? 'POST' : 'GET, POST';
+      if (
+        !(session || audit ? ['GET'] : ['POST', ...(revoke ? [] : ['GET'])]).includes(
+          request.method,
+        )
+      )
         return reply(405, { error: 'METHOD_NOT_ALLOWED' }, allow);
       let bad = false;
       request.headers.forEach((_v, k) => {
@@ -139,6 +150,38 @@ export function createCompanySupportService(options: {
             clock(),
           ),
         );
+      }
+      if (audit) {
+        const context = {
+            tenantId: options.tenantId,
+            actorId: principal.actorId,
+            correlationId: randomUUID(),
+          },
+          grant = match![1]!;
+        const result = await options.database.transaction(context, async (q) => {
+          const rows = await q.query('SELECT app_api.platform_support_audit_page($1,$2) AS value', [
+            grant,
+            cursor,
+          ]);
+          if (rows.rows.length !== 1) throw new Refusal(502);
+          return rows.rows[0]!.value;
+        });
+        validateSupportAuditPage(result, options.tenantId, grant, cursor, clock());
+        const fresh = await verify();
+        if (fresh.actorId !== principal.actorId || fresh.expiresAt !== principal.expiresAt)
+          throw new Refusal(401);
+        await options.database.transaction(context, async (q) => {
+          const rows = await q.query('SELECT app_api.platform_support_admin_authority() AS value');
+          if (rows.rows.length !== 1) throw new Refusal(502);
+          const a = supportFields(rows.rows[0]!.value, ['tenantId', 'actorId']);
+          if (a.tenantId !== context.tenantId || a.actorId !== context.actorId)
+            throw new Refusal(403);
+        });
+        const finished = clock();
+        if (finished < started || finished >= principal.expiresAt || request.signal.aborted)
+          throw new Refusal(401);
+        validateSupportAuditPage(result, options.tenantId, grant, cursor, finished);
+        return reply(200, result);
       }
       let command: ReturnType<typeof validateSupportApproval> | undefined;
       if (request.method === 'POST') {

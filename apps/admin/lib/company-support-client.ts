@@ -4,6 +4,7 @@ import {
   validateSupportApprovalOriginalCommand,
   validateCompanySupportBrowserAccess,
   validateCompanySupportBrowserView,
+  validateCompanySupportBrowserAudit,
   type SupportApprovalOriginalCommand,
 } from '@realtor/domain';
 import { readBrowserDecodedJson } from './browser-decoded-json.ts';
@@ -101,6 +102,31 @@ export function createCompanySupportClient(transport: typeof fetch = fetch) {
   }
   return Object.freeze({
     access,
+    audit: async (
+      current: CompanySupportAccess,
+      grant: string,
+      after: string | null,
+      signal: AbortSignal,
+    ) => {
+      if (
+        !PLATFORM_SUPPORT_UUID.test(grant) ||
+        (after !== null && !PLATFORM_SUPPORT_UUID.test(after))
+      )
+        throw new CompanySupportClientError('unavailable');
+      const value = validateCompanySupportBrowserAudit(
+        await request(
+          '/company/support/api/grants/' + grant + '/audit' + (after === null ? '' : '/' + after),
+          signal,
+        ),
+        current.authority.tenantId,
+        grant,
+        after,
+        Date.now(),
+      );
+      if (value.authority.actorId !== current.authority.actorId)
+        throw new CompanySupportClientError('access');
+      return value;
+    },
     original: (current: CompanySupportAccess, signal: AbortSignal) =>
       view('/company/support/api/original', current, signal),
     submit: (

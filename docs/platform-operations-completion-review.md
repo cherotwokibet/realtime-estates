@@ -1,3 +1,9 @@
+## 510 implementation candidate - 2 December 2026 EAT
+
+Paged history is implemented and locally verified across SQL, domain, service, company session gateway/client and maintained UI. Shared SQL cases cover 61 events across three pages, timestamp ties, crossed-grant cursor refusal and no pure-read audit writes. Held page cases cover logout/current SQL admin removal while preserving the original journal. The owned Windows Chromium flow navigated 62 events across three pages and preserved one approval write. The actual restricted PostgreSQL support gateway case now composes the new route with the real service and tests committed revocation after capture, retaining immutable consent expiry and two captured access attempts.
+
+Both actual PostgreSQL additions remain unrun until exact-source CI. On all-seven green, review task 10-3 against the table below and the accumulated exact-source evidence. Do not keep an implemented build task open solely because separate live-provider/IAM/device/UAT/cutover release gates remain open. Do not accept it before the required integration results are observed. Billing disabled, synthetic only, vendor/live resources preserved.
+
 # Platform operations implementation completion review
 
 1 December 2026, checkpoint 509. This review identifies remaining work; it does not accept task 10-3 or any launch gate. Exact-source CI for `0fc202da874dea2d0a961c499eff7eefbae6a16b` passed all seven jobs in run 46691779526. The network runtime reports 55 tests, including two new restricted PostgreSQL profile/original cases. The company and extended operator Linux browser flows passed.

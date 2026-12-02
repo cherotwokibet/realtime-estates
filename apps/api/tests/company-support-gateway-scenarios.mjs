@@ -44,12 +44,19 @@ export async function openCompanySupportGatewayFixture(
       'utf8',
     ),
   );
+  await business.exec(
+    await readFile(
+      new URL('../../../database/proposals/platform-support-audit-pages.sql', import.meta.url),
+      'utf8',
+    ),
+  );
   await business.query('INSERT INTO platform_private.operators(user_id) VALUES($1)', [operatorId]);
   const expiresAt = Date.now() + 3600000,
     storageKey = randomBytes(32).toString('hex');
   let active = true,
     lost = false,
     hold = null,
+    auditHold = null,
     sends = 0;
   const bridge = createFirebaseBrowserIdentity(
     { projectId, applicationOrigin: app, tenantId: T, allowLoopbackHttpForTests: true },
@@ -86,6 +93,11 @@ export async function openCompanySupportGatewayFixture(
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       }),
     );
+    if (path.includes('/audit') && auditHold) {
+      auditHold.arrive();
+      await auditHold.promise;
+      auditHold = null;
+    }
     if (method === 'POST' && !path.endsWith('/revoke')) {
       sends++;
       if (response.status === 200 && lost) {
@@ -183,6 +195,7 @@ export async function openCompanySupportGatewayFixture(
   return {
     identity,
     business,
+    ownerQuery: (...args) => serial(() => business.query(...args)),
     transaction: (c, fn) =>
       serial(() => asActor(business, c.tenantId, c.actorId, () => fn(business))),
     jar,
@@ -208,6 +221,19 @@ export async function openCompanySupportGatewayFixture(
     async restart() {
       await harness.close();
       harness = await start();
+    },
+    async holdAudit() {
+      let release, arrive;
+      const reached = new Promise((r) => {
+        arrive = r;
+      });
+      auditHold = {
+        arrive,
+        promise: new Promise((r) => {
+          release = r;
+        }),
+      };
+      return { reached, release };
     },
     async hold() {
       let release, arrive;
