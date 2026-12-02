@@ -1,3 +1,11 @@
+## Published platform operations build acceptance 510 - 2 December 2026 EAT
+
+Private dashboard 00f259455885d92032fe30585a23ca203db71aae/version 414 deployed successfully as appgdep_6b0f69872e08819185c46ef2ea50421e. Authenticated heading and 60% published progress verified. All 1114 prior notes and every manual field/27 checked tasks survived; 1116 notes exported without overwriting earlier exports. Three tracker tests, actual export replay, selected proof bytes, implementation review bytes and unchanged Android archive hash passed. Receipt: docs/evidence/pilot510-publication.json.
+
+Source fdb6fd1013279c6b3218bfee774fdcf3e9cf336a passed all seven CI 46778630865 jobs. Twelve local reports, compiled admin build and owned Windows 62-event/three-page audit browser passed. Linux browser regression and the new restricted PostgreSQL pagination case plus extended real support-gateway/committed-revocation case passed; 56 network-suite reports include 55 existing. Full written 10-3 implementation review accepted the separate directory, named bounded consent, encrypted original recovery, current session/authority checks, audited minimal support reads, immutable expiry and paged company history. This closes the build task only.
+
+Provider responses are injected; no live Google verification, managed deployment/IAM, real enrollment, native-device, UAT or cutover pass is claimed. Billing stays disabled. Accepted implementation is 58/97 (60%); all 14 launch gates remain open. KES 10,000 baseline and vendor/live resources preserved. Next automate company onboarding and continue remaining authorized web/mobile/handover work. Root continues the active 100% goal.
+
 ## Verified platform operations implementation 510 - 2 December 2026 EAT
 
 Exact source fdb6fd1013279c6b3218bfee774fdcf3e9cf336a passed all seven CI 46778630865 jobs. Twelve local reports, compiled admin build and owned Windows 62-event/three-page history browser passed. The same Linux company flow and all existing operator/support cohorts passed. The actual restricted PostgreSQL pagination case and extended real support-service gateway case passed; the runtime reports 56 network tests including 55 existing. Held revoked support results are withheld while original expiry remains unchanged; pure history adds no audit or approval writes.
