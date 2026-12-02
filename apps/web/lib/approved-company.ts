@@ -7,6 +7,7 @@ import {
 import { publicCompanyInfo, type PublicCompanyInfo } from './public-company.ts';
 import { tenantBrand, tenantThemeCss } from './tenant.ts';
 import { cache } from 'react';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 type Env = Readonly<Record<string, string | undefined>>;
 type Result = {
   status: 'absent' | 'ready' | 'unavailable';
@@ -27,8 +28,19 @@ async function readApprovedCompanyUncached(
   try {
     if (env.NODE_ENV !== 'development' || env.WEB_COMPANY_SETTINGS_MODE !== 'synthetic-v1')
       throw Error('Development boundary.');
-    const expected = IDS[env.TENANT_SLUG ?? 'realtime-estates'];
-    if (!expected) throw Error('Configured company required.');
+    const deployment = resolveDeploymentCompany(env);
+    if (deployment.manifest.status === 'invalid') throw Error('Invalid deployment manifest.');
+    const expected =
+      deployment.manifest.status === 'configured'
+        ? deployment.manifest.manifest.brand.tenantId
+        : deployment.demoSlug
+          ? IDS[deployment.demoSlug]
+          : undefined;
+    if (
+      !expected ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(expected)
+    )
+      throw Error('Configured company UUID required.');
     const origin = new URL(env.WEB_COMPANY_SETTINGS_ORIGIN ?? '');
     if (
       origin.protocol !== 'http:' ||

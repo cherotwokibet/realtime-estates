@@ -4,7 +4,6 @@ import {
   validateTenantBrandConfig,
   type TenantBrandConfig,
 } from '@realtor/domain';
-import type { DemoTenantSlug } from '@realtor/demo';
 import {
   parseDeploymentJson,
   validatePublicCompanyContent,
@@ -14,7 +13,7 @@ import {
 /** A deployment-scoped presentation manifest. It cannot select data or authorize services. */
 export type TenantManifest = Readonly<{
   policy: 'realtor-tenant-manifest-v1';
-  slug: DemoTenantSlug;
+  slug: string;
   brand: TenantBrandConfig;
   theme: ReturnType<typeof createBrandTheme>;
   themeCss: Readonly<Record<string, string>>;
@@ -55,11 +54,18 @@ function exactRecord(input: unknown, required: readonly string[], optional: read
 /** Validate trusted deployment JSON; browser input never reaches this resolver. */
 export function resolveTenantManifest(
   source: unknown,
-  configuredSlug: DemoTenantSlug,
+  configuredSlug: string,
 ): TenantManifestResolution {
   if (source === undefined) return Object.freeze({ status: 'absent' });
   try {
-    if (typeof source !== 'string' || !source) return invalid();
+    if (
+      typeof source !== 'string' ||
+      !source ||
+      typeof configuredSlug !== 'string' ||
+      configuredSlug.length > 63 ||
+      !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(configuredSlug)
+    )
+      return invalid();
     const root = exactRecord(
       parseDeploymentJson(source),
       ['policy', 'slug', 'brand', 'features'],

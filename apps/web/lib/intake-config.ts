@@ -1,10 +1,10 @@
-import { resolveDemoTenantSlug } from '@realtor/demo';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 export const SYNTHETIC_INTAKE_NOTICE = 'synthetic-staff-notice-v1';
 /** Deployment settings only. No staff identity is needed or accepted by the public application. */
 export function publicIntakeConfig(env: Readonly<Record<string, string | undefined>>) {
   if (env.NODE_ENV !== 'development' || env.WEB_ENQUIRY_PREVIEW_MODE !== 'synthetic-v1')
     throw new Error('Synthetic intake is unavailable.');
-  const tenantSlug = resolveDemoTenantSlug(env.TENANT_SLUG);
+  const tenantSlug = resolveDeploymentCompany(env).slug;
   if (
     env.WEB_ENQUIRY_PROPERTY_MODE !== undefined &&
     env.WEB_ENQUIRY_PROPERTY_MODE !== '' &&

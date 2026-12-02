@@ -1,5 +1,5 @@
 import { propertyLinkOrigin, propertyLinkPathPrefix, previewApplicationId } from '@realtor/domain';
-import { resolveDemoTenantSlug } from '@realtor/demo';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 
 export function readPropertyAssociation(
   platform: 'android' | 'ios',
@@ -12,7 +12,7 @@ export function readPropertyAssociation(
 
   try {
     propertyLinkOrigin(env.WEB_PUBLIC_ORIGIN);
-    const appId = previewApplicationId(resolveDemoTenantSlug(env.TENANT_SLUG));
+    const appId = previewApplicationId(resolveDeploymentCompany(env).slug);
     if (platform === 'android') {
       const fingerprint = env.WEB_APP_LINKS_ANDROID_SHA256;
       if (!fingerprint || !/^(?:[0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(fingerprint))

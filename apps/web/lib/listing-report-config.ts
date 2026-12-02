@@ -1,4 +1,4 @@
-import { resolveDemoTenantSlug } from '@realtor/demo';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 import { authorizePublicIntake } from './intake-config.ts';
 /** Explicit disposable mode only; public runtime never receives a staff credential. */
 export function listingReportConfig(env: Readonly<Record<string, string | undefined>>) {
@@ -9,7 +9,7 @@ export function listingReportConfig(env: Readonly<Record<string, string | undefi
     env.WEB_CATALOGUE_DATA !== 'synthetic'
   )
     throw Error('Listing reports unavailable.');
-  const tenantSlug = resolveDemoTenantSlug(env.TENANT_SLUG),
+  const tenantSlug = resolveDeploymentCompany(env).slug,
     origin = new URL(env.WEB_REPORT_API_ORIGIN ?? '');
   if (
     origin.protocol !== 'http:' ||

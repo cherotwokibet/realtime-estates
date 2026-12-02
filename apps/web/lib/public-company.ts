@@ -1,11 +1,11 @@
-import { getDemoBrand, resolveDemoTenantSlug, type DemoTenantSlug } from '@realtor/demo';
+import { getDemoBrand, type DemoTenantSlug } from '@realtor/demo';
 import { resolveCatalogueConfig } from './catalogue-config.ts';
 import { publicIntakeConfig } from './intake-config.ts';
 import {
   resolvePublicCompanyContent,
   type PublicCompanyContent,
 } from './public-company-content.ts';
-import { resolveTenantManifest } from './tenant-manifest.ts';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 
 export type PublicAdvisor = Readonly<{
   id: string;
@@ -15,7 +15,7 @@ export type PublicAdvisor = Readonly<{
   source: 'synthetic' | 'configuration';
 }>;
 export type PublicCompanyInfo = Readonly<{
-  slug: DemoTenantSlug;
+  slug: string;
   name: string;
   mode: 'demo' | 'connected' | 'unavailable';
   synthetic: boolean;
@@ -35,10 +35,11 @@ const advisorIds: Readonly<Record<DemoTenantSlug, string>> = Object.freeze({
 export function publicCompanyInfo(
   environment: Readonly<Record<string, string | undefined>>,
 ): PublicCompanyInfo {
-  const slug = resolveDemoTenantSlug(environment.TENANT_SLUG);
+  const deployment = resolveDeploymentCompany(environment),
+    slug = deployment.slug;
   const catalogue = resolveCatalogueConfig(environment);
   const synthetic = catalogue.status === 'ready' && catalogue.config.dataKind === 'synthetic';
-  const manifest = resolveTenantManifest(environment.TENANT_MANIFEST_JSON, slug);
+  const manifest = deployment.manifest;
   const resolution =
     manifest.status === 'invalid'
       ? manifest
@@ -74,10 +75,13 @@ export function publicCompanyInfo(
       ? content.advisors.map((advisor) =>
           Object.freeze({ ...advisor, source: 'configuration' as const }),
         )
-      : resolution.status === 'absent' && synthetic && manifest.status === 'absent'
+      : resolution.status === 'absent' &&
+          synthetic &&
+          manifest.status === 'absent' &&
+          deployment.demoSlug !== null
         ? [
             Object.freeze({
-              id: advisorIds[slug],
+              id: advisorIds[deployment.demoSlug!],
               name: 'Sample property advisor',
               role: 'Synthetic profile for interface testing',
               bio: null,
@@ -96,7 +100,7 @@ export function publicCompanyInfo(
     name:
       manifest.status === 'configured'
         ? manifest.manifest.brand.companyName
-        : getDemoBrand(slug).name,
+        : getDemoBrand(deployment.demoSlug!).name,
     mode: catalogue.status === 'ready' ? catalogue.config.mode : 'unavailable',
     synthetic,
     contentStatus: resolution.status,

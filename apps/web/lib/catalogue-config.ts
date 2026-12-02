@@ -1,5 +1,6 @@
 import { RealtorApiClient } from '@realtor/api-client';
-import { resolveDemoTenantSlug, type DemoTenantSlug } from '@realtor/demo';
+import type { DemoTenantSlug } from '@realtor/demo';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 
 export interface CatalogueEnvironment {
   readonly WEB_CATALOGUE_MODE?: string;
@@ -9,6 +10,7 @@ export interface CatalogueEnvironment {
   readonly WEB_CATALOGUE_REFERENCE?: string;
   readonly WEB_CATALOGUE_SEARCH?: string;
   readonly TENANT_SLUG?: string;
+  readonly TENANT_MANIFEST_JSON?: string;
   readonly NODE_ENV?: string;
 }
 export type CatalogueDataKind = 'synthetic' | 'unspecified';
@@ -16,7 +18,7 @@ export type CatalogueConfig =
   | { readonly mode: 'demo'; readonly tenantSlug: DemoTenantSlug; readonly dataKind: 'synthetic' }
   | {
       readonly mode: 'connected';
-      readonly tenantSlug: DemoTenantSlug;
+      readonly tenantSlug: string;
       readonly dataKind: CatalogueDataKind;
       readonly apiOrigin: string;
       readonly allowLoopbackHttp: boolean;
@@ -39,7 +41,11 @@ export function resolveCatalogueConfig(
   try {
     const mode = environment.WEB_CATALOGUE_MODE ?? 'demo';
     if (mode !== 'demo' && mode !== 'connected') throw new Error('Unsupported mode');
-    const tenantSlug = resolveDemoTenantSlug(environment.TENANT_SLUG);
+    const deployment = resolveDeploymentCompany(environment),
+      tenantSlug = deployment.slug;
+    if (deployment.manifest.status === 'invalid') throw Error('Invalid deployment manifest.');
+    if (mode === 'demo' && deployment.demoSlug === null)
+      throw Error('Demo data requires a registered synthetic company.');
     const dataKind = environment.WEB_CATALOGUE_DATA ?? 'unspecified';
     if (dataKind !== 'synthetic' && dataKind !== 'unspecified')
       throw new Error('Unsupported data declaration');
@@ -58,7 +64,7 @@ export function resolveCatalogueConfig(
     if (mode === 'demo')
       return Object.freeze({
         status: 'ready',
-        config: Object.freeze({ mode, tenantSlug, dataKind: 'synthetic' }),
+        config: Object.freeze({ mode, tenantSlug: deployment.demoSlug!, dataKind: 'synthetic' }),
       });
     const optIn = environment.ALLOW_LOOPBACK_API;
     if (optIn !== undefined && optIn !== 'true' && optIn !== 'false')

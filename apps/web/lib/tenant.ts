@@ -1,8 +1,12 @@
-import { getDemoBrand, getDemoThemeCss, resolveDemoTenantSlug } from '@realtor/demo';
-import { resolveTenantManifest } from './tenant-manifest.ts';
+import { getDemoBrand, getDemoThemeCss } from '@realtor/demo';
+import { resolveDeploymentCompany } from './deployment-company.ts';
 // Server build/deployment context; posted tenant IDs never select protected data.
-export const tenantSlug = resolveDemoTenantSlug(process.env.TENANT_SLUG);
-export const tenantManifest = resolveTenantManifest(process.env.TENANT_MANIFEST_JSON, tenantSlug);
+const deploymentCompany = resolveDeploymentCompany({
+  TENANT_SLUG: process.env.TENANT_SLUG,
+  TENANT_MANIFEST_JSON: process.env.TENANT_MANIFEST_JSON,
+});
+export const tenantSlug = deploymentCompany.slug;
+export const tenantManifest = deploymentCompany.manifest;
 if (tenantManifest.status === 'invalid')
   throw new Error('TENANT_MANIFEST_JSON must be a valid manifest for the configured tenant.');
 export const tenantBrand =
@@ -18,8 +22,8 @@ export const tenantBrand =
           .join('')
           .toUpperCase(),
       }
-    : getDemoBrand(tenantSlug);
+    : getDemoBrand(deploymentCompany.demoSlug!);
 export const tenantThemeCss =
   tenantManifest.status === 'configured'
     ? tenantManifest.manifest.themeCss
-    : getDemoThemeCss(tenantSlug);
+    : getDemoThemeCss(deploymentCompany.demoSlug!);
