@@ -1,0 +1,680 @@
+﻿2026-12-02T03:00:07.5485907Z Current runner version: '2.338.2'
+2026-12-02T03:00:07.5505296Z ##[group]Runner Image Provisioner
+2026-12-02T03:00:07.5505915Z Hosted Compute Agent
+2026-12-02T03:00:07.5506440Z Version: 20261111.635
+2026-12-02T03:00:07.5506906Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-02T03:00:07.5507405Z Build Date: 2026-11-11T01:49:01Z
+2026-12-02T03:00:07.5507917Z Worker ID: {2f4c065e-1642-4e72-bbdc-6d990f7a1b1f}
+2026-12-02T03:00:07.5508474Z Region: us-west-2
+2026-12-02T03:00:07.5509224Z Cloud: AWS
+2026-12-02T03:00:07.5509599Z ##[endgroup]
+2026-12-02T03:00:07.5510520Z ##[group]Operating System
+2026-12-02T03:00:07.5511213Z Ubuntu
+2026-12-02T03:00:07.5511576Z 24.04.5
+2026-12-02T03:00:07.5511969Z LTS
+2026-12-02T03:00:07.5512355Z ##[endgroup]
+2026-12-02T03:00:07.5512729Z ##[group]Runner Image
+2026-12-02T03:00:07.5513160Z Image: ubuntu-24.04
+2026-12-02T03:00:07.5513551Z Version: 20261122.23.1
+2026-12-02T03:00:07.5514493Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261122.23/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-02T03:00:07.5515569Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261122.23
+2026-12-02T03:00:07.5516241Z ##[endgroup]
+2026-12-02T03:00:07.5517079Z ##[group]GITHUB_TOKEN Permissions
+2026-12-02T03:00:07.5518975Z Contents: read
+2026-12-02T03:00:07.5519387Z Metadata: read
+2026-12-02T03:00:07.5519797Z ##[endgroup]
+2026-12-02T03:00:07.5521462Z Secret source: Actions
+2026-12-02T03:00:07.5522107Z Cache mode: write
+2026-12-02T03:00:07.5522643Z Prepare workflow directory
+2026-12-02T03:00:07.5753364Z Prepare all required actions
+2026-12-02T03:00:07.5805310Z Getting action download info
+2026-12-02T03:00:08.0423021Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-02T03:00:09.8234898Z Download action repository 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1' (SHA:949feb2413d6458794dcd2491c4babbbce0c15c1)
+2026-12-02T03:00:10.1262380Z Complete job name: verify
+2026-12-02T03:00:10.2076368Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-02T03:00:10.2077890Z with:
+2026-12-02T03:00:10.2078919Z   persist-credentials: false
+2026-12-02T03:00:10.2079834Z   fetch-depth: 2
+2026-12-02T03:00:10.2080657Z   repository: cherotwokibet/realtime-estates
+2026-12-02T03:00:10.2087052Z   token: ***
+2026-12-02T03:00:10.2087854Z   ssh-strict: true
+2026-12-02T03:00:10.2088594Z   ssh-user: git
+2026-12-02T03:00:10.2089522Z   clean: true
+2026-12-02T03:00:10.2090297Z   sparse-checkout-cone-mode: true
+2026-12-02T03:00:10.2091156Z   fetch-tags: false
+2026-12-02T03:00:10.2091946Z   show-progress: true
+2026-12-02T03:00:10.2092713Z   lfs: false
+2026-12-02T03:00:10.2093429Z   submodules: false
+2026-12-02T03:00:10.2094215Z   set-safe-directory: true
+2026-12-02T03:00:10.2095070Z   allow-unsafe-pr-checkout: false
+2026-12-02T03:00:10.2096191Z ##[endgroup]
+2026-12-02T03:00:13.6254288Z Syncing repository: cherotwokibet/realtime-estates
+2026-12-02T03:00:13.6255747Z ##[group]Getting Git version info
+2026-12-02T03:00:13.6256174Z Working directory is '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-02T03:00:13.6256828Z [command]/usr/bin/git version
+2026-12-02T03:00:13.9464449Z git version 2.56.1
+2026-12-02T03:00:13.9479997Z ##[endgroup]
+2026-12-02T03:00:13.9488975Z Temporarily overriding HOME='/home/runner/work/_temp/de45f2e9-d298-4d96-be06-4e33d8e4c4c1' before making global git config changes
+2026-12-02T03:00:13.9490165Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T03:00:13.9493826Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-02T03:00:13.9891734Z Deleting the contents of '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-02T03:00:13.9894639Z ##[group]Determining repository object format
+2026-12-02T03:00:13.9895858Z ##[endgroup]
+2026-12-02T03:00:13.9896471Z ##[group]Initializing the repository
+2026-12-02T03:00:13.9900821Z [command]/usr/bin/git init /home/runner/work/realtime-estates/realtime-estates
+2026-12-02T03:00:14.0395542Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-02T03:00:14.0396238Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-02T03:00:14.0396707Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-02T03:00:14.0397136Z hint: call:
+2026-12-02T03:00:14.0397379Z hint:
+2026-12-02T03:00:14.0397699Z hint: 	git config --global init.defaultBranch <name>
+2026-12-02T03:00:14.0398038Z hint:
+2026-12-02T03:00:14.0398370Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-02T03:00:14.0399214Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-02T03:00:14.0399734Z hint:
+2026-12-02T03:00:14.0399985Z hint: 	git branch -m <name>
+2026-12-02T03:00:14.0400335Z hint:
+2026-12-02T03:00:14.0400863Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-02T03:00:14.0401667Z Initialized empty Git repository in /home/runner/work/realtime-estates/realtime-estates/.git/
+2026-12-02T03:00:14.0409519Z [command]/usr/bin/git remote add origin https://github.com/cherotwokibet/realtime-estates
+2026-12-02T03:00:14.0451744Z ##[endgroup]
+2026-12-02T03:00:14.0452348Z ##[group]Disabling automatic garbage collection
+2026-12-02T03:00:14.0454871Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-02T03:00:14.0478795Z ##[endgroup]
+2026-12-02T03:00:14.0479410Z ##[group]Setting up auth
+2026-12-02T03:00:14.0479772Z Removing SSH command configuration
+2026-12-02T03:00:14.0483419Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T03:00:14.0510621Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T03:00:14.4404079Z Removing HTTP extra header
+2026-12-02T03:00:14.4409258Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T03:00:14.4437543Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T03:00:14.4592609Z Removing includeIf entries pointing to credentials config files
+2026-12-02T03:00:14.4596033Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T03:00:14.4620783Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T03:00:14.4774306Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-02T03:00:14.4803151Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path /home/runner/work/_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:14.4827336Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:14.4851175Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:14.4875189Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:14.4894738Z ##[endgroup]
+2026-12-02T03:00:14.4895454Z ##[group]Fetching the repository
+2026-12-02T03:00:14.4900373Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=2 origin +d555e3c7c733f55410d1ba5e557593de0d33f048:refs/remotes/origin/main
+2026-12-02T03:00:16.6607350Z From https://github.com/cherotwokibet/realtime-estates
+2026-12-02T03:00:16.6608058Z  * [new ref]         d555e3c7c733f55410d1ba5e557593de0d33f048 -> origin/main
+2026-12-02T03:00:16.6615424Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-02T03:00:16.6651522Z   origin/main
+2026-12-02T03:00:16.6656677Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-02T03:00:16.6677111Z d555e3c7c733f55410d1ba5e557593de0d33f048
+2026-12-02T03:00:16.6687712Z ##[endgroup]
+2026-12-02T03:00:16.6688351Z ##[group]Determining the checkout info
+2026-12-02T03:00:16.6689149Z ##[endgroup]
+2026-12-02T03:00:16.6689470Z [command]/usr/bin/git sparse-checkout disable
+2026-12-02T03:00:16.6736471Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-02T03:00:16.6758521Z ##[group]Checking out the ref
+2026-12-02T03:00:16.6761375Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-02T03:00:17.0266305Z Switched to a new branch 'main'
+2026-12-02T03:00:17.0271972Z branch 'main' set up to track 'origin/main'.
+2026-12-02T03:00:17.0289445Z ##[endgroup]
+2026-12-02T03:00:17.0334606Z [command]/usr/bin/git log -1 --format=%H
+2026-12-02T03:00:17.0357249Z d555e3c7c733f55410d1ba5e557593de0d33f048
+2026-12-02T03:00:17.0376860Z ##[group]Removing auth
+2026-12-02T03:00:17.0377567Z Removing SSH command configuration
+2026-12-02T03:00:17.0378114Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T03:00:17.0396651Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T03:00:17.0559483Z Removing HTTP extra header
+2026-12-02T03:00:17.0563034Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T03:00:17.0586133Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T03:00:17.0738166Z Removing includeIf entries pointing to credentials config files
+2026-12-02T03:00:17.0744006Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T03:00:17.0764396Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-02T03:00:17.0765295Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-02T03:00:17.0765914Z includeif.gitdir:/github/workspace/.git.path
+2026-12-02T03:00:17.0766352Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-02T03:00:17.0771041Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-02T03:00:17.0788932Z /home/runner/work/_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:17.0800862Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-3344ecb8\-9672\-4a7c\-a6a3\-4dd0e6992b9a\.config
+2026-12-02T03:00:17.0826173Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-02T03:00:17.0843791Z /home/runner/work/_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:17.0849326Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-3344ecb8\-9672\-4a7c\-a6a3\-4dd0e6992b9a\.config
+2026-12-02T03:00:17.0874731Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-02T03:00:17.0893116Z /github/runner_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:17.0897908Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-3344ecb8\-9672\-4a7c\-a6a3\-4dd0e6992b9a\.config
+2026-12-02T03:00:17.0922304Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-02T03:00:17.0938853Z /github/runner_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config
+2026-12-02T03:00:17.0943841Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-3344ecb8\-9672\-4a7c\-a6a3\-4dd0e6992b9a\.config
+2026-12-02T03:00:17.0967609Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T03:00:17.1117154Z Removing credentials config '/home/runner/work/_temp/git-credentials-3344ecb8-9672-4a7c-a6a3-4dd0e6992b9a.config'
+2026-12-02T03:00:17.1122307Z ##[endgroup]
+2026-12-02T03:00:17.1274963Z ##[group]Run node scripts/ci/plan.mjs
+2026-12-02T03:00:17.1275396Z [36;1mnode scripts/ci/plan.mjs[0m
+2026-12-02T03:00:17.6656328Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:17.6656652Z ##[endgroup]
+2026-12-02T03:00:20.7827189Z {"verify":true,"web":true,"admin":true,"mobile":true,"reason":"shared-tooling-or-unknown-change"}
+2026-12-02T03:00:20.7939216Z ##[group]Run node --test scripts/ci/plan.test.mjs scripts/ci/test-suite-group.test.mjs
+2026-12-02T03:00:20.7939777Z [36;1mnode --test scripts/ci/plan.test.mjs scripts/ci/test-suite-group.test.mjs[0m
+2026-12-02T03:00:20.7964479Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:20.7964764Z ##[endgroup]
+2026-12-02T03:00:20.8770118Z TAP version 13
+2026-12-02T03:00:21.1612950Z # Subtest: formatting preserves immutable source evidence and deterministic generated indexes while keeping application code checked
+2026-12-02T03:00:21.1616038Z ok 1 - formatting preserves immutable source evidence and deterministic generated indexes while keeping application code checked
+2026-12-02T03:00:21.1616958Z   ---
+2026-12-02T03:00:21.1622593Z   duration_ms: 2.412858
+2026-12-02T03:00:21.1623085Z   type: 'test'
+2026-12-02T03:00:21.1623382Z   ...
+2026-12-02T03:00:21.1627832Z # Subtest: all documentation/evidence formats and one-shot tracker scripts avoid application runners
+2026-12-02T03:00:21.1629514Z ok 2 - all documentation/evidence formats and one-shot tracker scripts avoid application runners
+2026-12-02T03:00:21.1630233Z   ---
+2026-12-02T03:00:21.1630540Z   duration_ms: 0.685378
+2026-12-02T03:00:21.1630840Z   type: 'test'
+2026-12-02T03:00:21.1631175Z   ...
+2026-12-02T03:00:21.1631803Z # Subtest: runtime code always requires the full tests/types with only affected frontend production builds
+2026-12-02T03:00:21.1632685Z ok 3 - runtime code always requires the full tests/types with only affected frontend production builds
+2026-12-02T03:00:21.1633361Z   ---
+2026-12-02T03:00:21.1633740Z   duration_ms: 0.315569
+2026-12-02T03:00:21.1634212Z   type: 'test'
+2026-12-02T03:00:21.1634578Z   ...
+2026-12-02T03:00:21.1635275Z # Subtest: shared packages, lockfiles, workflow/planner changes and unknown/ambiguous paths fail closed to full verification
+2026-12-02T03:00:21.1636420Z ok 4 - shared packages, lockfiles, workflow/planner changes and unknown/ambiguous paths fail closed to full verification
+2026-12-02T03:00:21.1637134Z   ---
+2026-12-02T03:00:21.1637561Z   duration_ms: 0.228718
+2026-12-02T03:00:21.1637952Z   type: 'test'
+2026-12-02T03:00:21.1638331Z   ...
+2026-12-02T03:00:21.1639271Z # Subtest: real Git diff includes every commit and deleted runtime paths, not only the final documentation commit
+2026-12-02T03:00:21.1640185Z ok 5 - real Git diff includes every commit and deleted runtime paths, not only the final documentation commit
+2026-12-02T03:00:21.1641262Z   ---
+2026-12-02T03:00:21.1641562Z   duration_ms: 156.749356
+2026-12-02T03:00:21.1641935Z   type: 'test'
+2026-12-02T03:00:21.1642255Z   ...
+2026-12-02T03:00:21.1642816Z # Subtest: real documentation-only Git diff skips bundles while absent/unrelated/unknown events require full checks
+2026-12-02T03:00:21.1643877Z ok 6 - real documentation-only Git diff skips bundles while absent/unrelated/unknown events require full checks
+2026-12-02T03:00:21.1644360Z   ---
+2026-12-02T03:00:21.1644610Z   duration_ms: 71.448128
+2026-12-02T03:00:21.1644882Z   type: 'test'
+2026-12-02T03:00:21.1645148Z   ...
+2026-12-02T03:00:21.1645522Z # Subtest: renaming runtime content into documentation cannot bypass full tests
+2026-12-02T03:00:21.1646099Z ok 7 - renaming runtime content into documentation cannot bypass full tests
+2026-12-02T03:00:21.1646536Z   ---
+2026-12-02T03:00:21.1646777Z   duration_ms: 25.228179
+2026-12-02T03:00:21.1647033Z   type: 'test'
+2026-12-02T03:00:21.1647238Z   ...
+2026-12-02T03:00:21.1647642Z # Subtest: workflow preserves required verify result, concurrency, pinned actions, cache, full tests/types and explicit manual full run
+2026-12-02T03:00:21.1648334Z ok 8 - workflow preserves required verify result, concurrency, pinned actions, cache, full tests/types and explicit manual full run
+2026-12-02T03:00:21.1649110Z   ---
+2026-12-02T03:00:21.1649343Z   duration_ms: 0.613989
+2026-12-02T03:00:21.1649567Z   type: 'test'
+2026-12-02T03:00:21.1649753Z   ...
+2026-12-02T03:00:21.1650293Z # Subtest: combined integration job retains real SQL tests before packaging and the positive API image check
+2026-12-02T03:00:21.1650856Z ok 9 - combined integration job retains real SQL tests before packaging and the positive API image check
+2026-12-02T03:00:21.1651236Z   ---
+2026-12-02T03:00:21.1651451Z   duration_ms: 0.438022
+2026-12-02T03:00:21.1651667Z   type: 'test'
+2026-12-02T03:00:21.1651920Z   ...
+2026-12-02T03:00:21.3974345Z # Subtest: parallel CI includes every canonical serial test command exactly once across isolated groups
+2026-12-02T03:00:21.3975885Z ok 10 - parallel CI includes every canonical serial test command exactly once across isolated groups
+2026-12-02T03:00:21.3976526Z   ---
+2026-12-02T03:00:21.3976809Z   duration_ms: 1.883055
+2026-12-02T03:00:21.3977151Z   type: 'test'
+2026-12-02T03:00:21.3977411Z   ...
+2026-12-02T03:00:21.3977890Z # Subtest: missing, duplicated, new or shell-modified test commands fail closed to coverage review
+2026-12-02T03:00:21.3978493Z ok 11 - missing, duplicated, new or shell-modified test commands fail closed to coverage review
+2026-12-02T03:00:21.3979094Z   ---
+2026-12-02T03:00:21.3979371Z   duration_ms: 0.249172
+2026-12-02T03:00:21.3979644Z   type: 'test'
+2026-12-02T03:00:21.3980231Z   ...
+2026-12-02T03:00:21.3980658Z # Subtest: workflow runs every isolated test group and gates the required result on matrix success
+2026-12-02T03:00:21.3981207Z ok 12 - workflow runs every isolated test group and gates the required result on matrix success
+2026-12-02T03:00:21.3981615Z   ---
+2026-12-02T03:00:21.3981864Z   duration_ms: 0.253079
+2026-12-02T03:00:21.3982144Z   type: 'test'
+2026-12-02T03:00:21.3982597Z   ...
+2026-12-02T03:00:21.3983145Z # Subtest: preview isolation compiles the imported web test helpers before dev HTTP tests
+2026-12-02T03:00:21.3983866Z ok 13 - preview isolation compiles the imported web test helpers before dev HTTP tests
+2026-12-02T03:00:21.3984383Z   ---
+2026-12-02T03:00:21.3984688Z   duration_ms: 0.145022
+2026-12-02T03:00:21.3985015Z   type: 'test'
+2026-12-02T03:00:21.3985304Z   ...
+2026-12-02T03:00:21.3985518Z 1..13
+2026-12-02T03:00:21.3985751Z # tests 13
+2026-12-02T03:00:21.3986035Z # suites 0
+2026-12-02T03:00:21.3986281Z # pass 13
+2026-12-02T03:00:21.3986501Z # fail 0
+2026-12-02T03:00:21.3986716Z # cancelled 0
+2026-12-02T03:00:21.3987010Z # skipped 0
+2026-12-02T03:00:21.3987270Z # todo 0
+2026-12-02T03:00:21.3987528Z # duration_ms 567.428093
+2026-12-02T03:00:21.4064495Z ##[group]Run node -e "if(process.env.PLAN_RESULT!=='success'||!['true','false'].includes(process.env.EXPECT_TESTS)||(process.env.EXPECT_TESTS==='true'?process.env.TESTS_RESULT!=='success':process.env.TESTS_RESULT!=='skipped'))process.exit(1)"
+2026-12-02T03:00:21.4065738Z [36;1mnode -e "if(process.env.PLAN_RESULT!=='success'||!['true','false'].includes(process.env.EXPECT_TESTS)||(process.env.EXPECT_TESTS==='true'?process.env.TESTS_RESULT!=='success':process.env.TESTS_RESULT!=='skipped'))process.exit(1)"[0m
+2026-12-02T03:00:21.4090843Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:21.4091212Z env:
+2026-12-02T03:00:21.4091438Z   PLAN_RESULT: success
+2026-12-02T03:00:21.4091673Z   EXPECT_TESTS: true
+2026-12-02T03:00:21.4091926Z   TESTS_RESULT: success
+2026-12-02T03:00:21.4092153Z ##[endgroup]
+2026-12-02T03:00:21.4410321Z ##[group]Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+2026-12-02T03:00:21.4410698Z with:
+2026-12-02T03:00:21.4410960Z   node-version: 24.19.0
+2026-12-02T03:00:21.4411211Z   cache: npm
+2026-12-02T03:00:21.4411462Z   check-latest: false
+2026-12-02T03:00:21.4413295Z   token: ***
+2026-12-02T03:00:21.4413535Z   package-manager-cache: true
+2026-12-02T03:00:21.4413820Z ##[endgroup]
+2026-12-02T03:00:21.6062750Z Attempting to download 24.19.0...
+2026-12-02T03:00:22.4601586Z Acquiring 24.19.0 - x64 from https://github.com/actions/node-versions/releases/download/24.19.0-30872449280/node-24.19.0-linux-x64.tar.gz
+2026-12-02T03:00:23.3217074Z Extracting ...
+2026-12-02T03:00:23.3346939Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/eedaf0fe-5704-4378-8fce-2a1ea504a129 -f /home/runner/work/_temp/3b306403-2b2c-4412-88d9-a7977037298e
+2026-12-02T03:00:24.3754439Z Adding to the cache ...
+2026-12-02T03:00:25.3395031Z ##[group]Environment details
+2026-12-02T03:00:26.0268224Z node: v24.19.0
+2026-12-02T03:00:26.0268613Z npm: 11.17.0
+2026-12-02T03:00:26.0269122Z yarn: 1.22.22
+2026-12-02T03:00:26.0270028Z ##[endgroup]
+2026-12-02T03:00:26.0281948Z [command]/opt/hostedtoolcache/node/24.19.0/x64/bin/npm config get cache
+2026-12-02T03:00:26.0983998Z /home/runner/.npm
+2026-12-02T03:00:26.3451262Z Cache hit for: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-02T03:00:27.7260327Z Received 0 of 296706356 (0.0%), 0.0 MBs/sec
+2026-12-02T03:00:28.7270355Z Received 75497472 of 296706356 (25.4%), 36.0 MBs/sec
+2026-12-02T03:00:29.7262944Z Received 167772160 of 296706356 (56.5%), 53.3 MBs/sec
+2026-12-02T03:00:30.7276716Z Received 268435456 of 296706356 (90.5%), 64.0 MBs/sec
+2026-12-02T03:00:31.2059588Z Received 296706356 of 296706356 (100.0%), 63.2 MBs/sec
+2026-12-02T03:00:31.2063086Z Cache Size: ~283 MB (296706356 B)
+2026-12-02T03:00:31.2115435Z [command]/usr/bin/tar -xf /home/runner/work/_temp/0661caff-e080-4d9a-a8f2-17ac14520d26/cache.tzst -P -C /home/runner/work/realtime-estates/realtime-estates --use-compress-program unzstd
+2026-12-02T03:00:31.4239558Z Cache restored successfully
+2026-12-02T03:00:31.4351203Z Cache restored from key: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-02T03:00:31.4492474Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-02T03:00:31.4492812Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-02T03:00:31.4518493Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:31.4519073Z ##[endgroup]
+2026-12-02T03:00:36.2896919Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-02T03:00:36.4338830Z npm warn deprecated uuid@7.0.3: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-02T03:00:41.3094328Z 
+2026-12-02T03:00:41.3095038Z added 717 packages in 10s
+2026-12-02T03:00:41.3102262Z npm warn allow-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-02T03:00:41.3102942Z npm warn allow-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+2026-12-02T03:00:41.3103626Z npm warn allow-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+2026-12-02T03:00:41.3103994Z npm warn allow-scripts
+2026-12-02T03:00:41.3104599Z npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+2026-12-02T03:00:41.3707687Z ##[group]Run npm run format:check
+2026-12-02T03:00:41.3708043Z [36;1mnpm run format:check[0m
+2026-12-02T03:00:41.3731356Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:41.3731641Z ##[endgroup]
+2026-12-02T03:00:41.4479090Z 
+2026-12-02T03:00:41.4480097Z > realtor-platform@0.1.0 format:check
+2026-12-02T03:00:41.4480726Z > prettier . --check --ignore-unknown
+2026-12-02T03:00:41.4480999Z 
+2026-12-02T03:00:41.5127581Z Checking formatting...
+2026-12-02T03:00:56.8805310Z All matched files use Prettier code style!
+2026-12-02T03:00:56.9174898Z ##[group]Run node --test scripts/firebase-auth-provider-rehearsal.test.mjs
+2026-12-02T03:00:56.9175420Z [36;1mnode --test scripts/firebase-auth-provider-rehearsal.test.mjs[0m
+2026-12-02T03:00:56.9200292Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:56.9200610Z ##[endgroup]
+2026-12-02T03:00:57.0780831Z ✔ refuses billing, foreign projects and stale evidence before any request (1.273083ms)
+2026-12-02T03:00:57.0781570Z ✔ one bounded lifecycle, exact ownership cleanup, no persisted credentials or false live proof (13.122198ms)
+2026-12-02T03:00:57.0782421Z ✔ quota refusal stops after one request without retrying signup or leaking response detail (0.629947ms)
+2026-12-02T03:00:57.0783318Z ✔ signature failure still deletes only the account created by this invocation (0.963891ms)
+2026-12-02T03:00:57.0784036Z ✔ ambiguous signup response recovers the same account once without another creation (3.870932ms)
+2026-12-02T03:00:57.0784802Z ✔ foreign lookup never deletes and reports required cleanup without credentials (0.725342ms)
+2026-12-02T03:00:57.0929871Z ℹ tests 6
+2026-12-02T03:00:57.0930170Z ℹ suites 0
+2026-12-02T03:00:57.0930658Z ℹ pass 6
+2026-12-02T03:00:57.0935940Z ℹ fail 0
+2026-12-02T03:00:57.0936397Z ℹ cancelled 0
+2026-12-02T03:00:57.0937038Z ℹ skipped 0
+2026-12-02T03:00:57.0937413Z ℹ todo 0
+2026-12-02T03:00:57.0937760Z ℹ duration_ms 145.3621
+2026-12-02T03:00:57.0994390Z ##[group]Run npm run build:packages
+2026-12-02T03:00:57.0994704Z [36;1mnpm run build:packages[0m
+2026-12-02T03:00:57.1017497Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:00:57.1017847Z ##[endgroup]
+2026-12-02T03:00:57.1766739Z 
+2026-12-02T03:00:57.1767609Z > realtor-platform@0.1.0 build:packages
+2026-12-02T03:00:57.1768585Z > npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/demo && npm run build --workspace=@realtor/api-client && npm run build --workspace=@realtor/media && npm run build --workspace=@realtor/browser-auth
+2026-12-02T03:00:57.1769450Z 
+2026-12-02T03:00:57.2637918Z 
+2026-12-02T03:00:57.2638948Z > @realtor/domain@0.1.0 build
+2026-12-02T03:00:57.2639791Z > tsc -p tsconfig.json
+2026-12-02T03:00:57.2639994Z 
+2026-12-02T03:00:58.9791591Z 
+2026-12-02T03:00:58.9792740Z > @realtor/demo@0.1.0 build
+2026-12-02T03:00:58.9793441Z > tsc -p tsconfig.json
+2026-12-02T03:00:58.9793921Z 
+2026-12-02T03:00:59.7721946Z 
+2026-12-02T03:00:59.7723307Z > @realtor/api-client@0.1.0 build
+2026-12-02T03:00:59.7724138Z > tsc -p tsconfig.json
+2026-12-02T03:00:59.7724335Z 
+2026-12-02T03:01:01.1670622Z 
+2026-12-02T03:01:01.1671610Z > @realtor/media@0.1.0 build
+2026-12-02T03:01:01.1672419Z > tsc -p tsconfig.json
+2026-12-02T03:01:01.1672622Z 
+2026-12-02T03:01:02.6767167Z 
+2026-12-02T03:01:02.6768242Z > @realtor/browser-auth@0.1.0 build
+2026-12-02T03:01:02.6769009Z > tsc -p tsconfig.json
+2026-12-02T03:01:02.6769156Z 
+2026-12-02T03:01:03.5896499Z ##[group]Run npm run build --workspace=@realtor/api
+2026-12-02T03:01:03.5896893Z [36;1mnpm run build --workspace=@realtor/api[0m
+2026-12-02T03:01:03.5921018Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:01:03.5921428Z ##[endgroup]
+2026-12-02T03:01:03.6815154Z 
+2026-12-02T03:01:03.6816164Z > @realtor/api@0.1.0 build
+2026-12-02T03:01:03.6817037Z > tsc -p tsconfig.json
+2026-12-02T03:01:03.6817367Z 
+2026-12-02T03:01:05.7340025Z ##[group]Run npm run typecheck --workspaces --if-present
+2026-12-02T03:01:05.7340553Z [36;1mnpm run typecheck --workspaces --if-present[0m
+2026-12-02T03:01:05.7375022Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:01:05.7375531Z ##[endgroup]
+2026-12-02T03:01:05.8237467Z 
+2026-12-02T03:01:05.8238488Z > @realtor/admin@0.1.0 typecheck
+2026-12-02T03:01:05.8239361Z > tsc --noEmit
+2026-12-02T03:01:05.8239641Z 
+2026-12-02T03:01:10.3565853Z 
+2026-12-02T03:01:10.3566796Z > @realtor/api@0.1.0 typecheck
+2026-12-02T03:01:10.3567228Z > tsc -p tsconfig.json --noEmit
+2026-12-02T03:01:10.3567418Z 
+2026-12-02T03:01:12.1460126Z 
+2026-12-02T03:01:12.1461426Z > @realtor/mobile@0.1.0 typecheck
+2026-12-02T03:01:12.1461903Z > tsc --noEmit
+2026-12-02T03:01:12.1462085Z 
+2026-12-02T03:01:13.8157097Z 
+2026-12-02T03:01:13.8158162Z > @realtor/web@0.1.0 typecheck
+2026-12-02T03:01:13.8158583Z > tsc --noEmit
+2026-12-02T03:01:13.8158876Z 
+2026-12-02T03:01:16.0003859Z 
+2026-12-02T03:01:16.0004821Z > @realtor/api-client@0.1.0 typecheck
+2026-12-02T03:01:16.0005453Z > tsc -p tsconfig.json --noEmit
+2026-12-02T03:01:16.0005649Z 
+2026-12-02T03:01:17.1902958Z 
+2026-12-02T03:01:17.1903786Z > @realtor/browser-auth@0.1.0 typecheck
+2026-12-02T03:01:17.1904442Z > tsc -p tsconfig.json --noEmit
+2026-12-02T03:01:17.1904657Z 
+2026-12-02T03:01:18.0651300Z 
+2026-12-02T03:01:18.0652198Z > @realtor/demo@0.1.0 typecheck
+2026-12-02T03:01:18.0652691Z > tsc -p tsconfig.json --noEmit
+2026-12-02T03:01:18.0652874Z 
+2026-12-02T03:01:18.7463584Z 
+2026-12-02T03:01:18.7464492Z > @realtor/domain@0.1.0 typecheck
+2026-12-02T03:01:18.7464966Z > tsc -p tsconfig.json --noEmit
+2026-12-02T03:01:18.7465147Z 
+2026-12-02T03:01:20.1219141Z 
+2026-12-02T03:01:20.1219925Z > @realtor/media@0.1.0 typecheck
+2026-12-02T03:01:20.1220504Z > tsc -p tsconfig.json --noEmit
+2026-12-02T03:01:20.1220715Z 
+2026-12-02T03:01:21.4041280Z ##[group]Run npm run build --workspace=@realtor/web
+2026-12-02T03:01:21.4041896Z [36;1mnpm run build --workspace=@realtor/web[0m
+2026-12-02T03:01:21.4066603Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:01:21.4067051Z ##[endgroup]
+2026-12-02T03:01:21.4991844Z 
+2026-12-02T03:01:21.4992357Z > @realtor/web@0.1.0 build
+2026-12-02T03:01:21.4992961Z > next build
+2026-12-02T03:01:21.4993129Z 
+2026-12-02T03:01:21.7558398Z ▲ Next.js 16.4.6 (Turbopack)
+2026-12-02T03:01:21.7760540Z ✓ Running next.config.ts took 20ms
+2026-12-02T03:01:21.7762694Z ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+2026-12-02T03:01:21.7838256Z Attention: Next.js now collects completely anonymous telemetry regarding usage.
+2026-12-02T03:01:21.7839629Z This information is used to shape Next.js' roadmap and prioritize features.
+2026-12-02T03:01:21.7841283Z You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+2026-12-02T03:01:21.7842228Z https://nextjs.org/telemetry
+2026-12-02T03:01:21.7842870Z 
+2026-12-02T03:01:21.7983812Z 
+2026-12-02T03:01:21.8253050Z   Creating an optimized production build ...
+2026-12-02T03:01:26.8031148Z ✓ Compiled successfully in 5.0s
+2026-12-02T03:01:26.8089561Z   Running TypeScript ...
+2026-12-02T03:01:29.4762419Z   Finished TypeScript in 2.7s ...
+2026-12-02T03:01:29.4778930Z   Collecting page data using 3 workers ...
+2026-12-02T03:01:30.1933811Z   Generating static pages using 3 workers (0/2) ...
+2026-12-02T03:01:30.2850287Z ✓ Generating static pages using 3 workers (2/2) in 92ms
+2026-12-02T03:01:30.2876591Z   Finalizing page optimization ...
+2026-12-02T03:01:30.5850387Z 
+2026-12-02T03:01:30.5865222Z Route (app)
+2026-12-02T03:01:30.5865958Z ┌ ƒ /
+2026-12-02T03:01:30.5866575Z ├ ○ /_not-found
+2026-12-02T03:01:30.5866987Z ├ ƒ /.well-known/apple-app-site-association
+2026-12-02T03:01:30.5867437Z ├ ƒ /.well-known/assetlinks.json
+2026-12-02T03:01:30.5867739Z ├ ƒ /account
+2026-12-02T03:01:30.5867957Z ├ ƒ /agents/[id]
+2026-12-02T03:01:30.5868336Z ├ ƒ /api/customer/[...segments]
+2026-12-02T03:01:30.5868783Z ├ ƒ /api/enquiry-intake
+2026-12-02T03:01:30.5869206Z ├ ƒ /api/listing-reports/[listing]/[operation]
+2026-12-02T03:01:30.5869626Z ├ ƒ /api/public-floor-plans/[id]/[revision]/[version]
+2026-12-02T03:01:30.5870041Z ├ ƒ /api/public-photos/[listing]/[revision]/[job]/[output]
+2026-12-02T03:01:30.5870580Z ├ ƒ /auth/[...segments]
+2026-12-02T03:01:30.5870857Z ├ ƒ /company
+2026-12-02T03:01:30.5871149Z ├ ƒ /contact
+2026-12-02T03:01:30.5871364Z ├ ƒ /enquire
+2026-12-02T03:01:30.5871606Z ├ ƒ /properties/[id]
+2026-12-02T03:01:30.5871883Z ├ ƒ /robots.txt
+2026-12-02T03:01:30.5872128Z ├ ƒ /sharing-card
+2026-12-02T03:01:30.5872380Z ├ ƒ /sign-in
+2026-12-02T03:01:30.5872633Z ├ ƒ /sitemap.xml
+2026-12-02T03:01:30.5872967Z └ ƒ /v2/customer/[...segments]
+2026-12-02T03:01:30.5873134Z 
+2026-12-02T03:01:30.5873139Z 
+2026-12-02T03:01:30.5873318Z ○  (Static)   prerendered as static content
+2026-12-02T03:01:30.5873718Z ƒ  (Dynamic)  server-rendered on demand
+2026-12-02T03:01:30.5873893Z 
+2026-12-02T03:01:30.8452444Z ##[group]Run npm run build --workspace=@realtor/admin
+2026-12-02T03:01:30.8452810Z [36;1mnpm run build --workspace=@realtor/admin[0m
+2026-12-02T03:01:30.8476623Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:01:30.8477037Z ##[endgroup]
+2026-12-02T03:01:30.9333031Z 
+2026-12-02T03:01:30.9333630Z > @realtor/admin@0.1.0 build
+2026-12-02T03:01:30.9334082Z > next build
+2026-12-02T03:01:30.9334421Z 
+2026-12-02T03:01:31.1837184Z ▲ Next.js 16.4.6 (Turbopack)
+2026-12-02T03:01:31.2026310Z ✓ Running next.config.ts took 19ms
+2026-12-02T03:01:31.2027650Z ⚠ No build cache found. Please configure build caching for faster rebuilds. Read more: https://nextjs.org/docs/messages/no-cache
+2026-12-02T03:01:31.2083451Z Attention: Next.js now collects completely anonymous telemetry regarding usage.
+2026-12-02T03:01:31.2084346Z This information is used to shape Next.js' roadmap and prioritize features.
+2026-12-02T03:01:31.2085630Z You can learn more, including how to opt-out if you'd not like to participate in this anonymous program, by visiting the following URL:
+2026-12-02T03:01:31.2086510Z https://nextjs.org/telemetry
+2026-12-02T03:01:31.2086840Z 
+2026-12-02T03:01:31.2227774Z 
+2026-12-02T03:01:31.2707220Z   Creating an optimized production build ...
+2026-12-02T03:01:37.8301265Z ✓ Compiled successfully in 6.6s
+2026-12-02T03:01:37.8380246Z   Running TypeScript ...
+2026-12-02T03:01:43.0518241Z   Finished TypeScript in 5.2s ...
+2026-12-02T03:01:43.0534652Z   Collecting page data using 3 workers ...
+2026-12-02T03:01:43.9839362Z   Generating static pages using 3 workers (0/2) ...
+2026-12-02T03:01:44.0563074Z ✓ Generating static pages using 3 workers (2/2) in 72ms
+2026-12-02T03:01:44.0590001Z   Finalizing page optimization ...
+2026-12-02T03:01:44.6250560Z 
+2026-12-02T03:01:44.6279224Z Route (app)
+2026-12-02T03:01:44.6280692Z ┌ ƒ /
+2026-12-02T03:01:44.6281066Z ├ ○ /_not-found
+2026-12-02T03:01:44.6281576Z ├ ƒ /api/company-settings
+2026-12-02T03:01:44.6282071Z ├ ƒ /api/company-settings/operations/[id]
+2026-12-02T03:01:44.6282563Z ├ ƒ /api/deletion-privacy
+2026-12-02T03:01:44.6283136Z ├ ƒ /api/deletion-privacy/[customerId]/[requestId]/[operationId]
+2026-12-02T03:01:44.6283907Z ├ ƒ /api/deletion-privacy/[customerId]/[requestId]/[operationId]/processing-plan
+2026-12-02T03:01:44.6284449Z ├ ƒ /api/deletion-triage
+2026-12-02T03:01:44.6284972Z ├ ƒ /api/deletion-triage/[customerId]/[requestId]/[operationId]
+2026-12-02T03:01:44.6285662Z ├ ƒ /api/deletion-triage/[customerId]/[requestId]/[operationId]/return
+2026-12-02T03:01:44.6286118Z ├ ƒ /api/enquiry-intake
+2026-12-02T03:01:44.6286621Z ├ ƒ /api/enquiry-preview/[actor]/assignees
+2026-12-02T03:01:44.6287115Z ├ ƒ /api/enquiry-preview/[actor]/capture
+2026-12-02T03:01:44.6287687Z ├ ƒ /api/enquiry-preview/[actor]/capture-originals/[operationId]
+2026-12-02T03:01:44.6288332Z ├ ƒ /api/enquiry-preview/[actor]/enquiries
+2026-12-02T03:01:44.6289141Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]
+2026-12-02T03:01:44.6289760Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/activity
+2026-12-02T03:01:44.6290400Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/contacts
+2026-12-02T03:01:44.6291043Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/contacts/recover
+2026-12-02T03:01:44.6291657Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/operations
+2026-12-02T03:01:44.6292306Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/operations/[operationId]
+2026-12-02T03:01:44.6293503Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewing-reminder-admissions/[admissionOperationId]/captures
+2026-12-02T03:01:44.6294470Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewing-reminder-admissions/[admissionOperationId]/captures/recover
+2026-12-02T03:01:44.6295327Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings
+2026-12-02T03:01:44.6295919Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]
+2026-12-02T03:01:44.6296583Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/cancellations
+2026-12-02T03:01:44.6297696Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/cancellations/recover
+2026-12-02T03:01:44.6298920Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/completions
+2026-12-02T03:01:44.6299791Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/completions/recover
+2026-12-02T03:01:44.6300618Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/confirmations
+2026-12-02T03:01:44.6301475Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/confirmations/recover
+2026-12-02T03:01:44.6302270Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/declines
+2026-12-02T03:01:44.6303007Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/declines/recover
+2026-12-02T03:01:44.6303811Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/history
+2026-12-02T03:01:44.6304607Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/no-shows
+2026-12-02T03:01:44.6305452Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/no-shows/recover
+2026-12-02T03:01:44.6306210Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/proposals
+2026-12-02T03:01:44.6307108Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reminder-admissions
+2026-12-02T03:01:44.6308025Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reminder-admissions/recover
+2026-12-02T03:01:44.6309163Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reschedules
+2026-12-02T03:01:44.6310099Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/[viewingId]/reschedules/recover
+2026-12-02T03:01:44.6310803Z ├ ƒ /api/enquiry-preview/[actor]/enquiries/[id]/viewings/recover
+2026-12-02T03:01:44.6311403Z ├ ƒ /api/enquiry-preview/[actor]/queue
+2026-12-02T03:01:44.6311961Z ├ ƒ /api/enquiry-preview/[actor]/viewing-properties
+2026-12-02T03:01:44.6312459Z ├ ƒ /api/hosted-staff/[...segments]
+2026-12-02T03:01:44.6313091Z ├ ƒ /api/invitation-acceptance/[invitation]/operations/[operation]
+2026-12-02T03:01:44.6313680Z ├ ƒ /api/invitation-acceptance/lease
+2026-12-02T03:01:44.6314212Z ├ ƒ /api/invitation-acceptance/session
+2026-12-02T03:01:44.6314658Z ├ ƒ /api/listing-reports
+2026-12-02T03:01:44.6315257Z ├ ƒ /api/listing-reports/[report]/operations/[operation]
+2026-12-02T03:01:44.6315777Z ├ ƒ /api/private-summary/[kind]
+2026-12-02T03:01:44.6316253Z ├ ƒ /api/private-workspace/lease/[profile]
+2026-12-02T03:01:44.6316854Z ├ ƒ /api/private-workspace/recovery/[kind]/[action]
+2026-12-02T03:01:44.6317335Z ├ ƒ /api/push-queue
+2026-12-02T03:01:44.6317754Z ├ ƒ /api/staff-directory/branches
+2026-12-02T03:01:44.6318223Z ├ ƒ /api/staff-directory/branches/[branch]
+2026-12-02T03:01:44.6319080Z ├ ƒ /api/staff-directory/branches/operations/[operation]
+2026-12-02T03:01:44.6319851Z ├ ƒ /api/staff-directory/invitation-issues/[invitation]/operations/[operation]
+2026-12-02T03:01:44.6320726Z ├ ƒ /api/staff-directory/invitation-issues/[invitation]/operations/[operation]/state
+2026-12-02T03:01:44.6321442Z ├ ƒ /api/staff-directory/invitations
+2026-12-02T03:01:44.6321941Z ├ ƒ /api/staff-directory/invitations/[invitation]
+2026-12-02T03:01:44.6322546Z ├ ƒ /api/staff-directory/invitations/[invitation]/revocations/[operation]
+2026-12-02T03:01:44.6323305Z ├ ƒ /api/staff-directory/invitations/operations/[operation]
+2026-12-02T03:01:44.6323857Z ├ ƒ /api/staff-directory/memberships
+2026-12-02T03:01:44.6324609Z ├ ƒ /api/staff-directory/memberships/[member]
+2026-12-02T03:01:44.6325206Z ├ ƒ /api/staff-directory/memberships/operations/[operation]
+2026-12-02T03:01:44.6325808Z ├ ƒ /api/staff/drafts/[id]/[revision]
+2026-12-02T03:01:44.6326408Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-attach-intents
+2026-12-02T03:01:44.6327085Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-attach-intents/[operationId]
+2026-12-02T03:01:44.6327947Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-attach-intents/[operationId]/finalize
+2026-12-02T03:01:44.6328958Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-jobs/[jobId]/uploads/[uploadId]
+2026-12-02T03:01:44.6330006Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-operations/[operationId]
+2026-12-02T03:01:44.6330629Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-registrations
+2026-12-02T03:01:44.6331265Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-registrations/[registrationId]
+2026-12-02T03:01:44.6331992Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-removals
+2026-12-02T03:01:44.6332572Z ├ ƒ /api/staff/drafts/[id]/[revision]/media-reorders
+2026-12-02T03:01:44.6333208Z ├ ƒ /api/staff/drafts/[id]/[revision]/media/[mediaId]/preview
+2026-12-02T03:01:44.6333787Z ├ ƒ /api/staff/drafts/[id]/[revision]/submit
+2026-12-02T03:01:44.6334308Z ├ ƒ /api/staff/drafts/[id]/[revision]/workspace
+2026-12-02T03:01:44.6334814Z ├ ƒ /api/staff/listing-import-preview
+2026-12-02T03:01:44.6335448Z ├ ƒ /api/staff/listings/[id]/availability-operations/[operationId]
+2026-12-02T03:01:44.6336213Z ├ ƒ /api/staff/listings/[id]/creation-operations/[operationId]
+2026-12-02T03:01:44.6336791Z ├ ƒ /api/staff/listings/[id]/duplicate-candidates
+2026-12-02T03:01:44.6337548Z ├ ƒ /api/staff/listings/[id]/floor-plan-images/[revision]/[version]/[operationId]
+2026-12-02T03:01:44.6338493Z ├ ƒ /api/staff/listings/[id]/floor-plan-inputs/[revision]/[version]/[requestId]
+2026-12-02T03:01:44.6339431Z ├ ƒ /api/staff/listings/[id]/floor-plan-operations/[operationId]
+2026-12-02T03:01:44.6340269Z ├ ƒ /api/staff/listings/[id]/floor-plan-operations/[operationId]/recover
+2026-12-02T03:01:44.6340938Z ├ ƒ /api/staff/listings/[id]/floor-plan-revisions/[revision]
+2026-12-02T03:01:44.6341749Z ├ ƒ /api/staff/listings/[id]/publication-operations/[operationId]
+2026-12-02T03:01:44.6342462Z ├ ƒ /api/staff/listings/[id]/reference-creation-operations/[operationId]
+2026-12-02T03:01:44.6343310Z ├ ƒ /api/staff/listings/[id]/reference-creation-operations/[operationId]/recover
+2026-12-02T03:01:44.6344059Z ├ ƒ /api/staff/listings/[id]/reference-draft-operations/[operationId]
+2026-12-02T03:01:44.6344799Z ├ ƒ /api/staff/listings/[id]/reference-draft-operations/[operationId]/recover
+2026-12-02T03:01:44.6345598Z ├ ƒ /api/staff/listings/[id]/reference-successor-operations/[operationId]
+2026-12-02T03:01:44.6346402Z ├ ƒ /api/staff/listings/[id]/reference-successor-operations/[operationId]/recover
+2026-12-02T03:01:44.6347262Z ├ ƒ /api/staff/listings/[id]/reference-transition-operations/[operationId]
+2026-12-02T03:01:44.6348033Z ├ ƒ /api/staff/listings/[id]/reference-transition-operations/[operationId]/recover
+2026-12-02T03:01:44.6349330Z ├ ƒ /api/staff/listings/[id]/retained-creation-operations/[operationId]
+2026-12-02T03:01:44.6350048Z ├ ƒ /api/staff/listings/[id]/retained-revision-operations/[operationId]
+2026-12-02T03:01:44.6350717Z ├ ƒ /api/staff/listings/[id]/revision-operations/[operationId]
+2026-12-02T03:01:44.6351371Z ├ ƒ /api/staff/listings/[id]/verification-history
+2026-12-02T03:01:44.6351969Z ├ ƒ /api/staff/listings/[id]/verification-operations/[operationId]
+2026-12-02T03:01:44.6352625Z ├ ƒ /api/staff/listings/[id]/video-operations/[operationId]
+2026-12-02T03:01:44.6353325Z ├ ƒ /api/staff/listings/[id]/video-operations/[operationId]/recover
+2026-12-02T03:01:44.6353939Z ├ ƒ /api/staff/reference-catalogues/[version]
+2026-12-02T03:01:44.6354467Z ├ ƒ /api/staff/reference-session
+2026-12-02T03:01:44.6354897Z ├ ƒ /api/staff/reviews
+2026-12-02T03:01:44.6355344Z ├ ƒ /api/staff/reviews/[id]/[revision]
+2026-12-02T03:01:44.6355810Z ├ ƒ /api/staff/reviews/[id]/[revision]/decision
+2026-12-02T03:01:44.6356709Z ├ ƒ /api/staff/reviews/[id]/[revision]/media-gallery
+2026-12-02T03:01:44.6357329Z ├ ƒ /api/staff/reviews/[id]/[revision]/media/[mediaId]/preview
+2026-12-02T03:01:44.6358039Z ├ ƒ /api/staff/reviews/[id]/floor-plan-images/[revision]/[version]/[operationId]
+2026-12-02T03:01:44.6358955Z ├ ƒ /api/support-preview/company
+2026-12-02T03:01:44.6359481Z ├ ƒ /api/support-preview/company/lease
+2026-12-02T03:01:44.6359958Z ├ ƒ /api/support-preview/operator
+2026-12-02T03:01:44.6360336Z ├ ƒ /audit
+2026-12-02T03:01:44.6361045Z ├ ƒ /auth/[...segments]
+2026-12-02T03:01:44.6361447Z ├ ƒ /company/support
+2026-12-02T03:01:44.6362049Z ├ ƒ /company/support/api/[...segments]
+2026-12-02T03:01:44.6362540Z ├ ƒ /company/support/sign-in
+2026-12-02T03:01:44.6362911Z ├ ƒ /deletion-privacy
+2026-12-02T03:01:44.6363244Z ├ ƒ /deletion-triage
+2026-12-02T03:01:44.6363716Z ├ ƒ /drafts/[id]/[revision]
+2026-12-02T03:01:44.6364124Z ├ ƒ /drafts/[id]/[revision]/floor-plan
+2026-12-02T03:01:44.6364601Z ├ ƒ /drafts/[id]/[revision]/references
+2026-12-02T03:01:44.6365106Z ├ ƒ /drafts/[id]/[revision]/submission
+2026-12-02T03:01:44.6365570Z ├ ƒ /drafts/[id]/[revision]/video
+2026-12-02T03:01:44.6365991Z ├ ƒ /enquiries/[actor]
+2026-12-02T03:01:44.6366386Z ├ ƒ /enquiries/[actor]/new
+2026-12-02T03:01:44.6366840Z ├ ƒ /enquiry-intake
+2026-12-02T03:01:44.6367236Z ├ ƒ /invitations/accept
+2026-12-02T03:01:44.6367627Z ├ ƒ /listings
+2026-12-02T03:01:44.6368004Z ├ ƒ /listings/[id]/controls
+2026-12-02T03:01:44.6368434Z ├ ƒ /listings/[id]/duplicates
+2026-12-02T03:01:44.6369177Z ├ ƒ /listings/[id]/successor
+2026-12-02T03:01:44.6369593Z ├ ƒ /listings/[id]/verification
+2026-12-02T03:01:44.6370052Z ├ ƒ /listings/import
+2026-12-02T03:01:44.6370445Z ├ ƒ /listings/new
+2026-12-02T03:01:44.6370781Z ├ ƒ /operations
+2026-12-02T03:01:44.6371108Z ├ ƒ /operator
+2026-12-02T03:01:44.6371475Z ├ ƒ /operator/api/directory
+2026-12-02T03:01:44.6371963Z ├ ƒ /operator/api/support/[grant]
+2026-12-02T03:01:44.6372397Z ├ ƒ /operator/auth/[...segments]
+2026-12-02T03:01:44.6373056Z ├ ƒ /operator/sign-in
+2026-12-02T03:01:44.6373384Z ├ ƒ /push-queue
+2026-12-02T03:01:44.6373714Z ├ ƒ /reports
+2026-12-02T03:01:44.6374145Z ├ ƒ /reviews
+2026-12-02T03:01:44.6374517Z ├ ƒ /reviews/[id]/[revision]/floor-plan
+2026-12-02T03:01:44.6375044Z ├ ƒ /reviews/[id]/[revision]/references/[version]
+2026-12-02T03:01:44.6375456Z ├ ƒ /settings
+2026-12-02T03:01:44.6375831Z ├ ƒ /sign-in
+2026-12-02T03:01:44.6376154Z ├ ƒ /staff
+2026-12-02T03:01:44.6376436Z ├ ƒ /support
+2026-12-02T03:01:44.6377614Z └ ƒ /viewings/[actor]
+2026-12-02T03:01:44.6377796Z 
+2026-12-02T03:01:44.6377804Z 
+2026-12-02T03:01:44.6378095Z ○  (Static)   prerendered as static content
+2026-12-02T03:01:44.6379109Z ƒ  (Dynamic)  server-rendered on demand
+2026-12-02T03:01:44.6379383Z 
+2026-12-02T03:01:44.6776779Z ##[group]Run npm run export:android --workspace=@realtor/mobile
+2026-12-02T03:01:44.6777206Z [36;1mnpm run export:android --workspace=@realtor/mobile[0m
+2026-12-02T03:01:44.6800750Z shell: /usr/bin/bash -e {0}
+2026-12-02T03:01:44.6801089Z ##[endgroup]
+2026-12-02T03:01:44.7682233Z 
+2026-12-02T03:01:44.7683177Z > @realtor/mobile@0.1.0 export:android
+2026-12-02T03:01:44.7683842Z > expo export --platform android --output-dir dist/android
+2026-12-02T03:01:44.7684090Z 
+2026-12-02T03:01:45.3278326Z Expo Autolinking module resolution enabled
+2026-12-02T03:01:45.6653603Z Starting Metro Bundler
+2026-12-02T03:01:45.6654017Z 
+2026-12-02T03:01:55.3829443Z Android Bundled 9685ms apps/mobile/index.ts (707 modules)
+2026-12-02T03:01:55.3864135Z 
+2026-12-02T03:01:55.3876397Z › Assets (2):
+2026-12-02T03:01:55.3936947Z assets/demo/bedsitter-room.jpg (279KB)
+2026-12-02T03:01:55.3937752Z assets/demo/studio-room.jpg (267KB)
+2026-12-02T03:01:55.3940190Z 
+2026-12-02T03:01:55.3941134Z › android bundles (1):
+2026-12-02T03:01:55.3945364Z _expo/static/js/android/index-4e6bd50fc8ba7ec4bc5430046155cf2a.hbc (2.8MB)
+2026-12-02T03:01:55.3945799Z 
+2026-12-02T03:01:55.3946103Z › Files (1):
+2026-12-02T03:01:55.3946534Z metadata.json (275B)
+2026-12-02T03:01:55.3977551Z 
+2026-12-02T03:01:55.3980461Z Exported: dist/android
+2026-12-02T03:01:55.5031421Z Post job cleanup.
+2026-12-02T03:01:55.5864162Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7, not saving cache.
+2026-12-02T03:01:55.6072619Z Post job cleanup.
+2026-12-02T03:01:55.6704334Z [command]/usr/bin/git version
+2026-12-02T03:01:55.6744656Z git version 2.56.1
+2026-12-02T03:01:55.6771827Z Temporarily overriding HOME='/home/runner/work/_temp/afff2a23-3d55-4886-a276-c51c7cd7b1e0' before making global git config changes
+2026-12-02T03:01:55.6772541Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-02T03:01:55.6776204Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-02T03:01:55.6804463Z Removing SSH command configuration
+2026-12-02T03:01:55.6810032Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-02T03:01:55.6836334Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-02T03:01:55.6997585Z Removing HTTP extra header
+2026-12-02T03:01:55.7002041Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-02T03:01:55.7034450Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-02T03:01:55.7206089Z Removing includeIf entries pointing to credentials config files
+2026-12-02T03:01:55.7210605Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-02T03:01:55.7234311Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-02T03:01:55.7531097Z Cleaning up orphan processes

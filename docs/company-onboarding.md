@@ -24,7 +24,7 @@ Three actual restricted PostgreSQL cases are authored in `database/integration-t
 
 Full task 10-2 still requires:
 
-- Generic server-selected configured company bindings across web/admin/mobile: current web configuration still accepts two demo slugs. Browser input must not choose company authority.
+- Finish generic admin/native company bindings and configure the actual company runtimes. Public web binding is verified at checkpoint 512. Browser input must not choose company authority.
 - A maintained owner-controlled automation entry and recovery journal, including explicit invitation revocation/reissue if the original secret is lost or expires. The initial invitation currently cannot be silently replaced or renewed.
 - The real Firebase UID-to-actor enrollment/bootstrap bridge; the candidate currently composes the existing UUID recipient verifier.
 - Wiring the pinned namespace into the maintained media/data runtime and configured deployment/domain mapping. A reserved hostname and empty folder alone do not complete that workflow.
@@ -41,3 +41,5 @@ Corrected exact source `12dfe97576879895a505936697affa8f6ade25d0` passed all sev
 The maintained web now resolves a canonical configured slug from trusted deployment settings. A company outside the two demo names requires its matching validated `TENANT_MANIFEST_JSON`. Connected catalogue, public brand/content, approved-company UUID binding, synthetic intake/report configuration and property-app associations use this selection. Demo data remains limited to the two demo companies; malformed manifests fail closed. Request headers/form/query values never supply deployment authority. This is configuration, not a hostname router, protected tenant grant or provider deployment.
 
 All 141 local web reports passed, including three new third-company cases. A compiled Next build and owned HTTP home/company/contact checks passed with six anonymous local fixture requests. The check is added to Linux CI; its exact-source result is pending. Initial wrong loader-method fixture failure is retained. Generic admin/native configuration and the other full 10-2 dependencies listed above remain necessary.
+
+Exact public web source `d555e3c7c733f55410d1ba5e557593de0d33f048` passed all seven CI `46797904280` jobs. All 141 local web reports, compiled Next build, the same three-route owned HTTP check on Windows and Linux (six anonymous fixture requests), existing Linux browser cohorts and all 59 PostgreSQL reports passed. See `evidence/2026-12-02-onboarding512.json`. Generic admin/native bindings, maintained owner automation/durable originals, explicit invitation changes, Firebase UID bootstrap and namespace/media wiring remain necessary; full 10-2/all launch gates stay open.
