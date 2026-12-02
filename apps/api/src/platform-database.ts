@@ -20,8 +20,8 @@ export async function assertSafePlatformRuntimeConnection(client: TransactionQue
  pg_has_role(session_user,'realtor_owner','MEMBER') AS "ownerMember",
  pg_has_role(session_user,'platform_runtime','MEMBER') AS "runtimeMember",
  EXISTS(SELECT 1 FROM pg_roles member WHERE member.rolname NOT IN (session_user,'platform_runtime') AND pg_has_role(session_user,member.oid,'MEMBER')) AS "otherRoleMembership",
- EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname IN ('app_private','app_api','platform_private','app_platform','identity') AND pg_has_role(session_user,n.nspowner,'MEMBER')) AS "schemaOwner",
- EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname IN ('app_private','app_api','platform_private','app_platform','identity') AND has_schema_privilege(session_user,n.oid,'CREATE')) AS "canCreate",
+ EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname IN ('app_private','app_api','platform_private','app_platform','identity','app_provision') AND pg_has_role(session_user,n.nspowner,'MEMBER')) AS "schemaOwner",
+ EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname IN ('app_private','app_api','platform_private','app_platform','identity','app_provision') AND has_schema_privilege(session_user,n.oid,'CREATE')) OR EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname='app_provision' AND (has_schema_privilege(session_user,n.oid,'USAGE,CREATE') OR has_schema_privilege('platform_runtime',n.oid,'USAGE,CREATE'))) AS "canCreate",
  EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname IN ('app_private','platform_private','identity') AND c.relkind IN ('r','p') AND has_table_privilege(session_user,c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,TRIGGER')) AS "rawAccess",
  (SELECT rolsuper OR rolbypassrls OR rolcanlogin OR rolinherit OR rolcreatedb OR rolcreaterole OR rolreplication FROM pg_roles WHERE rolname='platform_runtime') AS "unsafeRuntime"
  FROM pg_roles r WHERE rolname=session_user`);

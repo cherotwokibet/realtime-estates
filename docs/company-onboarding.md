@@ -1,0 +1,33 @@
+# Company onboarding implementation candidate
+
+Checkpoint 511, 2 December 2026 EAT. Task 10-2 remains open. This is independently written synthetic-only, default-off, non-production code; no account enrollment, domain change, cloud resource or live cutover occurred. Billing stays disabled and the total recurring baseline stays KES 10,000 per realtor/month.
+
+## Implemented boundary
+
+`packages/domain/src/company-onboarding.ts` validates an exact original command: operation/company UUIDs, validated brand, canonical ASCII hostname, canonical invited email and explicit integer capacities. The controller retains the original challenge and invitation-secret handle through uncertain registration. PostgreSQL atomically registers a disabled empty company, reserves its hostname and saves the exact original, secret digest, immutable creation time and 24-hour invitation expiry. A changed original conflicts; retry never renews expiry. Raw invitation secrets are not stored in PostgreSQL or receipts.
+
+`database/proposals/company-onboarding.sql` is a standalone candidate, absent normal migrations/startup. The dedicated NOINHERIT provisioning login can call only the owner-controlled provisioning schema. Company, operator and identity profiles refuse provisioning capabilities, including direct login grants and grants on the effective runtime role. Provisioning refuses raw company data and other runtime/schema capabilities. Transactions clear all company/operator identity contexts and reject a retained query after release.
+
+The Node filesystem adapter creates a new owned namespace root and an empty UUID-scoped child with exact root/company/operation markers. Replacement adapters reopen that same original; another root, operation, unexpected data or a symlink/junction is refused. The database pins the root UUID before owner claim. Once ready, resuming the controller preserves existing data and refuses a changed configured root. This is an owned local filesystem implementation, not a provisioned cloud bucket or a guarantee against hostile root administrators, all filesystem races or power loss.
+
+The controller reads current public DNS TXT for `_realtor-platform.<hostname>` and requires exactly one matching original challenge within five seconds. Tests inject TXT records; no real domain ownership has been verified. The SQL marker is a historical verification fact, not a perpetual DNS ownership lease.
+
+The owner claim requires the existing verifier's branded, signed, unexpired invited-recipient principal, the fixed company/issuer and the original secret. SQL creates one admin membership, enables only the empty target and records one audit event after namespace and hostname confirmation. Same-actor recovery returns the original receipt without restoring a later removed role or disabled company. A copied principal, wrong recipient/issuer/company/secret or another claimant is refused. The owned tests sign RS256 tokens against a local JWKS server; this is not live Firebase verification.
+
+Database triggers serialize admission against configured capacities: all retained listings, active agent/admin memberships and cumulative admitted media registrations. Customer memberships do not consume staff capacity. Media registration uses the existing normal API operation; rejected admission rolls back its operation and job together. Media capacity is neither a storage-byte quota nor a spending cap. Existing companies without an onboarding quota remain compatible. Company admins cannot alter the quota table.
+
+## Verification and remaining work
+
+Local evidence covers SQL original recovery/claim/quotas (three reports), actual owned filesystem replacement and redirection refusal (two), controller composition with signed recipient, lost reply, injected DNS and root mismatch (one), strict domain contract (one), and separate provisioning profile/transaction boundaries (two). Existing platform database regression adds five reports. Initial NOINHERIT profile and fixture-reset failures remain recorded with their corrections; no authorization was weakened. See `docs/evidence/onboarding511-*-local.txt` for exact observed results.
+
+Three actual restricted PostgreSQL cases are authored in `database/integration-tests/company-onboarding-checks.mjs`: separate profile refusal, the same controlled workflow with real restricted connections, and concurrent listing/staff/media admission. They run only inside the existing owned disposable CI runner. Their execution and final CI status must be recorded separately; authored coverage is not a pass.
+
+Full task 10-2 still requires:
+
+- Generic server-selected configured company bindings across web/admin/mobile: current web configuration still accepts two demo slugs. Browser input must not choose company authority.
+- A maintained owner-controlled automation entry and recovery journal, including explicit invitation revocation/reissue if the original secret is lost or expires. The initial invitation currently cannot be silently replaced or renewed.
+- The real Firebase UID-to-actor enrollment/bootstrap bridge; the candidate currently composes the existing UUID recipient verifier.
+- Wiring the pinned namespace into the maintained media/data runtime and configured deployment/domain mapping. A reserved hostname and empty folder alone do not complete that workflow.
+- Meaningful integration/recovery verification of those components and a full written implementation review before checklist acceptance.
+
+Independent managed hosting/IAM, real provider/enrollment/DNS, native-device, UAT and approved cutover gates remain open. Overall accepted implementation remains 58/97 (60%), with all 14 launch gates open. Preserve vendor/live resources and use synthetic data until rights/account control evidence changes.

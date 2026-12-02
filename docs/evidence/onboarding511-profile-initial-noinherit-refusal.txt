@@ -1,0 +1,26 @@
+✔ separate platform adapter refuses unsafe or ordinary API profiles before installing context or invoking business SQL (4.9718ms)
+✔ platform transactions commit only after their operation and destroy a connection whose failed operation cannot roll back (0.603ms)
+✔ platform Firebase resolver attests before lookup and clears all identity contexts without assuming a claimed operator (1.1147ms)
+✔ platform Firebase resolver rejects ordinary API profiles and destroys unsafe or unrollbackable connections (0.6472ms)
+✔ release-time binding lookup reuses its attested transaction and refuses an async descendant after release (0.9961ms)
+✖ provisioning profile is separate from API, operator and identity logins, including direct namespace grants (2747.9262ms)
+✔ provisioning transaction clears company/operator contexts and refuses a leaked query after release (9.1278ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3403.9295
+
+✖ failing tests:
+
+test at apps\api\tests\provisioning-database.test.mjs:12:1
+✖ provisioning profile is separate from API, operator and identity logins, including direct namespace grants (2747.9262ms)
+  Error: Dedicated provisioning database required.
+      at assertSafeProvisioningConnection (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dist/provisioning-database.js:19:15)
+      at async login (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/tests/provisioning-database.test.mjs:17:14)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/tests/provisioning-database.test.mjs:40:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)

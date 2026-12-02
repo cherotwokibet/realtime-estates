@@ -1,4 +1,5 @@
 import { verifyOperatorBrowserPostgres } from './operator-browser-checks.mjs';
+import { verifyCompanyOnboardingPostgres } from './company-onboarding-checks.mjs';
 import { verifyFirebaseSupportBindingsPostgres } from './firebase-support-binding-checks.mjs';
 import { verifyPlatformOperationsPostgres } from './platform-operations-checks.mjs';
 import { verifyTenantSecurityMatrix } from './tenant-security-matrix-checks.mjs';
@@ -437,6 +438,7 @@ test('real PostgreSQL TCP runtime isolates transactions and serializes concurren
         await verifyPostgresTlsStartup(tlsTest, owner, ownerUrl, { tenant: T });
       },
     );
+    await verifyCompanyOnboardingPostgres(t, owner, ownerUrl);
   } finally {
     await pool?.end();
     await owner.end();

@@ -47,11 +47,11 @@ export async function assertSafeRuntimeConnection(client: TransactionQuery): Pro
     pg_has_role(session_user,'api_runtime','MEMBER') AS "runtimeMember",
     EXISTS(SELECT 1 FROM pg_roles member WHERE member.rolname NOT IN (session_user,'api_runtime')
       AND pg_has_role(session_user,member.oid,'MEMBER')) AS "otherRoleMembership",
-    EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname IN ('app_private','app_api')
+    EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname IN ('app_private','app_api','app_provision')
       AND pg_has_role(session_user,n.nspowner,'MEMBER')) AS "schemaOwner",
     EXISTS(SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-      WHERE n.nspname IN ('app_private','app_api') AND pg_has_role(session_user,c.relowner,'MEMBER')) AS "tableOwner",
-    has_schema_privilege(session_user,'app_private','CREATE') OR has_schema_privilege(session_user,'app_api','CREATE') AS "canCreateInApp",
+      WHERE n.nspname IN ('app_private','app_api','app_provision') AND pg_has_role(session_user,c.relowner,'MEMBER')) AS "tableOwner",
+    has_schema_privilege(session_user,'app_private','CREATE') OR has_schema_privilege(session_user,'app_api','CREATE') OR EXISTS(SELECT 1 FROM pg_namespace n WHERE n.nspname='app_provision' AND (has_schema_privilege(session_user,n.oid,'USAGE,CREATE') OR has_schema_privilege('api_runtime',n.oid,'USAGE,CREATE'))) AS "canCreateInApp",
     (SELECT rolsuper OR rolbypassrls OR rolcanlogin OR rolinherit OR rolcreatedb OR rolcreaterole OR rolreplication FROM pg_roles WHERE rolname='api_runtime') AS "unsafeRuntime",
     pg_has_role('api_runtime','realtor_owner','MEMBER') AS "runtimeOwnsData"
     FROM pg_roles r WHERE r.rolname=session_user`);
