@@ -58,3 +58,5 @@ export * from './private-operation-resolution.js';
 export * from './invitation-recipient-lease.js';
 export * from './platform-support.js';
 export * from './company-onboarding.js';
+
+export * from './company-owner-invitations.js';

@@ -244,6 +244,143 @@ export async function verifyCompanyOnboardingPostgres(t, owner, ownerUrl) {
         );
       },
     );
+    await owner.query(
+      await readFile(
+        new URL('../proposals/company-owner-invitations.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    await t.test(
+      'actual restricted owner invitation controller recovers a lost explicit replacement and only its signed recipient and original secret can claim',
+      async () => {
+        const parent = await realpath(
+          await mkdtemp(path.join(tmpdir(), 'realtor-onboarding-controller-test-')),
+        );
+        try {
+          const result = await verifyControlledCompanyOnboarding({
+            provisioningDatabase: provision,
+            companyDatabase: company,
+            parent,
+            recoverOwnerInvitation: true,
+            companyNumber: 3,
+            actorNumber: 517003,
+          });
+          assert.equal(result.ownerInvitationRecovered, true);
+          assert.equal(
+            (
+              await owner.query(
+                'SELECT count(*)::int AS n FROM app_private.company_owner_claim_originals WHERE operation_id=$1 AND actor_id=$2',
+                [onboarding(3).operationId, result.actorId],
+              )
+            ).rows[0].n,
+            1,
+          );
+        } finally {
+          const resolved = await realpath(parent);
+          assert.equal(path.dirname(resolved), await realpath(tmpdir()));
+          assert.ok(path.basename(resolved).startsWith('realtor-onboarding-controller-test-'));
+          await rm(resolved, { recursive: true, force: false });
+        }
+      },
+    );
+    await t.test(
+      'actual competing explicit owner invitation decisions serialize against one expected head and revoked or replaced originals cannot claim',
+      async () => {
+        const request = onboarding(4),
+          issuer = 'https://synthetic-onboarding.example.invalid',
+          digest = 'ab'.repeat(32),
+          challenge = 'x'.repeat(43);
+        await provision.transaction((q) =>
+          q.query('SELECT app_provision.register_company($1,$2,$3,$4)', [
+            request,
+            issuer,
+            digest,
+            challenge,
+          ]),
+        );
+        await provision.transaction((q) =>
+          q.query('SELECT app_provision.confirm_company_namespace($1,$2)', [
+            request.operationId,
+            id(516004),
+          ]),
+        );
+        await provision.transaction((q) =>
+          q.query('SELECT app_provision.confirm_company_hostname($1,$2,$3)', [
+            request.operationId,
+            request.hostname,
+            challenge,
+          ]),
+        );
+        const results = await Promise.allSettled(
+          [1, 2].map((n) =>
+            provision.transaction((q) =>
+              q.query(
+                'SELECT app_provision.change_company_owner_invitation($1,$2,$3,$4,$5) AS value',
+                [
+                  request.operationId,
+                  id(520100 + n),
+                  request.operationId,
+                  'reissue',
+                  (n === 1 ? 'cd' : 'ef').repeat(32),
+                ],
+              ),
+            ),
+          ),
+        );
+        assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1);
+        assert.equal(
+          results.filter((r) => r.status === 'rejected' && r.reason.code === '23505').length,
+          1,
+        );
+        const current = (
+          await provision.transaction((q) =>
+            q.query('SELECT app_provision.read_company_owner_invitation($1) AS value', [
+              request.operationId,
+            ]),
+          )
+        ).rows[0].value;
+        assert.notEqual(current.headId, request.operationId);
+        await provision.transaction((q) =>
+          q.query('SELECT app_provision.change_company_owner_invitation($1,$2,$3,$4,$5)', [
+            request.operationId,
+            id(520103),
+            current.headId,
+            'revoke',
+            null,
+          ]),
+        );
+        const state = (
+          await provision.transaction((q) =>
+            q.query('SELECT app_provision.read_company_owner_invitation($1) AS value', [
+              request.operationId,
+            ]),
+          )
+        ).rows[0].value;
+        assert.equal(state.invitationId, null);
+        await assert.rejects(
+          company.transaction(
+            { tenantId: request.tenantId, actorId: id(517004), correlationId: request.operationId },
+            (q) =>
+              q.query('SELECT app_api.claim_company_owner($1,$2,$3,$4)', [
+                request.operationId,
+                issuer,
+                request.ownerEmail,
+                digest,
+              ]),
+          ),
+          (e) => e.code === '42501',
+        );
+        assert.equal(
+          (
+            await owner.query(
+              'SELECT count(*)::int AS n FROM app_private.memberships WHERE tenant_id=$1',
+              [request.tenantId],
+            )
+          ).rows[0].n,
+          0,
+        );
+      },
+    );
   } finally {
     await Promise.allSettled([provisionPool.end(), companyPool.end()]);
     await owner.query('ALTER ROLE staging_ci_provisioner NOLOGIN');

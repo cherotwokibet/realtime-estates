@@ -4,6 +4,7 @@ import {
   validateCompanyOnboarding,
   validateOnboardingReceipt,
   type CompanyOnboarding,
+  PLATFORM_SUPPORT_UUID,
 } from '@realtor/domain';
 import type { ProvisioningDatabase } from './provisioning-database.js';
 import type { TransactionDatabase } from './database.js';
@@ -174,7 +175,12 @@ export function createCompanyOwnerClaim(options: {
 }) {
   if (options.mode !== 'synthetic-company-owner-claim-v1' || process.env.NODE_ENV === 'production')
     throw Error('Company owner claim candidate disabled.');
-  return async (input: unknown, secret: unknown, principal: VerifiedStaffInvitationRecipient) => {
+  return async (
+    input: unknown,
+    secret: unknown,
+    principal: VerifiedStaffInvitationRecipient,
+    invitationId?: unknown,
+  ) => {
     const request = validateCompanyOnboarding(input);
     if (
       process.env.NODE_ENV === 'production' ||
@@ -185,6 +191,11 @@ export function createCompanyOwnerClaim(options: {
       principal.expiresAt <= Date.now()
     )
       throw Error('Verified invited recipient required.');
+    if (
+      invitationId !== undefined &&
+      (typeof invitationId !== 'string' || !PLATFORM_SUPPORT_UUID.test(invitationId))
+    )
+      throw Error('Original invitation reference required.');
     const digest = hashStaffInvitationSecret(secret),
       context = {
         tenantId: options.tenantId,
@@ -193,12 +204,21 @@ export function createCompanyOwnerClaim(options: {
       };
     const result = await options.database.transaction(context, async (q) => {
       if (principal.expiresAt <= Date.now()) throw Error('Recipient expired.');
-      const rows = await q.query('SELECT app_api.claim_company_owner($1,$2,$3,$4) AS value', [
-        request.operationId,
-        principal.issuer,
-        principal.recipientEmail,
-        digest,
-      ]);
+      const rows =
+        invitationId === undefined
+          ? await q.query('SELECT app_api.claim_company_owner($1,$2,$3,$4) AS value', [
+              request.operationId,
+              principal.issuer,
+              principal.recipientEmail,
+              digest,
+            ])
+          : await q.query('SELECT app_api.claim_company_owner_current($1,$2,$3,$4,$5) AS value', [
+              request.operationId,
+              invitationId,
+              principal.issuer,
+              principal.recipientEmail,
+              digest,
+            ]);
       if (principal.expiresAt <= Date.now() || rows.rows.length !== 1)
         throw Error('Owner claim acknowledgement unavailable.');
       return validateOnboardingReceipt(rows.rows[0]!.value, request);

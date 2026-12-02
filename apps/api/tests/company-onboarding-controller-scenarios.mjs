@@ -11,11 +11,18 @@ import {
   createCompanyOwnerClaim,
 } from '../dist/company-onboarding.js';
 import { createCompanyNamespaceRoot, openCompanyNamespaceRoot } from '../dist/company-namespace.js';
+import {
+  createOwnerInvitationController,
+  prepareOwnerInvitationChange,
+} from '../dist/company-owner-invitations.js';
 import { createStaffInvitationRecipientVerifier } from '../dist/staff-invitation-recipient.js';
 export async function verifyControlledCompanyOnboarding({
   provisioningDatabase,
   companyDatabase,
   parent,
+  recoverOwnerInvitation = false,
+  companyNumber = 1,
+  actorNumber = 517001,
 }) {
   let server;
   try {
@@ -29,7 +36,7 @@ export async function verifyControlledCompanyOnboarding({
     });
     await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
     const issuer = 'http://127.0.0.1:' + server.address().port;
-    const command = onboarding(),
+    const command = onboarding(companyNumber),
       original = prepareCompanyOnboarding(command),
       owned = await createCompanyNamespaceRoot(parent);
     let lost = true,
@@ -88,7 +95,7 @@ export async function verifyControlledCompanyOnboarding({
     const token = await new SignJWT({
       iss: issuer,
       aud: 'synthetic-company-owner',
-      sub: id(517001),
+      sub: id(actorNumber),
       iat: now - 1,
       exp: now + 120,
       email: command.ownerEmail,
@@ -103,10 +110,64 @@ export async function verifyControlledCompanyOnboarding({
       issuer,
       database: companyDatabase,
     });
-    const secret = original.invitation.takeSecretOnce();
+    let secret = original.invitation.takeSecretOnce();
+    let invitationId;
     assert.throws(() => original.invitation.takeSecretOnce());
-    await assert.rejects(claim(command, secret, { ...principal }));
-    const receipt = await claim(command, secret, principal);
+    if (recoverOwnerInvitation) {
+      const oldSecret = secret;
+      let loseDecisionReply = true;
+      const decisions = createOwnerInvitationController({
+        mode: 'synthetic-company-owner-invitations-v1',
+        request: command,
+        database: {
+          transaction: async (fn) => {
+            const result = await provisioningDatabase.transaction(fn);
+            if (
+              loseDecisionReply &&
+              result.rows?.[0]?.value?.policy === 'company-owner-invitation-decision-v1'
+            ) {
+              loseDecisionReply = false;
+              throw Error('Synthetic lost invitation decision acknowledgement');
+            }
+            return result;
+          },
+        },
+      });
+      const changeCommand = {
+        policy: 'company-owner-invitation-change-v1',
+        operationId: command.operationId,
+        decisionId: id(520001),
+        expectedHeadId: command.operationId,
+        kind: 'reissue',
+      };
+      const prepared = prepareOwnerInvitationChange(changeCommand);
+      await assert.rejects(decisions.change(prepared));
+      const current = await decisions.read();
+      invitationId = current.invitationId;
+      assert.equal(invitationId, changeCommand.decisionId);
+      const restarted = createOwnerInvitationController({
+        mode: 'synthetic-company-owner-invitations-v1',
+        request: command,
+        database: provisioningDatabase,
+      });
+      const recoveredDecision = await restarted.change(prepared);
+      assert.equal(recoveredDecision.expiresAt, current.expiresAt);
+      const wrongOriginal = prepareOwnerInvitationChange(changeCommand);
+      try {
+        await assert.rejects(restarted.change(wrongOriginal), (e) => e.code === '23505');
+      } finally {
+        wrongOriginal.invitation.destroy();
+      }
+      await assert.rejects(claim(command, oldSecret, principal), (e) => e.code === '42501');
+      await assert.rejects(
+        claim(command, oldSecret, principal, invitationId),
+        (e) => e.code === '42501',
+      );
+      secret = prepared.invitation.takeSecretOnce();
+      assert.throws(() => prepared.invitation.takeSecretOnce());
+    }
+    await assert.rejects(claim(command, secret, { ...principal }, invitationId));
+    const receipt = await claim(command, secret, principal, invitationId);
     assert.equal(receipt.ownerClaimedBy, principal.actorId);
     assert.equal(receipt.invitationExpiresAt, expiry);
     await writeFile(
@@ -143,6 +204,7 @@ export async function verifyControlledCompanyOnboarding({
       actorId: principal.actorId,
       originalExpiry: expiry,
       namespaceReopened: true,
+      ownerInvitationRecovered: recoverOwnerInvitation,
     };
   } finally {
     server?.closeAllConnections();
