@@ -114,6 +114,7 @@ export async function firebaseOwnerFixture({ ready = true, companyNumber = 9, jo
     return {
       ...f,
       parent,
+      namespaceRootDirectory: owned.rootDirectory,
       request,
       secret,
       original,

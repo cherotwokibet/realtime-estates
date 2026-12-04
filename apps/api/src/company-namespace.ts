@@ -35,10 +35,7 @@ async function writeMarker(file: string, value: unknown) {
   }
 }
 /** Only opens a previously owned root by its stored marker; never adopts an arbitrary directory. */
-export async function openCompanyNamespaceRoot(
-  rootDirectory: string,
-  rootId: string,
-): Promise<EmptyCompanyNamespace> {
+async function ownedRoot(rootDirectory: string, rootId: string) {
   if (
     process.env.NODE_ENV === 'production' ||
     !uuid.test(rootId) ||
@@ -68,6 +65,13 @@ export async function openCompanyNamespaceRoot(
       throw Error('Namespace root marker mismatch.');
   };
   await guard();
+  return { root, guard };
+}
+export async function openCompanyNamespaceRoot(
+  rootDirectory: string,
+  rootId: string,
+): Promise<EmptyCompanyNamespace> {
+  const { root, guard } = await ownedRoot(rootDirectory, rootId);
   return Object.freeze({
     rootId,
     async prepare(input: { tenantId: string; operationId: string }) {
@@ -120,6 +124,38 @@ export async function openCompanyNamespaceRoot(
       });
     },
   });
+}
+/** Read-only runtime admission after provisioning; does not require an already used namespace to be empty. */
+export async function openCompanyRuntimeNamespace(input: {
+  rootDirectory: string;
+  rootId: string;
+  tenantId: string;
+  operationId: string;
+}) {
+  const { rootId, tenantId, operationId } = input;
+  const { root, guard } = await ownedRoot(input.rootDirectory, rootId);
+  if (!uuid.test(tenantId) || !uuid.test(operationId) || tenantId === operationId)
+    throw Error('Invalid company namespace.');
+  const directory = path.join(root, tenantId);
+  const initial = await lstat(directory);
+  const expected = { policy: 'company-empty-namespace-v1', rootId, tenantId, operationId };
+  const check = async () => {
+    if (process.env.NODE_ENV === 'production') throw Error('Synthetic namespace disabled.');
+    await guard();
+    const current = await lstat(directory);
+    if (
+      !current.isDirectory() ||
+      current.isSymbolicLink() ||
+      current.ino !== initial.ino ||
+      current.dev !== initial.dev ||
+      (await realpath(directory)) !== directory ||
+      JSON.stringify(await marker(path.join(directory, markerName))) !== JSON.stringify(expected)
+    )
+      throw Error('Company namespace changed.');
+    await guard();
+  };
+  await check();
+  return Object.freeze({ directory, check });
 }
 /** Creates one new private root below an explicitly supplied owner-controlled parent. No deletion or overwrite. */
 export async function createCompanyNamespaceRoot(parent: string) {

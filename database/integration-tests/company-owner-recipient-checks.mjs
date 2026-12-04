@@ -9,12 +9,13 @@ import { createDurableCompanyOnboarding } from '../../apps/api/dist/durable-comp
 import { createCompanyNamespaceRoot } from '../../apps/api/dist/company-namespace.js';
 import { createCompanyOwnerRecipientEntry } from '../../apps/api/dist/company-owner-recipient-entry.js';
 import { createCompanyOwnerRecipientHttp } from '../../apps/api/dist/company-owner-recipient-http.js';
+import { openCompanyMediaRuntime } from '../../apps/api/dist/company-media-runtime.js';
 import {
   ownedFirebaseSigner,
   projectId,
   issuer,
 } from '../../apps/api/tests/company-owner-firebase-fixture.mjs';
-import { onboarding } from '../../apps/api/tests/company-onboarding-fixture.mjs';
+import { onboarding, id } from '../../apps/api/tests/company-onboarding-fixture.mjs';
 /** Actual isolated CI profiles + owned signatures/injected SDK policy, not real Google enrollment. */
 export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, company) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
@@ -47,6 +48,7 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
         request,
         encryptionKeyHex,
         signer,
+        rootDirectory: owned.rootDirectory,
         makeHttp: (origin) =>
           createCompanyOwnerRecipientHttp({
             mode: 'synthetic-owner-recipient-http-v1',
@@ -324,6 +326,58 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
         handler?.close();
         server.closeAllConnections();
         if (server.listening) await new Promise((resolve) => server.close(resolve));
+        await f.close();
+      }
+    },
+  );
+  await t.test(
+    'actual activated PostgreSQL company receipt binds retained media bytes to the same owned namespace across runtime replacement',
+    async () => {
+      const f = await prepare(15),
+        entry = f.make();
+      let one, two;
+      try {
+        const receipt = await entry.claim(await f.signer.token('network-media-owner-15'));
+        const options = {
+          mode: 'synthetic-company-media-runtime-v1',
+          request: f.request,
+          receipt,
+          rootDirectory: f.rootDirectory,
+        };
+        await assert.rejects(
+          openCompanyMediaRuntime({ ...options, receipt: { ...receipt, ownerClaimedBy: null } }),
+        );
+        one = await openCompanyMediaRuntime(options);
+        const reference = {
+          jobId: id(621001),
+          objectId: id(621002),
+          generationId: id(621003),
+          kind: 'quarantine',
+        };
+        const bytes = Buffer.from('Owned network synthetic media');
+        const original = await one.store.install(reference, bytes);
+        await one.store.close();
+        two = await openCompanyMediaRuntime(options);
+        assert.equal(two.store.storeId, original.storeId);
+        assert.deepEqual((await two.store.read(reference)).data, bytes);
+        assert.deepEqual(await two.store.install(reference, bytes), original);
+        assert.equal(
+          path.dirname(path.dirname(two.store.rootDirectory)),
+          path.join(f.rootDirectory, f.request.tenantId),
+        );
+        assert.equal(
+          (
+            await owner.query(
+              'SELECT storage_root_id FROM app_private.company_onboarding WHERE operation_id=$1',
+              [f.request.operationId],
+            )
+          ).rows[0].storage_root_id,
+          receipt.storageRootId,
+        );
+      } finally {
+        entry.close();
+        await one?.store.close();
+        await two?.store.close();
         await f.close();
       }
     },

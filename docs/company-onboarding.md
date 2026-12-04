@@ -1,3 +1,11 @@
+## 5 December2026 continuation: current implementation map
+
+Generic public web/admin/mobile configuration is verified at512/516/517. Durable encrypted originals, explicit invitation changes and the maintained owner command are verified at513/514/515. Non-UUID Firebase owner enrollment is verified at518, and identity-before-read-only recipient recovery at519. Their exact-source all-seven CI evidence is retained; managed provider/device/DNS evidence remains independent.
+
+The owner-pinned recipient HTTP boundary520 is locally verified with seven reports and CI47437010323/source19cbbd1574ccbc8eb98bbc4565a095f8a520dcc6 is running. Pinned local media runtime521 has six local reports including real filesystem/fresh-process/cross-company checks; one actual PostgreSQL+media case is authored, NOT run (expected72). Local candidates do not automatically mount public routes, deploy Google resources or replace the old system.
+
+Remaining full10-2 implementation review must connect controlled application sign-in/mount and deliberate recipient handoff, assemble the validated company/hostname/public configuration with server database/media bindings, and verify the maintained workflow as one recoverable path. The initial media binding deliberately refuses partial initialization pending operator investigation; cloud namespace/storage and lifecycle integration remain unresolved. A ready folder or separate component tests alone cannot accept10-2. Keep58/97 (60%), all14 launch gates open and billing disabled until evidence justifies each separate acceptance.
+
 # Company onboarding implementation candidate
 
 Checkpoint 511, 2 December 2026 EAT. Task 10-2 remains open. This is independently written synthetic-only, default-off, non-production code; no account enrollment, domain change, cloud resource or live cutover occurred. Billing stays disabled and the total recurring baseline stays KES 10,000 per realtor/month.
