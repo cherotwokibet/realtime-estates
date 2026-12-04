@@ -14,7 +14,7 @@ The owner must retain the external encryption key separately from the database. 
 
 API compilation passed. Ten focused reports passed in `evidence/onboarding514-final-local.txt`: four new journal/orchestration reports plus six existing invitation/controller/domain regressions. They exercise lost committed reservation/registration/reissue replies, recreated controllers, original expiry, owned filesystem and injected TXT, concurrent selection, wrong key, crossed scope, changed facts, ciphertext tampering, raw mutation refusal, no plaintext in SQL and closure behavior. A fresh Node process recovers from ciphertext supplied by the actual local PGlite fixture through a read-only test adapter; this is not yet evidence of a network PostgreSQL child connection.
 
-Three additional actual restricted PostgreSQL cases are authored for CI: durable orchestration, fresh-process recovery through its own restricted connection, and concurrent immutable reservations. They have not run at this checkpoint. Expected total is 64 network reports; inspect actual results before claiming a pass.
+All seven CI47390085343 jobs passed for source01b00b39aa4c451086868303e8c14ec8d058d0a3. The actual PostgreSQL suite passed 64 reports, including three new cases: durable orchestration, a fresh Node process recovering through its own restricted connection, and concurrent immutable reservations. Existing Linux browser cohorts also passed. Proof: evidence/2026-12-04-onboarding514.json. This does not turn injected DNS/provider responses into real enrollment evidence.
 
 ## Next work
 
