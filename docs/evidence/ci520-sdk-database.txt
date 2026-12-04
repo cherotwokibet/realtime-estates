@@ -1,0 +1,1301 @@
+﻿2026-12-04T22:19:19.0412853Z Current runner version: '2.338.2'
+2026-12-04T22:19:19.0432693Z ##[group]Runner Image Provisioner
+2026-12-04T22:19:19.0433363Z Hosted Compute Agent
+2026-12-04T22:19:19.0433808Z Version: 20261111.635
+2026-12-04T22:19:19.0434267Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-04T22:19:19.0434822Z Build Date: 2026-11-11T01:49:01Z
+2026-12-04T22:19:19.0435332Z Worker ID: {6f1df3a6-819b-4a5b-813b-186773c7f6d4}
+2026-12-04T22:19:19.0435834Z Region: us-west-2
+2026-12-04T22:19:19.0436216Z Cloud: AWS
+2026-12-04T22:19:19.0436618Z ##[endgroup]
+2026-12-04T22:19:19.0437510Z ##[group]Operating System
+2026-12-04T22:19:19.0438258Z Ubuntu
+2026-12-04T22:19:19.0438645Z 24.04.5
+2026-12-04T22:19:19.0438997Z LTS
+2026-12-04T22:19:19.0439396Z ##[endgroup]
+2026-12-04T22:19:19.0439798Z ##[group]Runner Image
+2026-12-04T22:19:19.0440231Z Image: ubuntu-24.04
+2026-12-04T22:19:19.0440691Z Version: 20261129.29.1
+2026-12-04T22:19:19.0441631Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-04T22:19:19.0442736Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-04T22:19:19.0443629Z ##[endgroup]
+2026-12-04T22:19:19.0444450Z ##[group]GITHUB_TOKEN Permissions
+2026-12-04T22:19:19.0446129Z Contents: read
+2026-12-04T22:19:19.0446541Z Metadata: read
+2026-12-04T22:19:19.0446948Z ##[endgroup]
+2026-12-04T22:19:19.0449000Z Secret source: Actions
+2026-12-04T22:19:19.0449638Z Cache mode: write
+2026-12-04T22:19:19.0450136Z Prepare workflow directory
+2026-12-04T22:19:19.0685992Z Prepare all required actions
+2026-12-04T22:19:19.0740072Z Getting action download info
+2026-12-04T22:19:19.4445406Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-04T22:19:20.7076780Z Download action repository 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1' (SHA:949feb2413d6458794dcd2491c4babbbce0c15c1)
+2026-12-04T22:19:20.9337424Z Complete job name: Tests (sdk-database)
+2026-12-04T22:19:21.0041500Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-04T22:19:21.0042961Z with:
+2026-12-04T22:19:21.0043775Z   persist-credentials: false
+2026-12-04T22:19:21.0044795Z   repository: cherotwokibet/realtime-estates
+2026-12-04T22:19:21.0051840Z   token: ***
+2026-12-04T22:19:21.0052657Z   ssh-strict: true
+2026-12-04T22:19:21.0053460Z   ssh-user: git
+2026-12-04T22:19:21.0054211Z   clean: true
+2026-12-04T22:19:21.0054997Z   sparse-checkout-cone-mode: true
+2026-12-04T22:19:21.0055903Z   fetch-depth: 1
+2026-12-04T22:19:21.0056669Z   fetch-tags: false
+2026-12-04T22:19:21.0057444Z   show-progress: true
+2026-12-04T22:19:21.0058449Z   lfs: false
+2026-12-04T22:19:21.0059338Z   submodules: false
+2026-12-04T22:19:21.0060129Z   set-safe-directory: true
+2026-12-04T22:19:21.0061025Z   allow-unsafe-pr-checkout: false
+2026-12-04T22:19:21.0062138Z ##[endgroup]
+2026-12-04T22:19:25.1375197Z Syncing repository: cherotwokibet/realtime-estates
+2026-12-04T22:19:25.1377028Z ##[group]Getting Git version info
+2026-12-04T22:19:25.1377588Z Working directory is '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-04T22:19:25.1378535Z [command]/usr/bin/git version
+2026-12-04T22:19:25.4748110Z git version 2.56.1
+2026-12-04T22:19:25.4760358Z ##[endgroup]
+2026-12-04T22:19:25.4768888Z Temporarily overriding HOME='/home/runner/work/_temp/474ee5d5-860f-4254-bd96-2dabf16ceb48' before making global git config changes
+2026-12-04T22:19:25.4769829Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T22:19:25.4773808Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-04T22:19:25.5205599Z Deleting the contents of '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-04T22:19:25.5207368Z ##[group]Determining repository object format
+2026-12-04T22:19:25.5209179Z ##[endgroup]
+2026-12-04T22:19:25.5209699Z ##[group]Initializing the repository
+2026-12-04T22:19:25.5213867Z [command]/usr/bin/git init /home/runner/work/realtime-estates/realtime-estates
+2026-12-04T22:19:25.6405016Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-04T22:19:25.6405805Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-04T22:19:25.6406416Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-04T22:19:25.6406921Z hint: call:
+2026-12-04T22:19:25.6407222Z hint:
+2026-12-04T22:19:25.6407657Z hint: 	git config --global init.defaultBranch <name>
+2026-12-04T22:19:25.6408276Z hint:
+2026-12-04T22:19:25.6408655Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-04T22:19:25.6409288Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-04T22:19:25.6409785Z hint:
+2026-12-04T22:19:25.6410119Z hint: 	git branch -m <name>
+2026-12-04T22:19:25.6410463Z hint:
+2026-12-04T22:19:25.6410884Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-04T22:19:25.6411610Z Initialized empty Git repository in /home/runner/work/realtime-estates/realtime-estates/.git/
+2026-12-04T22:19:25.6419020Z [command]/usr/bin/git remote add origin https://github.com/cherotwokibet/realtime-estates
+2026-12-04T22:19:25.6463786Z ##[endgroup]
+2026-12-04T22:19:25.6464286Z ##[group]Disabling automatic garbage collection
+2026-12-04T22:19:25.6465958Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-04T22:19:25.6492457Z ##[endgroup]
+2026-12-04T22:19:25.6493167Z ##[group]Setting up auth
+2026-12-04T22:19:25.6493651Z Removing SSH command configuration
+2026-12-04T22:19:25.6497529Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T22:19:25.6525792Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T22:19:26.1370242Z Removing HTTP extra header
+2026-12-04T22:19:26.1375316Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T22:19:26.1402119Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T22:19:26.1557314Z Removing includeIf entries pointing to credentials config files
+2026-12-04T22:19:26.1562162Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T22:19:26.1593816Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T22:19:26.1780980Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-04T22:19:26.1787536Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path /home/runner/work/_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:26.1812553Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:26.1837458Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:26.1862624Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:26.1883593Z ##[endgroup]
+2026-12-04T22:19:26.1884236Z ##[group]Fetching the repository
+2026-12-04T22:19:26.1889385Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +19cbbd1574ccbc8eb98bbc4565a095f8a520dcc6:refs/remotes/origin/main
+2026-12-04T22:19:28.5418256Z From https://github.com/cherotwokibet/realtime-estates
+2026-12-04T22:19:28.5419249Z  * [new ref]         19cbbd1574ccbc8eb98bbc4565a095f8a520dcc6 -> origin/main
+2026-12-04T22:19:28.5427712Z [command]/usr/bin/git branch --list --remote origin/main
+2026-12-04T22:19:28.5467331Z   origin/main
+2026-12-04T22:19:28.5474431Z [command]/usr/bin/git rev-parse refs/remotes/origin/main
+2026-12-04T22:19:28.5494520Z 19cbbd1574ccbc8eb98bbc4565a095f8a520dcc6
+2026-12-04T22:19:28.5503007Z ##[endgroup]
+2026-12-04T22:19:28.5503635Z ##[group]Determining the checkout info
+2026-12-04T22:19:28.5504153Z ##[endgroup]
+2026-12-04T22:19:28.5505969Z [command]/usr/bin/git sparse-checkout disable
+2026-12-04T22:19:28.5563217Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-04T22:19:28.5586396Z ##[group]Checking out the ref
+2026-12-04T22:19:28.5589854Z [command]/usr/bin/git checkout --progress --force -B main refs/remotes/origin/main
+2026-12-04T22:19:28.9189326Z Switched to a new branch 'main'
+2026-12-04T22:19:28.9197507Z branch 'main' set up to track 'origin/main'.
+2026-12-04T22:19:28.9214380Z ##[endgroup]
+2026-12-04T22:19:28.9255133Z [command]/usr/bin/git log -1 --format=%H
+2026-12-04T22:19:28.9277661Z 19cbbd1574ccbc8eb98bbc4565a095f8a520dcc6
+2026-12-04T22:19:28.9288921Z ##[group]Removing auth
+2026-12-04T22:19:28.9289311Z Removing SSH command configuration
+2026-12-04T22:19:28.9289673Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T22:19:28.9315435Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T22:19:28.9480680Z Removing HTTP extra header
+2026-12-04T22:19:28.9483086Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T22:19:28.9509301Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T22:19:28.9669334Z Removing includeIf entries pointing to credentials config files
+2026-12-04T22:19:28.9671381Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T22:19:28.9696777Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-04T22:19:28.9697370Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-04T22:19:28.9697881Z includeif.gitdir:/github/workspace/.git.path
+2026-12-04T22:19:28.9698530Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T22:19:28.9705050Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-04T22:19:28.9723147Z /home/runner/work/_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:28.9730674Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-7011b60a\-45a8\-44bd\-a5f7\-3dc31a49e611\.config
+2026-12-04T22:19:28.9757346Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-04T22:19:28.9781979Z /home/runner/work/_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:28.9787147Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-7011b60a\-45a8\-44bd\-a5f7\-3dc31a49e611\.config
+2026-12-04T22:19:28.9813939Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-04T22:19:28.9833294Z /github/runner_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:28.9838515Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-7011b60a\-45a8\-44bd\-a5f7\-3dc31a49e611\.config
+2026-12-04T22:19:28.9861813Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-04T22:19:28.9879173Z /github/runner_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config
+2026-12-04T22:19:28.9884506Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-7011b60a\-45a8\-44bd\-a5f7\-3dc31a49e611\.config
+2026-12-04T22:19:28.9909147Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T22:19:29.0062781Z Removing credentials config '/home/runner/work/_temp/git-credentials-7011b60a-45a8-44bd-a5f7-3dc31a49e611.config'
+2026-12-04T22:19:29.0069648Z ##[endgroup]
+2026-12-04T22:19:29.0264601Z ##[group]Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+2026-12-04T22:19:29.0264990Z with:
+2026-12-04T22:19:29.0265202Z   node-version: 24.19.0
+2026-12-04T22:19:29.0265452Z   cache: npm
+2026-12-04T22:19:29.0265670Z   check-latest: false
+2026-12-04T22:19:29.0267445Z   token: ***
+2026-12-04T22:19:29.0267729Z   package-manager-cache: true
+2026-12-04T22:19:29.0268278Z ##[endgroup]
+2026-12-04T22:19:29.1248062Z Attempting to download 24.19.0...
+2026-12-04T22:19:29.7605719Z Acquiring 24.19.0 - x64 from https://github.com/actions/node-versions/releases/download/24.19.0-30872449280/node-24.19.0-linux-x64.tar.gz
+2026-12-04T22:19:30.4488506Z Extracting ...
+2026-12-04T22:19:30.4621472Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/6f5eec68-40bd-4da3-bbbe-bfe0669a1476 -f /home/runner/work/_temp/d16500a1-7f93-4fa9-9a87-ae439a6821d6
+2026-12-04T22:19:31.4936594Z Adding to the cache ...
+2026-12-04T22:19:32.4845948Z ##[group]Environment details
+2026-12-04T22:19:33.0894295Z node: v24.19.0
+2026-12-04T22:19:33.0894683Z npm: 11.17.0
+2026-12-04T22:19:33.0894936Z yarn: 1.22.22
+2026-12-04T22:19:33.0895665Z ##[endgroup]
+2026-12-04T22:19:33.0907830Z [command]/opt/hostedtoolcache/node/24.19.0/x64/bin/npm config get cache
+2026-12-04T22:19:33.1607885Z /home/runner/.npm
+2026-12-04T22:19:33.4190510Z Cache hit for: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-04T22:19:34.8002518Z Received 0 of 296706356 (0.0%), 0.0 MBs/sec
+2026-12-04T22:19:35.8029932Z Received 58720256 of 296706356 (19.8%), 28.0 MBs/sec
+2026-12-04T22:19:36.8024214Z Received 130023424 of 296706356 (43.8%), 41.3 MBs/sec
+2026-12-04T22:19:37.8029302Z Received 130023424 of 296706356 (43.8%), 31.0 MBs/sec
+2026-12-04T22:19:38.8042033Z Received 130023424 of 296706356 (43.8%), 24.8 MBs/sec
+2026-12-04T22:19:39.8045959Z Received 130023424 of 296706356 (43.8%), 20.6 MBs/sec
+2026-12-04T22:19:40.8050046Z Received 130023424 of 296706356 (43.8%), 17.7 MBs/sec
+2026-12-04T22:19:41.8068132Z Received 176160768 of 296706356 (59.4%), 21.0 MBs/sec
+2026-12-04T22:19:42.8100607Z Received 264241152 of 296706356 (89.1%), 28.0 MBs/sec
+2026-12-04T22:19:43.8092198Z Received 264241152 of 296706356 (89.1%), 25.2 MBs/sec
+2026-12-04T22:19:44.8096523Z Received 264241152 of 296706356 (89.1%), 22.9 MBs/sec
+2026-12-04T22:19:45.8091742Z Received 288317748 of 296706356 (97.2%), 22.9 MBs/sec
+2026-12-04T22:19:46.8093704Z Received 292512052 of 296706356 (98.6%), 21.4 MBs/sec
+2026-12-04T22:19:47.8096311Z Received 292512052 of 296706356 (98.6%), 19.9 MBs/sec
+2026-12-04T22:19:48.8097755Z Received 292512052 of 296706356 (98.6%), 18.6 MBs/sec
+2026-12-04T22:19:49.4165021Z Received 296706356 of 296706356 (100.0%), 18.1 MBs/sec
+2026-12-04T22:19:49.4165494Z Cache Size: ~283 MB (296706356 B)
+2026-12-04T22:19:49.4227544Z [command]/usr/bin/tar -xf /home/runner/work/_temp/79dfad69-0376-47ed-b473-9840bfdd9e7b/cache.tzst -P -C /home/runner/work/realtime-estates/realtime-estates --use-compress-program unzstd
+2026-12-04T22:19:49.6214712Z Cache restored successfully
+2026-12-04T22:19:49.6316262Z Cache restored from key: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-04T22:19:49.6463194Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-04T22:19:49.6463645Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-04T22:19:50.1176453Z shell: /usr/bin/bash -e {0}
+2026-12-04T22:19:50.1176827Z ##[endgroup]
+2026-12-04T22:19:55.0822899Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-04T22:19:55.2731388Z npm warn deprecated uuid@7.0.3: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-04T22:20:00.3085360Z 
+2026-12-04T22:20:00.3086515Z added 717 packages in 10s
+2026-12-04T22:20:00.3094728Z npm warn allow-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-04T22:20:00.3095355Z npm warn allow-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+2026-12-04T22:20:00.3096132Z npm warn allow-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+2026-12-04T22:20:00.3096576Z npm warn allow-scripts
+2026-12-04T22:20:00.3097188Z npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+2026-12-04T22:20:00.3771122Z ##[group]Run node scripts/ci/test-suite-group.mjs 'sdk-database'
+2026-12-04T22:20:00.3771616Z [36;1mnode scripts/ci/test-suite-group.mjs 'sdk-database'[0m
+2026-12-04T22:20:00.3802624Z shell: /usr/bin/bash -e {0}
+2026-12-04T22:20:00.3802922Z ##[endgroup]
+2026-12-04T22:20:00.4183736Z CI suite sdk-database: npm run build:packages
+2026-12-04T22:20:00.4954351Z 
+2026-12-04T22:20:00.4955141Z > realtor-platform@0.1.0 build:packages
+2026-12-04T22:20:00.4956149Z > npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/demo && npm run build --workspace=@realtor/api-client && npm run build --workspace=@realtor/media && npm run build --workspace=@realtor/browser-auth
+2026-12-04T22:20:00.4956745Z 
+2026-12-04T22:20:00.5928830Z 
+2026-12-04T22:20:00.5929718Z > @realtor/domain@0.1.0 build
+2026-12-04T22:20:00.5930469Z > tsc -p tsconfig.json
+2026-12-04T22:20:00.5930789Z 
+2026-12-04T22:20:02.4327593Z 
+2026-12-04T22:20:02.4328644Z > @realtor/demo@0.1.0 build
+2026-12-04T22:20:02.4329512Z > tsc -p tsconfig.json
+2026-12-04T22:20:02.4329681Z 
+2026-12-04T22:20:03.2548287Z 
+2026-12-04T22:20:03.2549194Z > @realtor/api-client@0.1.0 build
+2026-12-04T22:20:03.2549614Z > tsc -p tsconfig.json
+2026-12-04T22:20:03.2549779Z 
+2026-12-04T22:20:04.6674797Z 
+2026-12-04T22:20:04.6677148Z > @realtor/media@0.1.0 build
+2026-12-04T22:20:04.6677675Z > tsc -p tsconfig.json
+2026-12-04T22:20:04.6678093Z 
+2026-12-04T22:20:06.1861408Z 
+2026-12-04T22:20:06.1862469Z > @realtor/browser-auth@0.1.0 build
+2026-12-04T22:20:06.1862999Z > tsc -p tsconfig.json
+2026-12-04T22:20:06.1864001Z 
+2026-12-04T22:20:07.1206684Z CI suite sdk-database: npm run build --workspace=@realtor/api
+2026-12-04T22:20:07.2091840Z 
+2026-12-04T22:20:07.2092694Z > @realtor/api@0.1.0 build
+2026-12-04T22:20:07.2093125Z > tsc -p tsconfig.json
+2026-12-04T22:20:07.2093331Z 
+2026-12-04T22:20:09.3269726Z CI suite sdk-database: npm run test --workspace=@realtor/api-client
+2026-12-04T22:20:09.4121436Z 
+2026-12-04T22:20:09.4122465Z > @realtor/api-client@0.1.0 test
+2026-12-04T22:20:09.4129420Z > npm run build && node --test tests/transport.test.mjs tests/http-transport.test.mjs tests/v2.test.mjs tests/staff-v2.test.mjs tests/moderation-v2.test.mjs tests/media-jobs-v2.test.mjs tests/media-attachments-v2.test.mjs tests/media-gallery-v2.test.mjs tests/gallery-workspace-v2.test.mjs tests/media-upload-v2.test.mjs tests/media-upload-v2-finalize.test.mjs tests/media-preview-v2.test.mjs tests/enquiries-v2.test.mjs tests/enquiry-intake-attempt.test.mjs tests/enquiry-proxy.test.mjs tests/staff-enquiry-capture.test.mjs tests/viewings-v2.test.mjs tests/viewing-reminders-v2.test.mjs tests/staff-listings-v2.test.mjs tests/staff-draft-normalization.test.mjs tests/listing-creation-v2.test.mjs tests/listing-successor-v2.test.mjs tests/listing-controls-v2.test.mjs tests/review-gallery.test.mjs tests/listing-import.test.mjs tests/listing-duplicates.test.mjs tests/listing-verification.test.mjs tests/listing-reference-v3.test.mjs tests/reference-moderation-v3.test.mjs tests/reference-public-v3.test.mjs tests/reference-creation-v3.test.mjs tests/reference-successor-v3.test.mjs tests/staff-session-v2.test.mjs tests/revision-protocol-v3.test.mjs tests/public-search.test.mjs tests/operations-overview.test.mjs tests/staff-viewing-calendar.test.mjs tests/listing-reports.test.mjs tests/staff-invitations.test.mjs tests/staff-directory.test.mjs tests/staff-branches.test.mjs tests/staff-memberships.test.mjs tests/staff-invitation-issuance.test.mjs tests/listing-video.test.mjs tests/listing-video-publication.test.mjs tests/customer-favourites.test.mjs tests/admin-audit.test.mjs
+2026-12-04T22:20:09.4136150Z 
+2026-12-04T22:20:09.5082857Z 
+2026-12-04T22:20:09.5083554Z > @realtor/api-client@0.1.0 build
+2026-12-04T22:20:09.5084109Z > tsc -p tsconfig.json
+2026-12-04T22:20:09.5084259Z 
+2026-12-04T22:20:10.9682580Z ✔ audit SDK pins exact filters and expected company, uses private GET once (27.793567ms)
+2026-12-04T22:20:10.9684557Z ✔ audit SDK refuses cached, duplicate-key, excessive and private-field responses without retry (1.877924ms)
+2026-12-04T22:20:10.9922498Z ✔ audit stalled stream and late reply cancellation settle once and never retry (26.339082ms)
+2026-12-04T22:20:11.0205750Z ✔ SDK sends only explicit bearer/no-store/omit/error policy and never adds caller scope (27.779161ms)
+2026-12-04T22:20:11.0206748Z ✔ SDK binds company/customer/original and treats malformed success or network loss as uncertain without retry (3.183216ms)
+2026-12-04T22:20:11.0207841Z ✔ SDK rejects unsafe origin/authority/getters and already-aborted writes before transport (0.728505ms)
+2026-12-04T22:20:11.0209144Z ✔ SDK cancellation rejects late ignored-abort replies and bounds a stalled success body (26.561398ms)
+2026-12-04T22:20:11.0632731Z ✔ SDK deadline settles an uncooperative pending transport for reads and writes, without retry (41.509766ms)
+2026-12-04T22:20:11.0643913Z ✔ SDK caller cancellation settles before a delayed transport rejects and preserves uncertainty (1.047696ms)
+2026-12-04T22:20:11.0892610Z ✔ v3 enquiry queue snapshots exact inputs and refuses malformed fields or staff options before I/O (5.135121ms)
+2026-12-04T22:20:11.0915091Z ✔ v3 enquiry queue sends one immutable authenticated no-store keyset request (26.48681ms)
+2026-12-04T22:20:11.0916709Z ✔ v3 enquiry queue validates exact page/cursor metadata and safe summary fields (1.181174ms)
+2026-12-04T22:20:11.0918209Z ✔ v3 enquiry queue checks server-time filters at exact now and Nairobi midnight without using the browser clock (0.572697ms)
+2026-12-04T22:20:11.0919548Z ✔ v3 enquiry queue does not invent UUID tie order from millisecond-only timestamps (0.329334ms)
+2026-12-04T22:20:11.0920663Z ✔ v3 enquiry queue rejects duplicate/rounded JSON and bounded stream framing without retries (34.387374ms)
+2026-12-04T22:20:11.0921883Z ✔ bounded staff pages and assignee picker use only explicit per-call identity and freeze narrow projections (1.92114ms)
+2026-12-04T22:20:11.0923191Z ✔ detail preserves legitimate multiline original contact text and canonicalizes only UUID selectors (0.835572ms)
+2026-12-04T22:20:11.0924288Z ✔ staff options and limits are strict own snapshotted data and reject authority overrides before IO (1.411789ms)
+2026-12-04T22:20:11.0925437Z ✔ invalid resource selectors and every malformed command fail before IO (1.84323ms)
+2026-12-04T22:20:11.0926492Z ✔ command POST snapshots the complete original request and sends a safe numeric version exactly once (4.093275ms)
+2026-12-04T22:20:11.0933460Z ✔ valid assignment, transition, reopening, reschedule, noop and historical failure receipts remain explicit (3.121713ms)
+2026-12-04T22:20:11.0935292Z ✔ response pages reject oversize, incomplete truncation, private fields, duplicates and wrong limits (1.864003ms)
+2026-12-04T22:20:11.0936566Z ✔ summary and detail validators enforce scope, canonical dates, bounded versions and private contacts (6.003149ms)
+2026-12-04T22:20:11.0937759Z ✔ ordinary exact data records reject inherited, hidden, accessor and symbol fields without evaluation (0.403437ms)
+2026-12-04T22:20:11.0939803Z ✔ POST rejects mismatched original identity and request facts as uncertain without retrying (1.948171ms)
+2026-12-04T22:20:11.0941034Z ✔ receipt outcomes, versions and resulting workflow facts cannot contradict their original command (3.521797ms)
+2026-12-04T22:20:11.0942224Z ✔ raw decoded duplicate keys and noncanonical integer tokens are rejected before numeric rounding (1.426508ms)
+2026-12-04T22:20:11.0943544Z ✔ safe staff errors require matching references and exact code/status while withholding upstream text (3.035562ms)
+2026-12-04T22:20:11.0944840Z ✔ lost successful POST replies reconcile through historical GET without resending or adopting current state (0.572378ms)
+2026-12-04T22:20:11.0946072Z ✔ timeout and cancellation bound ignored transports and mark only dispatched writes uncertain (21.941399ms)
+2026-12-04T22:20:11.0947208Z ✔ malformed success status, redirects, non-JSON and lost text reads never produce write success (1.945352ms)
+2026-12-04T22:20:11.0954481Z ✔ enquiry options never leak to subsequent calls or change unchanged public enquiry transport (0.997553ms)
+2026-12-04T22:20:11.0955839Z ✔ activity SDK uses explicit identity and validates minimal supported coverage (1.309631ms)
+2026-12-04T22:20:11.0957445Z ✔ contact SDK preserves raw original facts and classifies malformed committed replies as uncertain (2.315391ms)
+2026-12-04T22:20:11.1067503Z ✔ preparation validates without a request and freezes a private raw copy (1.445069ms)
+2026-12-04T22:20:11.1079797Z ✔ one request is locked synchronously and a received enquiry cannot be resubmitted (22.292821ms)
+2026-12-04T22:20:11.1080956Z ✔ lost reply requires explicit original replay with byte-identical body/key and no bearer (1.944747ms)
+2026-12-04T22:20:11.1082056Z ✔ later definite rejection does not erase an earlier uncertain commit (1.28631ms)
+2026-12-04T22:20:11.1083118Z ✔ public attempt refuses authority/key overrides and invalid timeouts before state changes (0.833474ms)
+2026-12-04T22:20:11.1094486Z ✔ already cancelled initial request is definite; invalid successful receipt stays uncertain (0.98644ms)
+2026-12-04T22:20:11.1890239Z ✔ transport freezes its destination and instance, omits cookies and refuses redirects (27.094202ms)
+2026-12-04T22:20:11.1920001Z ✔ wrong origins, paths, methods and identity headers never reach fetch (0.89177ms)
+2026-12-04T22:20:11.1932075Z ✔ destination mismatch or redirected response stays uncertain without automatic replay (4.771776ms)
+2026-12-04T22:20:11.1933244Z ✔ configuration permits HTTPS and explicit loopback only (0.41958ms)
+2026-12-04T22:20:11.1934173Z ✔ same-origin response supports explicit byte-identical retry after a lost reply (1.24474ms)
+2026-12-04T22:20:11.2295576Z ✔ workspace SDK reads one exact authorized current snapshot and freezes complete sparse metadata (32.750973ms)
+2026-12-04T22:20:11.2299450Z ✔ workspace pure parser preserves bounded legacy text and accepts empty/full galleries without inventing content (1.002959ms)
+2026-12-04T22:20:11.2300923Z ✔ workspace exact envelope, content and photo descriptors reject unknown/private fields (4.995198ms)
+2026-12-04T22:20:11.2309894Z ✔ workspace metadata refuses duplicate IDs/positions, unknown provenance and impossible sealed rows (1.316542ms)
+2026-12-04T22:20:11.2311292Z ✔ workspace transport rejects rounded revision/position tokens, duplicate decoded keys and malformed content (6.135256ms)
+2026-12-04T22:20:11.2312651Z ✔ workspace per-call authentication, path bounds and pure validator argument bounds fail before transport (1.361661ms)
+2026-12-04T22:20:11.2314785Z ✔ workspace read network/HTTP failure is definite and never invokes a write or automatic retry (1.5333ms)
+2026-12-04T22:20:11.2316735Z ✔ pure gallery receipt validator enforces exact historical identity and kind without transport state (0.837402ms)
+2026-12-04T22:20:11.2570446Z ✔ Node Fetch refuses cross-origin 302 POST redirect before contacting destination (43.862676ms)
+2026-12-04T22:20:11.2665549Z ✔ Node Fetch refuses cross-origin 303 POST redirect before contacting destination (13.332784ms)
+2026-12-04T22:20:11.2840488Z ✔ Node Fetch refuses cross-origin 307 POST redirect before contacting destination (10.526512ms)
+2026-12-04T22:20:11.2881212Z ✔ Node Fetch refuses cross-origin 308 POST redirect before contacting destination (9.459095ms)
+2026-12-04T22:20:12.0521149Z ✔ Node Fetch marks a committed POST timeout uncertain; manual same-key/body retry returns its original receipt (764.596744ms)
+2026-12-04T22:20:12.0583861Z ✔ SDK captures detached command and uses exact control route/body for both kinds (35.641458ms)
+2026-12-04T22:20:12.0604759Z ✔ uncertain controls never retry; retained receipt and route-kind snapshot recovery use GET only (2.235343ms)
+2026-12-04T22:20:12.0610281Z ✔ malformed or executable commands fail before transport; altered write receipts are uncertain (0.993812ms)
+2026-12-04T22:20:12.0611617Z ✔ SDK creation sends one detached normalized command with route-owned operation identity (36.740284ms)
+2026-12-04T22:20:12.0613163Z ✔ SDK uncertain creation never retries and exact original recovery is GET only (3.922793ms)
+2026-12-04T22:20:12.0613951Z ✔ SDK preflight rejects caller authority and executable content without dispatch (0.646208ms)
+2026-12-04T22:20:12.0614828Z ✔ SDK malformed write receipt stays uncertain while malformed GET never claims a new submission (1.517717ms)
+2026-12-04T22:20:12.0615547Z ✔ SDK validates original request instead of adopting edited content or later draft versions (3.123804ms)
+2026-12-04T22:20:12.0616301Z ✔ duplicate SDK fixes bounded GET query and credentials, captures immutable original target (29.221357ms)
+2026-12-04T22:20:12.0617098Z ✔ duplicate SDK refuses invalid original context before dispatch and altered projections after dispatch (1.646045ms)
+2026-12-04T22:20:12.0621178Z ✔ duplicate SDK bounds body/framing and cancellation with no retries or mutation uncertainty (24.853886ms)
+2026-12-04T22:20:12.0632218Z ✔ import SDK fixes read-only POST, captured CSV, bearer, no credentials/redirects/idempotency/retry (25.433226ms)
+2026-12-04T22:20:12.0635551Z ✔ invalid original CSV and predispatch cancellation never call transport (1.373273ms)
+2026-12-04T22:20:12.0636791Z ✔ altered projections and framing fail safely with no mutation uncertainty or retries (5.219816ms)
+2026-12-04T22:20:12.0637833Z ✔ read-only preview timeout cancels late ignored-abort response body without retry (30.413136ms)
+2026-12-04T22:20:12.0639194Z ✔ preview cancellation closes a stalled response stream and remains read-only (3.276892ms)
+2026-12-04T22:20:12.0640344Z ✔ reference SDK captures one original write and fixed GET with detached catalogue and exact actor binding (26.94284ms)
+2026-12-04T22:20:12.0641613Z ✔ reference SDK refuses invalid context, stale catalogue and pre-aborted writes before dispatch (1.19565ms)
+2026-12-04T22:20:12.0642799Z ✔ catalogue transport accepts valid Unicode payload above1MiB and binds requested historical version (68.992555ms)
+2026-12-04T22:20:12.0644107Z ✔ reference transport rejects duplicate fields, decimal revisions, bad encoding, length and modified originals (4.469926ms)
+2026-12-04T22:20:12.0645248Z ✔ lost write response stays uncertain and explicit original recovery sends GET only (1.139777ms)
+2026-12-04T22:20:12.0646237Z ✔ late and stalled reference responses time out without retry or waiting for cancellation (211.844092ms)
+2026-12-04T22:20:12.0647291Z ✔ empty frames and separate receipt/catalogue byte limits cancel hostile bodies promptly (23.583796ms)
+2026-12-04T22:20:12.0648592Z ✔ reference session SDK returns only current server-bound company/actor and rejects altered wire (1.68691ms)
+2026-12-04T22:20:12.0649727Z ✔ private report queue and review snapshot identity and recover originals without replay (29.612034ms)
+2026-12-04T22:20:12.0651123Z ✔ anonymous report sends one credential-free202 capture and original recovery is GET only (1.579794ms)
+2026-12-04T22:20:12.0651958Z ✔ anonymous authority/accessors and changed report commands fail before transport (0.377414ms)
+2026-12-04T22:20:12.0653834Z ✔ lost or counterfeit successful report replies remain uncertain and never retry automatically (2.031806ms)
+2026-12-04T22:20:12.0654872Z ✔ SDK successor sends one detached explicit command and keeps IDs in the fixed route (22.180374ms)
+2026-12-04T22:20:12.0655918Z ✔ uncertain successor never retries and original receipt and snapshot recovery send GET only (2.718512ms)
+2026-12-04T22:20:12.0657038Z ✔ SDK successor preflight rejects authority and executable facts without dispatch or getter invocation (0.468832ms)
+2026-12-04T22:20:12.0658581Z ✔ malformed successor write stays uncertain while malformed original GET is read-only failure (1.612235ms)
+2026-12-04T22:20:12.0662168Z ✔ successor SDK rejects a reply whose fractional revision token rounds into the expected revision (1.242771ms)
+2026-12-04T22:20:12.0663455Z ✔ verification SDK captures exact one-write original and fixed GET-only recovery without caller authority (24.678733ms)
+2026-12-04T22:20:12.0664556Z ✔ verification SDK invalid input never dispatches and bounded history uses exact fixed limit (1.27709ms)
+2026-12-04T22:20:12.0665882Z ✔ verification SDK malformed/lost write replies stay uncertain, reads never retry or become writes (3.616602ms)
+2026-12-04T22:20:12.0667309Z ✔ verification SDK cancels a stalled body and retains write versus read uncertainty (42.21197ms)
+2026-12-04T22:20:12.0668860Z ✔ verification wire revision tokens cannot round fractional or exponential aliases into the original (4.014577ms)
+2026-12-04T22:20:12.0670800Z ✔ verification history SDK fixes and validates cursor-bound older pages (1.290759ms)
+2026-12-04T22:20:12.0671846Z ✔ published video transport is anonymous GET and rejects authority before I/O (26.095866ms)
+2026-12-04T22:20:12.0672945Z ✔ published and reviewer reads fail on cacheable, mismatched or private extra facts (3.542436ms)
+2026-12-04T22:20:12.0674147Z ✔ video SDK snapshots nested command before asynchronous transport and uses no-store credential-free request (23.96055ms)
+2026-12-04T22:20:12.0675101Z ✔ invalid video input and revision targets fail before fetch (0.657206ms)
+2026-12-04T22:20:12.0676123Z ✔ malformed or changed video write replies stay uncertain without retries (2.056919ms)
+2026-12-04T22:20:12.0677888Z ✔ video original recovery is GET-only and rejects another original or cacheable successful read (1.962201ms)
+2026-12-04T22:20:12.0732728Z ✔ attach calls require per-call bearer and public requests retain no credentials (24.870365ms)
+2026-12-04T22:20:12.0734024Z ✔ attach sends the exact tuple and original command while ready remains an acknowledgement (0.698399ms)
+2026-12-04T22:20:12.0735301Z ✔ attach snapshots strict own input data before transport and explicit replay retains body (1.373295ms)
+2026-12-04T22:20:12.0736563Z ✔ attach validates original UUIDs, exact fields and the supported incrementable version before transport (1.992885ms)
+2026-12-04T22:20:12.0737785Z ✔ attach GET binds the exact path and returns a frozen immutable terminal receipt after historical expiry (1.081773ms)
+2026-12-04T22:20:12.0739766Z ✔ attach response binds original intent facts and rejects unexpected or inconsistent envelopes (9.758922ms)
+2026-12-04T22:20:12.0741064Z ✔ terminal parser requires exact outcome correlations, complete identity, media facts and resulting version (10.520607ms)
+2026-12-04T22:20:12.0742355Z ✔ attach raw JSON rejects duplicate nested keys and original revision/position token aliases (3.885451ms)
+2026-12-04T22:20:12.0747295Z ✔ attach explicit creation replay can recover terminal status without adopting a newer request version (1.324617ms)
+2026-12-04T22:20:12.0748915Z ✔ attach definite HTTP failures are safe and do not trigger automatic mutation retries (1.914846ms)
+2026-12-04T22:20:12.0931417Z ✔ attach lost writes, timeout, redirects, malformed success and server errors stay uncertain without retry (22.373438ms)
+2026-12-04T22:20:12.0932388Z ✔ attach cancellation before admission sends nothing and cancellation after transport remains uncertain (0.659653ms)
+2026-12-04T22:20:12.1263866Z ✔ gallery commands and history require per-call bearer; public requests retain no credentials (28.049828ms)
+2026-12-04T22:20:12.1265041Z ✔ gallery sends exact original command, URL tuple and no idempotency header (2.037414ms)
+2026-12-04T22:20:12.1266068Z ✔ gallery snapshots original own input and dense order before transport (4.205571ms)
+2026-12-04T22:20:12.1266953Z ✔ gallery validates exact fields, UUIDs and canonical incrementable decimal version (3.188922ms)
+2026-12-04T22:20:12.1268286Z ✔ gallery rejects malformed full order before transport and supports canonical empty reorder noop (0.847324ms)
+2026-12-04T22:20:12.1269380Z ✔ gallery GET binds exact history URL and accepts historical result without current version adoption (1.140674ms)
+2026-12-04T22:20:12.1270540Z ✔ gallery mutation receipts bind original kind, target, expected version and full requested order (2.228316ms)
+2026-12-04T22:20:12.1271637Z ✔ gallery terminal parser checks every field and correlated state, version, order and timestamp (4.274129ms)
+2026-12-04T22:20:12.1272931Z ✔ gallery raw response checks duplicate decoded keys and original integer revision literals (1.75398ms)
+2026-12-04T22:20:12.1273954Z ✔ gallery typed durable conflicts return facts without retry or adopting later version (1.065862ms)
+2026-12-04T22:20:12.1274800Z ✔ gallery safe definite HTTP failures cause no mutation retry (2.380171ms)
+2026-12-04T22:20:12.1275819Z ✔ gallery uncertain writes stay single-attempt across loss, malformed success, redirect and timeout (43.135257ms)
+2026-12-04T22:20:12.1276817Z ✔ gallery cancellation before admission sends nothing; after admission remains uncertain (0.965338ms)
+2026-12-04T22:20:12.1790294Z ✔ every media call requires its own bearer and public calls retain no staff credentials (30.094457ms)
+2026-12-04T22:20:12.1792083Z ✔ registration sends exact explicit identity/version/body and freezes a capability-free historical receipt (0.777882ms)
+2026-12-04T22:20:12.1793793Z ✔ registration snapshots request facts before transport and explicit replay sends the original body once per call (1.107509ms)
+2026-12-04T22:20:12.1795470Z ✔ registration validates UUIDs, canonical safe version and trimmed bounded Unicode alt before transport (1.909113ms)
+2026-12-04T22:20:12.1796756Z ✔ registration response requires exact fields and original tuple/operation/version/alt facts (6.736252ms)
+2026-12-04T22:20:12.1797626Z ✔ registration and job GET bind exact paths and do not equate historical receipt with current state (2.267069ms)
+2026-12-04T22:20:12.1798652Z ✔ media timestamps are canonical, exactly 24h apart and historical expiry is accepted without renewal (1.660028ms)
+2026-12-04T22:20:12.1799673Z ✔ media raw response rejects decoded duplicate keys and fractional/exponent revision aliases before rounding (2.187094ms)
+2026-12-04T22:20:12.1800618Z ✔ media definite HTTP authorization/input/state conflicts expose safe codes and never retry (1.250811ms)
+2026-12-04T22:20:12.1976424Z ✔ media write loss, timeout, redirects, invalid receipts and server failure remain uncertain without automatic retry (22.356987ms)
+2026-12-04T22:20:12.2004913Z ✔ pre-cancelled registration sends nothing; cancellation after transport starts remains uncertain (0.792199ms)
+2026-12-04T22:20:12.2008581Z ✔ media read transport failure is never labelled an uncertain write (0.324888ms)
+2026-12-04T22:20:12.2197213Z ✔ saved image GET binds the exact tuple/version without putting credentials or selectors in the URL (36.497773ms)
+2026-12-04T22:20:12.2200447Z ✔ private image resources and canonical positive safe version strings validate before IO (2.748708ms)
+2026-12-04T22:20:12.2775375Z ✔ staff options are strict snapshotted own data and cannot add transport authority (6.46627ms)
+2026-12-04T22:20:12.2799778Z ✔ incremental reads snapshot reused byte subviews without invoking caller byte descriptors (1.356234ms)
+2026-12-04T22:20:12.2823117Z ✔ bounded native readable streams accept exact chunked bodies through the 10 MiB cap (16.524946ms)
+2026-12-04T22:20:12.2824448Z ✔ unsupported declared lengths fail before reading bytes and cancel the body (3.355649ms)
+2026-12-04T22:20:12.2825547Z ✔ exact body length is enforced incrementally on truncation and oversized chunks (0.807737ms)
+2026-12-04T22:20:12.2826577Z ✔ only ordinary nonshared Uint8 chunks are accepted without coercion or fallback (2.144612ms)
+2026-12-04T22:20:12.2827636Z ✔ RIFF and WEBP bytes and little-endian length are exact, including high-bit rejection (3.935962ms)
+2026-12-04T22:20:12.2829136Z ✔ image success requires exact MIME/status and refuses encoding/range before body collection (1.7652ms)
+2026-12-04T22:20:12.2830163Z ✔ redirect status, followed flags and any changed response URL are refused without retries (0.958665ms)
+2026-12-04T22:20:12.2831328Z ✔ safe image HTTP errors validate exact status/reference and never expose server details or uncertainty (9.086199ms)
+2026-12-04T22:20:12.2832592Z ✔ error envelopes reject extra facts, mismatched references, code/status aliases and duplicate decoded keys (13.069767ms)
+2026-12-04T22:20:12.2833774Z ✔ error collection is bounded at 4 KiB and enforces an optional declared exact length (1.527587ms)
+2026-12-04T22:20:12.2835161Z ✔ pre-cancellation prevents transport and in-flight fetch cancellation sends only one request (0.503433ms)
+2026-12-04T22:20:12.7792136Z ✔ deadline includes ignored fetch and streamed body waits without awaiting uncooperative cancellation (500.98046ms)
+2026-12-04T22:20:12.7880487Z ✔ cancellation during native body read cancels stream, releases its lock and ignores late response work (1.756203ms)
+2026-12-04T22:20:12.7881531Z ✔ an endless resolved stream of empty chunks cannot starve the overall deadline (6.449522ms)
+2026-12-04T22:20:12.7883800Z ✔ transport and mid-body failures remain safe read errors with no uncertain-write flag or retry (0.611454ms)
+2026-12-04T22:20:12.7885097Z ✔ completion removes cancellation work and preserves HTTPS and explicit loopback-only HTTP policy (0.802812ms)
+2026-12-04T22:20:12.7956157Z ✔ pure registration and attachment validators retain exact frozen original facts without transport (3.343827ms)
+2026-12-04T22:20:12.7957368Z ✔ pure validators reject malformed resource and original commands before interpreting history (0.941932ms)
+2026-12-04T22:20:12.7958554Z ✔ pure validators bind original registration alt/version and attachment job/version without adoption (0.710945ms)
+2026-12-04T22:20:12.7959478Z ✔ pure validators refuse hidden, symbolic, inherited and accessor fields without invoking getters (0.70204ms)
+2026-12-04T22:20:12.7960228Z ✔ finalization is an explicit single POST with no body/content type or regenerated identity (32.470784ms)
+2026-12-04T22:20:12.7960987Z ✔ finalization supports terminal failure facts but refuses successful ready or mismatched receipts as uncertain (9.01098ms)
+2026-12-04T22:20:12.7961680Z ✔ finalization requires per-call strict authority and a valid original URL tuple (2.548746ms)
+2026-12-04T22:20:12.7962310Z ✔ finalization raw JSON guards cover the nested finalize path and terminal receipt tokens (1.537249ms)
+2026-12-04T22:20:12.7963024Z ✔ finalization lost write reply is single-attempt and original GET readback never finalizes again (23.061353ms)
+2026-12-04T22:20:12.7963751Z ✔ finalization preserves explicit post-invocation uncertainty even when current authorization is revoked (2.181402ms)
+2026-12-04T22:20:12.7964544Z ✔ finalization errors require exact safe envelopes, matching reference and valid optional uncertainty (1.475748ms)
+2026-12-04T22:20:12.7965207Z ✔ finalization cancellation before send is definite and after sending remains uncertain (0.451139ms)
+2026-12-04T22:20:12.7965930Z ✔ private binary ingress sends exact original tuple and raw bytes once with isolated per-call credentials (27.789562ms)
+2026-12-04T22:20:12.7966945Z ✔ private ingress snapshots the exact byte subview and staff options before transport yields (4.03917ms)
+2026-12-04T22:20:12.7967613Z ✔ binary input is bounded to 1 byte through 10 MiB and only ordinary Uint8 bytes are accepted (7.76548ms)
+2026-12-04T22:20:12.7968484Z ✔ private upload/status validate all URL identities and int32 revision before contacting transport (0.696629ms)
+2026-12-04T22:20:12.7969167Z ✔ private options reject hidden/accessor/inherited authority and require a fresh valid bearer (1.364198ms)
+2026-12-04T22:20:12.7969820Z ✔ all narrow upload states are accepted without granting attachment or exposing internals (1.821337ms)
+2026-12-04T22:20:12.7970498Z ✔ upload status parser rejects missing/extra fields and every mismatched original tuple fact (4.141136ms)
+2026-12-04T22:20:12.7971188Z ✔ pure upload parser validates resource arguments and strict own descriptors without executing getters (0.378958ms)
+2026-12-04T22:20:12.7971856Z ✔ upload raw JSON rejects duplicate decoded keys and pre-rounding numeric aliases (2.087767ms)
+2026-12-04T22:20:12.7972511Z ✔ private adapter definite errors use exact safe code/status/header facts with no retry (6.564913ms)
+2026-12-04T22:20:12.7973176Z ✔ unconfirmed ingress and service failure retain uncertain write identity for explicit status GET (1.652364ms)
+2026-12-04T22:20:12.7973988Z ✔ malformed/private/incorrect-status error envelopes fail closed and never expose server details (4.196099ms)
+2026-12-04T22:20:12.7974652Z ✔ upload write loss, malformed success and redirect remain uncertain and single-attempt (1.657286ms)
+2026-12-04T22:20:12.7975341Z ✔ upload cancellation before send is definite and cancellation/deadline after send remain uncertain (41.362723ms)
+2026-12-04T22:20:12.7975971Z ✔ response-body read cancellation is within the same upload deadline (20.975799ms)
+2026-12-04T22:20:12.7976631Z ✔ moderation queue validates bounded immutable pending metadata and requires a bearer on each request (22.574557ms)
+2026-12-04T22:20:12.7977379Z ✔ review details retain raw private content, exact money/quotes/nulls and distinct listing/revision versions (3.928982ms)
+2026-12-04T22:20:12.7978353Z ✔ review responses fail closed on unknown/missing fields, nonpending queue states and unsafe numeric metadata (5.927312ms)
+2026-12-04T22:20:12.7979148Z ✔ review timestamp, decision-state and requested-resource metadata must be coherent (6.107588ms)
+2026-12-04T22:20:12.7979812Z ✔ review accepted-photo references must match the count and remain bounded safe metadata (2.259641ms)
+2026-12-04T22:20:12.7980563Z ✔ moderation decisions send a safe numeric revision version and enforce exact decision/reason input before transport (1.07672ms)
+2026-12-04T22:20:12.7981274Z ✔ moderation HTTP authorization/state conflicts are definite typed outcomes with no retries (0.860576ms)
+2026-12-04T22:20:12.7982024Z ✔ moderation decision loss, timeout, redirects and invalid receipts remain uncertain without automatic retries (22.105871ms)
+2026-12-04T22:20:12.7982732Z ✔ moderation v2 parses original money tokens before rounding in summaries and full detail content (1.177766ms)
+2026-12-04T22:20:12.7983455Z ✔ operations SDK sends one fixed private GET with detached credentials and no caller-selected company or body (21.892666ms)
+2026-12-04T22:20:12.7984170Z ✔ operations SDK rejects unsupported options and accessors before network IO (0.538122ms)
+2026-12-04T22:20:12.7984774Z ✔ operations SDK does not retry or convert malformed/denied reads into write uncertainty (1.961855ms)
+2026-12-04T22:20:12.7985412Z ✔ both public searches reject an own __proto__ query key before any network request (1.782054ms)
+2026-12-04T22:20:12.7986075Z ✔ public search validates inputs and anonymous scope before transport, without invoking getters (1.615641ms)
+2026-12-04T22:20:12.7986755Z ✔ public search keeps exact facts, snapshots query and uses fixed anonymous no-store transport (24.148505ms)
+2026-12-04T22:20:12.7987392Z ✔ public search serializes only a validated bounded draw-area polygon (2.88371ms)
+2026-12-04T22:20:12.7988257Z ✔ reference search validates minimum ranges before I/O and preserves the exact decimal bound (0.862939ms)
+2026-12-04T22:20:12.7988932Z ✔ v2/v3 strict Over modes require a valid positive bound and price basis before transport (2.487035ms)
+2026-12-04T22:20:12.7989578Z ✔ v2/v3 snapshot exact Over bounds and accept empty equality while blank mode stays inclusive (4.065241ms)
+2026-12-04T22:20:12.7990233Z ✔ v2/v3 grouped bedroom filters reject malformed modes and counts before I/O (1.665054ms)
+2026-12-04T22:20:12.7990842Z ✔ v2/v3 snapshot grouped bedroom paging and preserve exact seven through ten and studio zero (6.035575ms)
+2026-12-04T22:20:12.7991559Z ✔ search rejects inconsistent count/order/page metadata, duplicate identities and private DTO fields (4.122934ms)
+2026-12-04T22:20:12.7992213Z ✔ search streaming is bounded and duplicate JSON keys do not replace authoritative totals (5.35776ms)
+2026-12-04T22:20:12.7992847Z ✔ global public choices preserve same-label distinct IDs and freeze validated anonymous results (0.70158ms)
+2026-12-04T22:20:12.7993604Z ✔ global choices refuse incomplete authority metadata, duplicate IDs, malformed labels and overflows (23.664847ms)
+2026-12-04T22:20:12.7994271Z ✔ otherwise valid v2/v3 search and options refuse duplicate and rounded metadata JSON tokens (2.026418ms)
+2026-12-04T22:20:12.7994955Z ✔ creation SDK validates before I/O and performs one exact staff POST or explicit original GET (38.791915ms)
+2026-12-04T22:20:12.7995671Z ✔ lost or malformed committed success is uncertain and causes no automatic replay or recovery (4.073411ms)
+2026-12-04T22:20:12.7996398Z ✔ original GET rejects actor, retained request or catalogue substitution without becoming an uncertain write (6.945654ms)
+2026-12-04T22:20:12.7997215Z ✔ composite response has a dedicated streamed allowance above ordinary 128 KiB with strict framing and integer tokens (42.989066ms)
+2026-12-04T22:20:12.7998770Z ✔ creation response streaming cancels oversized or stalled originals within its own allowance (32.428548ms)
+2026-12-04T22:20:12.8480300Z ✔ initial context reads one fixed GET without a catalogue hint and strictly binds both returned parts (31.574603ms)
+2026-12-04T22:20:12.8481437Z ✔ context has a separate combined byte bound while ordinary review reads retain 128 KiB (20.271087ms)
+2026-12-04T22:20:12.8482523Z ✔ context retains strict wire parsing, framing, cancellation and canonical input checks (105.740908ms)
+2026-12-04T22:20:12.8483657Z ✔ SDK captures complete originals before await and uses one fixed POST/explicit GET for every action (7.077775ms)
+2026-12-04T22:20:12.8484786Z ✔ revision and review reads use exact versioned routes and reject wrong state, target, version or historical labels (3.640829ms)
+2026-12-04T22:20:12.8485822Z ✔ local invalid original, options, canonical path and preabort validation cause no dispatch (1.291416ms)
+2026-12-04T22:20:12.8486857Z ✔ original receipt must match complete retained command, actor, exact next version and outcome (12.596339ms)
+2026-12-04T22:20:12.9173209Z ✔ all moderation paths use strict bounded UTF8/duplicate/integer/framing transport (72.071032ms)
+2026-12-04T22:20:13.1307248Z ✔ post timeout and late response cancellation remain uncertain; original GET stall remains a read failure (212.586317ms)
+2026-12-04T22:20:13.1393196Z ✔ public reference SDK uses one anonymous bounded GET and preserves explicit legacy absence (24.542296ms)
+2026-12-04T22:20:13.1394649Z ✔ public reference SDK rejects mismatched labels, private additions and malformed extension or page (10.910235ms)
+2026-12-04T22:20:13.1396053Z ✔ public reference path retains duplicate/integer/UTF8/framing checks and a streamed 3 MiB bound (3.949797ms)
+2026-12-04T22:20:13.1397336Z ✔ public reference invalid options and preabort do not dispatch; ignored transport still times out as a read (100.959384ms)
+2026-12-04T22:20:13.1398914Z ✔ successor SDK validates before I/O and performs one exact staff POST or explicit original GET (31.287943ms)
+2026-12-04T22:20:13.1400047Z ✔ lost or malformed committed success is uncertain and causes no automatic replay or recovery (3.942317ms)
+2026-12-04T22:20:13.1401845Z ✔ original GET rejects actor, retained request or catalogue substitution without becoming an uncertain write (8.233595ms)
+2026-12-04T22:20:13.1403181Z ✔ composite response has a dedicated streamed allowance above ordinary 128 KiB with strict framing and integer tokens (53.972863ms)
+2026-12-04T22:20:13.1404545Z ✔ successor response streaming cancels oversized or stalled originals within its own allowance (31.849892ms)
+2026-12-04T22:20:13.1405728Z ✔ successor error bodies retain the ordinary limit and an interrupted POST stays uncertain without recovery (31.910725ms)
+2026-12-04T22:20:13.1406923Z ✔ review gallery client fixes path version credentials and detached frozen response without retries (20.762616ms)
+2026-12-04T22:20:13.1408487Z ✔ review gallery rejects mismatched or unbounded projections and original request validation (2.705153ms)
+2026-12-04T22:20:13.1409568Z ✔ review image client fixes reviewer path and exact version using bounded image reader (2.877059ms)
+2026-12-04T22:20:13.1410800Z ✔ protocol SDK performs one authenticated body-free no-store GET and target-matches frozen result (23.685124ms)
+2026-12-04T22:20:13.1413196Z ✔ protocol SDK validates targets before network and refuses contradictory or missing results without fallback (3.088573ms)
+2026-12-04T22:20:13.1414774Z ✔ protocol SDK bounds streaming/framing/UTF8/duplicate keys and does not retry failures (3.101272ms)
+2026-12-04T22:20:13.1416165Z ✔ branch SDK snapshots original command/credentials and separates exact save from original/current GET (25.777389ms)
+2026-12-04T22:20:13.1417317Z ✔ lost/malformed/wrong original branch write stays uncertain with one dispatch and no automatic retry (2.659746ms)
+2026-12-04T22:20:13.1419071Z ✔ invalid branch authority/version never dispatches and current projection refuses private or wrong-target facts (1.473803ms)
+2026-12-04T22:20:13.1923131Z ✔ directory SDK snapshots exact query and private credentials before I/O; performs GET only (26.326106ms)
+2026-12-04T22:20:13.1949721Z ✔ invalid directory query/authority never dispatches; malformed page cannot advance requested cursor (1.915801ms)
+2026-12-04T22:20:13.1951758Z ✔ directory transport requires status200 and strict JSON framing, duplicate refusal and64KiB ceiling (3.697551ms)
+2026-12-04T22:20:13.2034818Z ✔ staff SDK shared draft normalization blocks getters and hidden authority before write dispatch (2.219078ms)
+2026-12-04T22:20:13.2590348Z ✔ staff capture fixes command route, omits origin and validates identity before transport (30.125908ms)
+2026-12-04T22:20:13.2597293Z ✔ staff attempt snapshots raw input and identity; exact explicit replay recovers a lost reply (2.858185ms)
+2026-12-04T22:20:13.2619809Z ✔ staff attempt locks concurrent writes and preserves uncertainty after subsequent denial (0.990654ms)
+2026-12-04T22:20:13.3168712Z ✔ recipient identity session uses a bounded no-store GET and rejects invented authority or cached facts (28.883732ms)
+2026-12-04T22:20:13.3173120Z ✔ explicit issue/metadata/state/redeem methods use fixed private paths and never put the secret in a URL (3.515709ms)
+2026-12-04T22:20:13.3174021Z ✔ caller authority, secret-bearing retained commands, invalid secrets and ambiguous IDs fail before I/O (0.705ms)
+2026-12-04T22:20:13.3174820Z ✔ cached, mismatched, duplicate, oversized and wrong-status issue responses remain uncertain after one POST (5.548065ms)
+2026-12-04T22:20:13.3175660Z ✔ GET metadata cannot disclose a secret or change operation identity, and reads never replay writes (2.42305ms)
+2026-12-04T22:20:13.3311834Z ✔ network loss and timeouts retain write uncertainty without automatic retries or raw-secret errors (15.771435ms)
+2026-12-04T22:20:13.3313221Z ✔ bounded server error envelopes stay generic and preserve a known original after a write failure (1.045094ms)
+2026-12-04T22:20:13.3389951Z ✔ invitation SDK snapshots private credentials and uses explicit writes and GET-only originals/state (38.09342ms)
+2026-12-04T22:20:13.3391346Z ✔ invalid intent/authority/accessor options fail before transport and cannot create a grant (1.212427ms)
+2026-12-04T22:20:13.3392965Z ✔ lost, malformed, oversized and wrong-status successful writes stay uncertain without automatic replay (5.688476ms)
+2026-12-04T22:20:13.3394186Z ✔ foreign originals and duplicate/rounded state projections are rejected as reads without a hidden write (2.204401ms)
+2026-12-04T22:20:13.3890780Z ✔ single listing SDK reads exact target with one GET and rejects private or rounded identity replies (37.15109ms)
+2026-12-04T22:20:13.3892308Z ✔ listing SDK performs one bounded authenticated GET and detaches strict minimal projection (1.034324ms)
+2026-12-04T22:20:13.3894940Z ✔ listing SDK invalid options never dispatch and malformed/private successful projections stay read-only (0.94893ms)
+2026-12-04T22:20:13.3896534Z ✔ listing SDK denies unsafe error envelopes and never retries a failed read (0.951356ms)
+2026-12-04T22:20:13.4628669Z ✔ membership directory snapshots query/private options and binds immutable ordered current projections to the requested cursor (29.945294ms)
+2026-12-04T22:20:13.4640268Z ✔ membership directory refuses query/credential authority before I/O and rejects cursor/order/privacy violations (5.907419ms)
+2026-12-04T22:20:13.4646428Z ✔ membership directory uses strict JSON and a64KiB page ceiling while single records remain8KiB (3.313523ms)
+2026-12-04T22:20:13.4648353Z ✔ membership SDK snapshots exact command and private options before dispatch; originals/current use GET only (1.494631ms)
+2026-12-04T22:20:13.4649609Z ✔ invalid membership facts and caller authority/accessors fail without invoking transport (0.701618ms)
+2026-12-04T22:20:13.4650724Z ✔ lost, malformed, duplicate, oversized, framed and wrong-status membership writes remain uncertain without retry (3.878903ms)
+2026-12-04T22:20:13.4651768Z ✔ membership original/current binding rejects wrong identity, unsupported role and inconsistent private projection (3.882646ms)
+2026-12-04T22:20:13.4652873Z ✔ membership terminal no-op/conflict receipts and active projection preserve exact safe versions (0.80923ms)
+2026-12-04T22:20:13.4653894Z ✔ membership errors retain proven rejection versus uncertain failure and pre-aborted requests never dispatch (1.265166ms)
+2026-12-04T22:20:13.4745506Z ✔ ordinary session SDK sends one fixed body-free authenticated GET and freezes only validated identity (32.322458ms)
+2026-12-04T22:20:13.4747138Z ✔ ordinary session SDK rejects malformed/extra/duplicate/forged policy identity without retries or write uncertainty (6.325869ms)
+2026-12-04T22:20:13.4748586Z ✔ ordinary session SDK enforces 8192-byte streaming/framing bound and strict UTF-8 (4.228448ms)
+2026-12-04T22:20:13.4749832Z ✔ ordinary session SDK never retries denied/redirected reads and cancels before dispatch (1.220355ms)
+2026-12-04T22:20:13.5194978Z ✔ staff canonical content supports incomplete full replacements and preserves private/coarse coordinates without invented values (3.115951ms)
+2026-12-04T22:20:13.5207341Z ✔ every staff call requires its own bearer and never retains it for public or later requests (24.746188ms)
+2026-12-04T22:20:13.5209347Z ✔ staff GET requires an exact immutable envelope and complete canonical fields while allowing unfinished drafts (5.655478ms)
+2026-12-04T22:20:13.5210896Z ✔ staff PUT and submit POST send exact version numbers, no idempotency header, and expect HTTP 200 receipts (1.612871ms)
+2026-12-04T22:20:13.5212174Z ✔ staff validation rejects unknown grants, invalid cents/charges and contradictory fields before transport (0.768423ms)
+2026-12-04T22:20:13.5213436Z ✔ staff version strings retain PostgreSQL bigint precision but reject unsafe write conversion and malformed paths (1.27175ms)
+2026-12-04T22:20:13.5214735Z ✔ staff authorization and stale-version HTTP failures remain distinct, safe and definite without retries (1.982676ms)
+2026-12-04T22:20:13.5216077Z ✔ staff write transport failures, invalid receipts and server failures are uncertain and never auto-retried (2.617122ms)
+2026-12-04T22:20:13.5302627Z ✔ staff pre-cancellation sends nothing while a started save/submit timeout remains uncertain (11.352469ms)
+2026-12-04T22:20:13.5313842Z ✔ staff GET uses exact v2 JSON money parsing and preserves quote-required null amounts and null locations (1.180905ms)
+2026-12-04T22:20:13.5808925Z ✔ calendar SDK detaches one strict window and credential set before its single private read (29.213219ms)
+2026-12-04T22:20:13.5819944Z ✔ calendar SDK rejects caller authority, getters and invalid ranges before network access (0.92896ms)
+2026-12-04T22:20:13.5821347Z ✔ calendar SDK refuses mismatched windows and private projections without retry or write uncertainty (2.691732ms)
+2026-12-04T22:20:13.6028571Z ✔ API origin permits HTTPS or explicitly opted-in loopback HTTP only (1.829424ms)
+2026-12-04T22:20:13.6030299Z ✔ public request uses no ambient credentials, refuses redirects, preserves exact money and unknown fields remain absent (24.454298ms)
+2026-12-04T22:20:13.6031920Z ✔ bearer token is explicit per call and never persists to the next request (1.598135ms)
+2026-12-04T22:20:13.6033338Z ✔ public DTO rejects unsafe money, currency/period/count/type errors and precise area leaks (5.667217ms)
+2026-12-04T22:20:13.6034782Z ✔ public DTO rejects extra tenant/private fields at page, property and photo levels (1.671634ms)
+2026-12-04T22:20:13.6037876Z ✔ public photo keys cannot be URLs/traversal, repeated or unreviewed-size arrays (1.624241ms)
+2026-12-04T22:20:13.6040978Z ✔ malformed pages, responses and unexpected success statuses fail rather than defaulting empty data (9.202833ms)
+2026-12-04T22:20:13.6042521Z ✔ redirect statuses and followed-response indicators are rejected without another call (0.988572ms)
+2026-12-04T22:20:13.6044973Z ✔ enquiry requires caller-retained UUID key, current notice acknowledgement and a contact channel before network (0.643843ms)
+2026-12-04T22:20:13.6049582Z ✔ manual retries preserve key and normalized body; no retry, delivery promise or zero-fee inference (1.238337ms)
+2026-12-04T22:20:13.6052341Z ✔ typed HTTP errors contain safe code/reference/retry time, never the raw server message (0.712779ms)
+2026-12-04T22:20:13.6053653Z ✔ POST network failures never auto-retry and flag uncertain submission without exposing transport details (0.39095ms)
+2026-12-04T22:20:13.6129914Z ✔ pre-cancellation sends nothing; in-flight cancellation and timeouts are typed including body reads (10.732159ms)
+2026-12-04T22:20:13.6131383Z ✔ a malformed receipt is not called accepted and remains retryable only with original key/body (0.770479ms)
+2026-12-04T22:20:13.6732922Z ✔ v2 derives exact known mandatory subtotals and separates optional fees and refundable deposits (27.871674ms)
+2026-12-04T22:20:13.6743572Z ✔ unknown coverage and mandatory quotes remain unresolved while optional quotes do not contaminate mandatory totals (4.582442ms)
+2026-12-04T22:20:13.6747718Z ✔ sale disclosure has no rental recurring subtotal and nullable public components stay explicit (1.354404ms)
+2026-12-04T22:20:13.6749498Z ✔ v2 rejects unknown fields and supplied derived totals at every extension boundary (3.609553ms)
+2026-12-04T22:20:13.6750785Z ✔ v2 pricing wire validation rejects unsafe amounts, contradictory states, duplicate IDs and unbounded text/arrays (6.741004ms)
+2026-12-04T22:20:13.6751841Z ✔ v2 public location requires exactly three bounded nullable strings (2.746178ms)
+2026-12-04T22:20:13.6752788Z ✔ v1 remains exact and v2 does not silently accept an old or malformed base response (1.714992ms)
+2026-12-04T22:20:13.6770963Z ✔ v2 accepts SQL-valid astral display-text maxima while v1 retains its UTF-16 bounds for every item (1.589516ms)
+2026-12-04T22:20:13.6772201Z ✔ v2 rejects max-plus-one code points and unpaired surrogates independently for every base display field (1.990969ms)
+2026-12-04T22:20:13.6773660Z ✔ v2 validates raw money integer literals before rounding, including escaped keys, while v1 parsing stays unchanged (2.3563ms)
+2026-12-04T22:20:13.6774786Z ✔ v2 validates options before transport and uses only explicit per-call credentials (0.718176ms)
+2026-12-04T22:20:13.6782534Z ✔ v2 keeps no-retry network, redirect and whole-request timeout behavior (6.282094ms)
+2026-12-04T22:20:13.7120714Z ✔ reminder admission SDK writes exact window once and both original readers use GET without dates in URL (30.056488ms)
+2026-12-04T22:20:13.7122152Z ✔ capture SDK sends operation-only body once and original recovery is a scoped read (1.499396ms)
+2026-12-04T22:20:13.7123377Z ✔ refused admissions forged authority malformed windows and caller clocks fail before SDK dispatch (1.037816ms)
+2026-12-04T22:20:13.7124515Z ✔ unusable reminder write replies remain uncertain without retry and failed original reads stay read-only (1.984519ms)
+2026-12-04T22:20:13.7125722Z ✔ network and server failures on reminder paths preserve write uncertainty and sanitize diagnostics (2.007728ms)
+2026-12-04T22:20:13.7126768Z ✔ reminder capture detaches retained admission and operation before asynchronous transport (0.72183ms)
+2026-12-04T22:20:13.7127847Z ✔ altered admission or capture facts cannot establish successful SDK writes or original reads (2.13991ms)
+2026-12-04T22:20:13.7513435Z ✔ reschedule SDK sends fixed original facts once and recovers by private GET without slot or reason in URL (26.125ms)
+2026-12-04T22:20:13.7514774Z ✔ lost or malformed reschedule writes stay uncertain and recovery cannot retry or become a write (1.949255ms)
+2026-12-04T22:20:13.7516207Z ✔ invalid reschedule commands never dispatch and original conflict or refusal remains terminal (2.244646ms)
+2026-12-04T22:20:13.7517128Z ✔ history client sends a bounded private read with no original command or operation identifiers (1.190086ms)
+2026-12-04T22:20:13.7518372Z ✔ history read rejects bad limits and altered projections without write uncertainty or retry (1.002362ms)
+2026-12-04T22:20:13.7519280Z ✔ terminal commands send one fixed kind route and recover original without reason in URL (1.929839ms)
+2026-12-04T22:20:13.7520136Z ✔ lost or altered terminal replies stay uncertain and original recovery remains read-only without retry (0.844123ms)
+2026-12-04T22:20:13.7520837Z ✔ invalid terminal inputs never dispatch and conflicts or refusals retain original command (0.780365ms)
+2026-12-04T22:20:13.7521561Z ✔ phone confirmation sends one fixed source-free command and recovers original privately without notes in URL (1.090396ms)
+2026-12-04T22:20:13.7524619Z ✔ invalid or lost confirmation writes stay uncertain and recoveries remain read-only with no retry (1.212728ms)
+2026-12-04T22:20:13.7525830Z ✔ invalid phone evidence refuses before network while original conflict receipt remains terminal (0.546335ms)
+2026-12-04T22:20:13.7527027Z ✔ request and original recovery send fixed routes and explicit original facts without private URL notes (1.079882ms)
+2026-12-04T22:20:13.7528280Z ✔ proposal binds original target and exposes only explicit source-free payload (0.774917ms)
+2026-12-04T22:20:13.7529434Z ✔ lost or invalid successful write replies remain uncertain with one dispatch;recovery errors are read-only (1.50609ms)
+2026-12-04T22:20:13.7530400Z ✔ invalid authority,versions,targets and overlarge feed limits never dispatch (0.442384ms)
+2026-12-04T22:20:13.7531420Z ✔ bounded feed and detail reject wrong targets and preserve immutable private projections (1.432951ms)
+2026-12-04T22:20:13.7532260Z ✔ outcome SDK private reads preserve exact saved detail and history using GET only (1.876506ms)
+2026-12-04T22:20:13.7533238Z ✔ outcome SDK malformed saved evidence fails as a read without retry or write uncertainty (0.971577ms)
+2026-12-04T22:20:13.7534344Z ✔ outcome SDK sends fixed one-write command and body-free original GET without private reason in URL (2.322109ms)
+2026-12-04T22:20:13.7535215Z ✔ outcome SDK uncertain write and invalid successful result never become hidden retries or recovery writes (0.886822ms)
+2026-12-04T22:20:13.7540060Z ✔ outcome SDK validation never dispatches and durable conflict or refusal remains a known result (0.712906ms)
+2026-12-04T22:20:13.7600311Z ℹ tests 348
+2026-12-04T22:20:13.7600677Z ℹ suites 0
+2026-12-04T22:20:13.7600910Z ℹ pass 348
+2026-12-04T22:20:13.7601455Z ℹ fail 0
+2026-12-04T22:20:13.7601726Z ℹ cancelled 0
+2026-12-04T22:20:13.7601966Z ℹ skipped 0
+2026-12-04T22:20:13.7602182Z ℹ todo 0
+2026-12-04T22:20:13.7602462Z ℹ duration_ms 2896.021015
+2026-12-04T22:20:13.7686691Z CI suite sdk-database: npm run test:integration --workspace=@realtor/api-client
+2026-12-04T22:20:13.8546293Z 
+2026-12-04T22:20:13.8547188Z > @realtor/api-client@0.1.0 test:integration
+2026-12-04T22:20:13.8554493Z > npm run build && node --test --test-concurrency=1 tests/service-integration.test.mjs tests/v2-service-integration.test.mjs tests/staff-v2-service-integration.test.mjs tests/moderation-v2-service-integration.test.mjs tests/media-jobs-v2-service-integration.test.mjs tests/media-attachments-v2-service-integration.test.mjs tests/media-gallery-v2-service-integration.test.mjs tests/gallery-workspace-v2-service-integration.test.mjs tests/enquiries-v2-service-integration.test.mjs tests/viewings-v2-service-integration.test.mjs tests/viewing-outcomes-v2-service-integration.test.mjs tests/viewing-reminders-v2-service-integration.test.mjs tests/listing-creation-v2-service-integration.test.mjs tests/listing-successor-v2-service-integration.test.mjs tests/listing-controls-v2-service-integration.test.mjs tests/listing-reference-v3-service-integration.test.mjs tests/reference-moderation-v3-service-integration.test.mjs tests/reference-creation-v3-service-integration.test.mjs tests/reference-successor-v3-service-integration.test.mjs tests/listing-reports-service-integration.test.mjs tests/staff-invitations-service-integration.test.mjs tests/staff-branches-service-integration.test.mjs tests/staff-memberships-service-integration.test.mjs tests/listing-video-service-integration.test.mjs
+2026-12-04T22:20:13.8560574Z 
+2026-12-04T22:20:13.9458204Z 
+2026-12-04T22:20:13.9458807Z > @realtor/api-client@0.1.0 build
+2026-12-04T22:20:13.9459155Z > tsc -p tsconfig.json
+2026-12-04T22:20:13.9459423Z 
+2026-12-04T22:20:17.4481097Z ▶ enquiry SDK uses signed identity, actual loopback HTTP and restricted SQL with original-command recovery
+2026-12-04T22:20:17.4482038Z   ✔ guest capture remains durable/idempotent and bounded staff views reveal no public contacts (115.598722ms)
+2026-12-04T22:20:17.5207669Z   ✔ admin picker and exact assignment control current agent visibility (73.021811ms)
+2026-12-04T22:20:17.5748816Z   ✔ contact and separate follow-up dates use exact versions; noops and rejected writes do not advance (53.671603ms)
+2026-12-04T22:20:17.6325335Z   ✔ a lost successful HTTP reply recovers the original result after later work with one submission (57.804917ms)
+2026-12-04T22:20:17.6976012Z   ✔ reassignment and original requester checks restrict historical recovery under current authorization (64.619783ms)
+2026-12-04T22:20:17.7632228Z   ✔ staff capture persists verified attribution and exact actor-bound receipt replay (63.053965ms)
+2026-12-04T22:20:17.8000579Z   ✔ shared activity read uses current authorization, historical actors and no writes (36.329197ms)
+2026-12-04T22:20:17.9065025Z   ✔ contact SDK recovers a lost committed reply and retains original facts after later workflow changes (107.113104ms)
+2026-12-04T22:20:17.9479119Z   ✔ reads leave records/audits/operations intact; runtime has no receipt DML or unscoped directory (43.425239ms)
+2026-12-04T22:20:17.9513554Z ✔ enquiry SDK uses signed identity, actual loopback HTTP and restricted SQL with original-command recovery (2538.093044ms)
+2026-12-04T22:20:20.2412435Z ▶ workspace SDK reads one RLS-authorized current draft/gallery snapshot through a restricted login
+2026-12-04T22:20:20.2414097Z   ✔ empty/full and sparse galleries retain every association and safe private content (49.722501ms)
+2026-12-04T22:20:20.2415177Z   ✔ successful and denied GETs mutate no tokens, gallery, operations or audits (24.312009ms)
+2026-12-04T22:20:20.2416256Z   ✔ identity, customer, peer, foreign membership and tenant isolation remain distinct (30.854492ms)
+2026-12-04T22:20:20.2417386Z   ✔ explicit sparse repair/reorder and removal produce current versions and ordered readback (55.300296ms)
+2026-12-04T22:20:20.2419304Z   ✔ reassignment, current revoked membership and disabled tenant immediately deny reads (40.88267ms)
+2026-12-04T22:20:20.2420403Z   ✔ workspace needs no media DML, coordinator capability or privileged API login (2.002309ms)
+2026-12-04T22:20:20.2421508Z ✔ workspace SDK reads one RLS-authorized current draft/gallery snapshot through a restricted login (2150.870079ms)
+2026-12-04T22:20:22.4839882Z ✔ signed listing controls recover a discarded committed reply, preserve original history and deny current access loss (2093.941065ms)
+2026-12-04T22:20:24.7575311Z ✔ signed creation HTTP recovers discarded committed reply and refuses changed facts under restricted SQL authority (2125.033477ms)
+2026-12-04T22:20:27.0536534Z ▶ reference SDK through opt-in API and restricted SQL recovers committed originals without automatic rewrite
+2026-12-04T22:20:27.0537754Z   ✔ lost committed POST returns uncertainty and performs no automatic replay (44.248275ms)
+2026-12-04T22:20:27.0544423Z   ✔ explicit GET original and explicit identical replay retain one saved version (9.028543ms)
+2026-12-04T22:20:27.0545447Z   ✔ new catalogue does not remap original recovery; stale new write conflicts (16.549858ms)
+2026-12-04T22:20:27.0546387Z   ✔ current membership and assignment loss prevents original reads independently of saved ownership (9.916818ms)
+2026-12-04T22:20:27.0547813Z   ✔ current staff-checked catalogue over1MiB passes SDK6MiB transport and frozen validator (203.87023ms)
+2026-12-04T22:20:27.0549326Z ✔ reference SDK through opt-in API and restricted SQL recovers committed originals without automatic rewrite (2171.031815ms)
+2026-12-04T22:20:29.6751325Z ✔ actual signed HTTP/restricted SQL captures anonymously then admin reviews once and recovers both originals (2451.61746ms)
+2026-12-04T22:20:31.4472348Z ✔ actual signed agent cannot read/review reports; altered signature is refused and guest original remains minimal (1770.653365ms)
+2026-12-04T22:20:33.1965401Z ✔ committed capture and review with corrupt replies recover originals without duplicate rows (1754.56734ms)
+2026-12-04T22:20:35.6427661Z ✔ signed successor HTTP recovers a discarded committed reply, preserves originals and rolls back mismatched adapters (2291.994888ms)
+2026-12-04T22:20:38.0398281Z ✔ signed SDK HTTP and restricted SQL preserve video original through lost committed reply and explicit GET recovery (2231.563329ms)
+2026-12-04T22:20:41.1479795Z ✔ signed video requests cannot supply another listing, foreign signature or role authority; omitted mode stays absent (3110.920067ms)
+2026-12-04T22:20:43.5798675Z ▶ attach SDK uses actual restricted API/SQL intent, finalize readback and original-operation recovery
+2026-12-04T22:20:43.5800927Z   ✔ tuple validation and original explicit version precede intent allocation (84.16493ms)
+2026-12-04T22:20:43.5802077Z   ✔ ready acknowledgement creates no media/token change; finalize applies exactly once (79.414379ms)
+2026-12-04T22:20:43.5807803Z   ✔ same-token intents serialize to applied and durable conflict; reuse needs explicit new operation/version (88.793316ms)
+2026-12-04T22:20:43.5809070Z   ✔ lost committed creation acknowledgement is uncertain once and recoverable by authorized original readback (47.114978ms)
+2026-12-04T22:20:43.5810285Z   ✔ current principal/company/assignment authorization protects ready and historical receipt facts (62.145701ms)
+2026-12-04T22:20:43.5811279Z   ✔ API login has no direct coordinator/table authority or public finalize route; disabled tenant blocks historical recovery (7.288289ms)
+2026-12-04T22:20:43.5812212Z ✔ attach SDK uses actual restricted API/SQL intent, finalize readback and original-operation recovery (2289.202326ms)
+2026-12-04T22:20:46.3417163Z ▶ gallery SDK uses actual restricted API login, immutable SQL receipts and explicit readback recovery
+2026-12-04T22:20:46.3418939Z   ✔ complete permutation applies one token and one audit; replay is historical (36.708045ms)
+2026-12-04T22:20:46.3420073Z   ✔ explicit exact-order and empty-order noop preserve token and audit (20.128022ms)
+2026-12-04T22:20:46.3421600Z   ✔ middle removal compacts positions once, retains provenance and later historical order (41.220987ms)
+2026-12-04T22:20:46.3422623Z   ✔ stale version and absent/full-set failures remain durable facts without mutation (31.001327ms)
+2026-12-04T22:20:46.3423409Z   ✔ both lost committed removal and reorder replies recover once without automatic retry (55.388743ms)
+2026-12-04T22:20:46.3433082Z   ✔ historical order survives submission/approval while new commands cannot alter reviewed or public photos (61.329386ms)
+2026-12-04T22:20:46.3434334Z   ✔ current same-principal authorization guards receipts, writes, assignment, tenant and membership (51.785666ms)
+2026-12-04T22:20:46.3435536Z   ✔ restricted API login has no receipt table DML or coordinator authority; disabled tenant blocks history (6.309751ms)
+2026-12-04T22:20:46.3436766Z ✔ gallery SDK uses actual restricted API login, immutable SQL receipts and explicit readback recovery (2624.203308ms)
+2026-12-04T22:20:48.7544042Z ▶ media SDK executes actual restricted API/SQL registration and historical reconciliation without media mutation
+2026-12-04T22:20:48.7545629Z   ✔ current assigned requester registers one private job and reads exact capability-free projections (59.054238ms)
+2026-12-04T22:20:48.7546833Z   ✔ foreign, unassigned, customer and different-principal access cannot recover or repurpose the receipt (50.439421ms)
+2026-12-04T22:20:48.7548687Z   ✔ explicit same-body replay is stable while changed body/version and new stale registrations are definite conflicts (27.836886ms)
+2026-12-04T22:20:48.7550025Z   ✔ lost committed registration response stays uncertain once and reconciles after a later draft save (40.049432ms)
+2026-12-04T22:20:48.7551363Z   ✔ historical receipt survives submission without renewing job or allowing a fresh registration (36.802458ms)
+2026-12-04T22:20:48.7552330Z   ✔ current reassignment, membership revocation and company disablement remove historical read/replay access (58.80431ms)
+2026-12-04T22:20:48.7553198Z ✔ media SDK executes actual restricted API/SQL registration and historical reconciliation without media mutation (2272.404563ms)
+2026-12-04T22:20:51.2570504Z ▶ moderation SDK uses actual API/SQL admin gates, snapshot decisions and uncertain committed approval
+2026-12-04T22:20:51.2578767Z   ✔ only current company admins can queue/read/decide and compact queue omits private draft fields (62.20917ms)
+2026-12-04T22:20:51.2580067Z   ✔ detail preserves exact nullable inputs/photos, admin-only private fields and distinct concurrency tokens (16.539392ms)
+2026-12-04T22:20:51.2581065Z   ✔ stale decisions return a definite conflict and leave the pending review/public snapshot unchanged (18.883861ms)
+2026-12-04T22:20:51.2581979Z   ✔ rejection persists its reason and preserves publication while the next revision awaits review (84.099986ms)
+2026-12-04T22:20:51.2582891Z   ✔ approval of the exact pending revision replaces the approved public snapshot and cannot be replayed (20.752047ms)
+2026-12-04T22:20:51.2584078Z   ✔ lost response after committed approval is uncertain once and reconciles through exact review readback (28.888608ms)
+2026-12-04T22:20:51.2584900Z ✔ moderation SDK uses actual API/SQL admin gates, snapshot decisions and uncertain committed approval (2365.022207ms)
+2026-12-04T22:20:53.5500904Z ▶ creation SDK and opt-in API retain one full original through rollback, lost reply and current access changes
+2026-12-04T22:20:53.5507514Z   ✔ creation is separately default-off and invalid or orphan startup modes refuse before I/O (22.519147ms)
+2026-12-04T22:20:53.5509216Z   ✔ canonical route, method, authority headers and exact full body fail closed before a write (15.476736ms)
+2026-12-04T22:20:53.5510454Z   ✔ untrusted SQL receipt rolls allocation back and cannot create a recoverable original (42.776653ms)
+2026-12-04T22:20:53.5518622Z   ✔ a malformed reply after commit is uncertain; one explicit GET recovers the same original without allocating again (26.686974ms)
+2026-12-04T22:20:53.5520359Z   ✔ malformed original SQL projections never execute getters or return private details (8.598291ms)
+2026-12-04T22:20:53.5521924Z   ✔ current customer, requester, company, revoked membership and assignment changes deny recovery (18.678665ms)
+2026-12-04T22:20:53.5523150Z   ✔ historical originals survive pointer activation and later edits; new stale creation rolls back (37.030744ms)
+2026-12-04T22:20:53.5524365Z   ✔ large valid Unicode composite crosses the dedicated response bound and matches the retained command (84.99094ms)
+2026-12-04T22:20:53.5525661Z   ✔ cancellation after SQL execution is checked before transaction commit and leaves no original (18.799917ms)
+2026-12-04T22:20:53.5526859Z ✔ creation SDK and opt-in API retain one full original through rollback, lost reply and current access changes (2162.236892ms)
+2026-12-04T22:20:55.8582873Z ▶ moderation SDK composes with opt-in API and restricted SQL through original uncertainty and current access
+2026-12-04T22:20:55.8584232Z   ✔ lost committed submission remains uncertain with one POST and explicit GET recovers exact original (55.957421ms)
+2026-12-04T22:20:55.8585780Z   ✔ catalogue activation keeps original labels; caller retained-original mismatch cannot settle recovery (30.155294ms)
+2026-12-04T22:20:55.8593430Z   ✔ malformed committed withdrawal response stays uncertain and GET recovery does not resubmit (22.994402ms)
+2026-12-04T22:20:55.8595253Z   ✔ current editorial and operational context bind approval, with original recovery after lost success (39.895168ms)
+2026-12-04T22:20:55.8596531Z   ✔ paused approval remains private until explicit restore; approved reference sidecar retains original facts (18.69224ms)
+2026-12-04T22:20:55.8602067Z   ✔ current revocation and reassignment refuse original GET and explicit replay without another revision (12.861535ms)
+2026-12-04T22:20:55.8603543Z ✔ moderation SDK composes with opt-in API and restricted SQL through original uncertainty and current access (2166.186366ms)
+2026-12-04T22:20:58.4342530Z ▶ successor SDK and opt-in API retain one full original through rollback, lost reply and current access changes
+2026-12-04T22:20:58.4343897Z   ✔ successor is separately default-off and invalid or orphan startup modes refuse before I/O (21.534ms)
+2026-12-04T22:20:58.4345420Z   ✔ canonical route, method, authority headers and exact full body fail closed before a write (19.574934ms)
+2026-12-04T22:20:58.4346584Z   ✔ authentication, current write authority, stale predecessors and body bounds leave no successor original (32.076086ms)
+2026-12-04T22:20:58.4347696Z   ✔ untrusted SQL receipt rolls allocation back and cannot create a recoverable original (18.815528ms)
+2026-12-04T22:20:58.4349203Z   ✔ a malformed reply after commit is uncertain; one explicit GET recovers the same original without allocating again (22.295282ms)
+2026-12-04T22:20:58.4350310Z   ✔ malformed original SQL projections never execute getters or return private details (9.460326ms)
+2026-12-04T22:20:58.4351431Z   ✔ current customer, requester, company, revoked membership and assignment changes deny recovery (30.777863ms)
+2026-12-04T22:20:58.4352558Z   ✔ historical originals survive pointer activation and later edits; new stale successor rolls back (39.316302ms)
+2026-12-04T22:20:58.4353755Z   ✔ large valid Unicode composite crosses the dedicated response bound and matches the retained command (83.580092ms)
+2026-12-04T22:20:58.4360010Z   ✔ cancellation after SQL execution is checked before transaction commit and leaves no original (17.394219ms)
+2026-12-04T22:20:58.4360917Z ✔ successor SDK and opt-in API retain one full original through rollback, lost reply and current access changes (2436.920743ms)
+2026-12-04T22:21:00.6564762Z ✔ shared client exercises actual API service, restricted runtime transactions, tenant scope and durable idempotency in PGlite (2079.053353ms)
+2026-12-04T22:21:02.9790683Z ✔ signed branch HTTP saves/replays/reads original/current with terminal conflict/no-op and directory reflection (2147.269808ms)
+2026-12-04T22:21:06.0004742Z ✔ signed branch writes/current/original reads reject agent and foreign-company actors (3017.921286ms)
+2026-12-04T22:21:07.4641144Z ✔ signed SDK branch committed corrupt reply recovers original by GET only and reflects current directory (1470.497806ms)
+2026-12-04T22:21:09.7300598Z ✔ signed HTTP invitation capture, original and revocation preserve exact historical receipts (2097.40154ms)
+2026-12-04T22:21:11.1660311Z ✔ signed agent cannot capture an invitation (1438.927489ms)
+2026-12-04T22:21:12.6713808Z ✔ signed other-company-admin cannot capture an invitation (1505.688949ms)
+2026-12-04T22:21:14.0750696Z ✔ invitation preview stays default-off and rejects unknown fixture modes (1402.608712ms)
+2026-12-04T22:21:15.5840974Z ✔ committed invitation and revocation recover by GET alone after corrupt signed HTTP replies (1506.13479ms)
+2026-12-04T22:21:17.0200906Z ✔ signed invitation HTTP rejects query and caller-selected authority without creating a request (1438.192835ms)
+2026-12-04T22:21:18.5011085Z ✔ actual signed private directory pages retain current invitation states and enforce exact query bounds (1479.131253ms)
+2026-12-04T22:21:21.3397798Z ✔ actual signed agent and foreign-company actor cannot list either private directory (2843.748643ms)
+2026-12-04T22:21:23.6891326Z ✔ signed SDK membership lifecycle preserves originals, explicit replay, terminal conflicts, no-ops and existing-member boundaries (2178.023197ms)
+2026-12-04T22:21:25.1774011Z ✔ committed corrupt signed membership reply recovers exact original by GET only without automatic write replay (1487.171296ms)
+2026-12-04T22:21:29.5024862Z ✔ signed agent/foreign identities and omitted or invalid preview modes cannot administer memberships (4328.446429ms)
+2026-12-04T22:21:31.9337246Z ▶ staff v2 client integrates with real service, SQL assignment checks and optimistic versions
+2026-12-04T22:21:31.9339102Z   ✔ bounded listing queue uses current RLS assignment, separates latest draft from public revision and leaks no private content (63.120391ms)
+2026-12-04T22:21:31.9340152Z   ✔ invalid identity, customer, peer and foreign-company calls cannot read or mutate an assigned draft (59.858332ms)
+2026-12-04T22:21:31.9341120Z   ✔ assigned staff receives exact raw cents, quotes, nullable location and private fields without public leakage (4.831656ms)
+2026-12-04T22:21:31.9342152Z   ✔ a new incomplete full replacement saves but cannot bypass submit requirements (28.343094ms)
+2026-12-04T22:21:31.9345490Z   ✔ successful full replacement preserves unedited fields and a stale version cannot overwrite it (22.064536ms)
+2026-12-04T22:21:31.9346242Z   ✔ a lost response after an actual save commits is uncertain and requires read reconciliation (19.823868ms)
+2026-12-04T22:21:31.9347084Z   ✔ a lost submit response leaves pending review, cannot replay or edit, and retains the approved snapshot (28.823459ms)
+2026-12-04T22:21:31.9347825Z ✔ staff v2 client integrates with real service, SQL assignment checks and optimistic versions (2287.074966ms)
+2026-12-04T22:21:34.2436251Z ▶ v2 client integrates with actual migrations, API service and restricted tenant transactions
+2026-12-04T22:21:34.2437598Z   ✔ v2 public projection preserves exact disclosure, omits private data and isolates two companies (32.774529ms)
+2026-12-04T22:21:34.2439671Z   ✔ v1 stays compatible and contains no v2 extension fields (4.280883ms)
+2026-12-04T22:21:34.2447364Z   ✔ pre-migration published rows expose explicitly undeclared fees and null structured location (4.633462ms)
+2026-12-04T22:21:34.2448809Z   ✔ changed draft, pending review and rejection keep the original published price and location snapshot (28.800115ms)
+2026-12-04T22:21:34.2450146Z   ✔ a subsequent new draft persists extensions without replacing the public snapshot or crossing company (34.074646ms)
+2026-12-04T22:21:34.2451196Z ✔ v2 client integrates with actual migrations, API service and restricted tenant transactions (2174.798947ms)
+2026-12-04T22:21:36.5879091Z ✔ signed attendance recovers a discarded commit through access restoration and preserves first and later cycle evidence (2197.60198ms)
+2026-12-04T22:21:39.2303147Z ✔ signed capture-only reminder HTTP recovers discarded commits and preserves current-state suppression and original histories (2488.349866ms)
+2026-12-04T22:21:41.8741090Z ✔ signed rescheduling recovers a discarded commit,requires new agreements and retains repeated-cycle history through current access loss (2469.364137ms)
+2026-12-04T22:21:43.7144516Z ✔ signed terminal workflow recovers a discarded committed reply and retains original phone evidence through access loss (1840.787252ms)
+2026-12-04T22:21:45.4520683Z ✔ signed phone confirmation recovers a lost committed result and preserves historical proposals/current access (1737.354847ms)
+2026-12-04T22:21:47.1244436Z ✔ signed viewing SDK preserves original committed receipts,replay and current assignment over real HTTP/restricted SQL (1676.065036ms)
+2026-12-04T22:21:47.1697432Z ℹ tests 124
+2026-12-04T22:21:47.1697818Z ℹ suites 0
+2026-12-04T22:21:47.1699213Z ℹ pass 124
+2026-12-04T22:21:47.1699532Z ℹ fail 0
+2026-12-04T22:21:47.1699836Z ℹ cancelled 0
+2026-12-04T22:21:47.1700199Z ℹ skipped 0
+2026-12-04T22:21:47.1700532Z ℹ todo 0
+2026-12-04T22:21:47.1700880Z ℹ duration_ms 91883.376706
+2026-12-04T22:21:47.1783321Z CI suite sdk-database: npm run test:database
+2026-12-04T22:21:47.2485363Z 
+2026-12-04T22:21:47.2486352Z > realtor-platform@0.1.0 test:database
+2026-12-04T22:21:47.2487580Z > node --test --test-concurrency=1 database/tests/*.test.mjs
+2026-12-04T22:21:47.2488251Z 
+2026-12-04T22:21:49.2001596Z ✔ audit projection preserves exact metadata and bigint facts without private payloads or foreign events (1846.543274ms)
+2026-12-04T22:21:50.6004761Z ✔ descending bounded pagination and exact UUID filters preserve rows across newer inserts (1398.661697ms)
+2026-12-04T22:21:51.9661428Z ✔ every read rechecks current admin authority and company enablement; audit stays append-only (1366.489417ms)
+2026-12-04T22:21:53.3219617Z ✔ an admin sees a real media registration without exposing staging receipt details (1358.217585ms)
+2026-12-04T22:21:55.3654926Z ✔ forward precision migration preserves guarded creation/successor behavior and the real-PG rehearsal fixture uses the maintained schema (1942.677932ms)
+2026-12-04T22:21:57.2876876Z ✔ all default application tables and callable routines retain least-privilege authorization fences (1846.26467ms)
+2026-12-04T22:21:59.2801187Z ✔ settings approval, current public projection, immutable history and bounded original recovery (1916.765629ms)
+2026-12-04T22:22:00.7044834Z ✔ settings current permission and tenant fences protect writes, reads and retained receipts (1425.84341ms)
+2026-12-04T22:22:02.0871428Z ✔ settings reject stale, changed replay, empty/noop, caller authority and unsafe public values atomically (1380.175208ms)
+2026-12-04T22:22:03.4855550Z ✔ settings history retains all records and advertises a bounded latest page (1401.593546ms)
+2026-12-04T22:22:05.5041184Z ✔ admin follow-up separates decisions and pages within the current company (1914.886324ms)
+2026-12-04T22:22:06.9017587Z ✔ customer progress reveals only a scoped status and preserves the original intake receipt (1398.356639ms)
+2026-12-04T22:22:08.2744099Z ✔ a current company admin can return a request to privacy review while preserving its original decisions (1369.914723ms)
+2026-12-04T22:22:09.6114842Z ✔ failed return audit leaves the request in follow-up and another admin cannot recover the receipt (1338.977609ms)
+2026-12-04T22:22:10.9694126Z ✔ only an independent designated company reviewer records and recovers a planning decision (1355.697652ms)
+2026-12-04T22:22:12.3249260Z ✔ a failed audit rolls back a hold and private decision tables stay unavailable to runtime (1354.360891ms)
+2026-12-04T22:22:13.6870741Z ✔ processing plan inventories scoped synthetic records without changing data or guessing identity links (1362.797745ms)
+2026-12-04T22:22:15.0229515Z ✔ processing plan requires the exact planning decision and current reviewer authority (1335.044449ms)
+2026-12-04T22:22:18.1238785Z ✔ snapshot cutoff controls whether restore preserves deletion, consent withdrawal and original decisions (3101.325174ms)
+2026-12-04T22:22:20.4168234Z ✔ signed offline restore recovers intake, withdrawn consent, review receipts and audits atomically (2295.735779ms)
+2026-12-04T22:22:22.4714769Z ✔ confirmed request tracks review and withdraws current consent, preserving original push receipts (1926.186175ms)
+2026-12-04T22:22:23.8879859Z ✔ requests need confirmation and current customer membership and stay isolated by account and company (1418.466744ms)
+2026-12-04T22:22:25.2693801Z ✔ an intake failure rolls back both the preference revision and device withdrawal (1379.907952ms)
+2026-12-04T22:22:26.6523604Z ✔ intake for default-off account keeps default preference state and blocks first opt-in (1383.11608ms)
+2026-12-04T22:22:28.9871832Z ✔ offline intake recovery restores exact withdrawal and receipt and refuses a divergent snapshot (2330.773674ms)
+2026-12-04T22:22:28.9872825Z ✔ synthetic intake export verifies the trusted key, exact snapshot, target and cutoff before replay (2.193289ms)
+2026-12-04T22:22:30.3540685Z ✔ synthetic sender captures once and suppresses stale consent, foreign registrations and pending deletion (1366.762918ms)
+2026-12-04T22:22:33.4535465Z ✔ durable synthetic push jobs recover retries and recheck current eligibility after scheduling (3100.222065ms)
+2026-12-04T22:22:34.8409998Z ✔ bounded push worker rolls back one failed capture, runs unrelated jobs and retries after cooldown (1391.059729ms)
+2026-12-04T22:22:36.9122973Z ✔ current admins see only their company’s unreviewed requests with a bounded cursor (1953.920745ms)
+2026-12-04T22:22:38.3236701Z ✔ triage is exact, immutable and actor-bound, with one minimal audit event (1411.912259ms)
+2026-12-04T22:22:39.6595320Z ✔ a failed audit rolls back the decision and keeps the request in the queue (1337.760346ms)
+2026-12-04T22:22:41.7759152Z ✔ desired-state writes retain exact original, no-op, terminal stale conflict and tombstone version (1999.3021ms)
+2026-12-04T22:22:43.2454393Z ✔ current customer role, company and raw storage fence reads and writes including original recovery (1480.791479ms)
+2026-12-04T22:22:44.6797124Z ✔ saved unavailable property reveals no private snapshot and can still be removed (1432.636125ms)
+2026-12-04T22:22:46.1696943Z ✔ bounded cursor pages and per-customer quota do not expose other customers or allow overflow (1488.775689ms)
+2026-12-04T22:22:48.4786335Z ✔ receipt is durable across actual close/reopen and rollback cannot leave a saved state without its receipt (2313.119125ms)
+2026-12-04T22:22:50.5002867Z ✔ push is off by default and opt-out deactivates devices without revival on later consent (1898.029752ms)
+2026-12-04T22:22:51.8769126Z ✔ registration ownership survives opt-out and prevents account and brand reassignment (1376.81499ms)
+2026-12-04T22:22:53.3068351Z ✔ current customer access, command shape, version and active device limit are enforced in SQL (1429.196615ms)
+2026-12-04T22:22:55.5590775Z ✔ notification receipt and state commit together and the exact original survives later changes and restore (2255.42686ms)
+2026-12-04T22:22:57.3738325Z ✔ ordered migration gives legacy rows unknown disclosure/location and keeps v1 projection and restricted grants (1718.404211ms)
+2026-12-04T22:22:58.5594475Z ✔ v2 saves exact charge/location inputs atomically with one actual optimistic increment and final-version audit (1196.087045ms)
+2026-12-04T22:22:59.8293984Z ✔ pricing storage rejects malformed containers, unknown keys, invalid labels/types/amounts and duplicate IDs (1268.906487ms)
+2026-12-04T22:23:01.0074188Z ✔ structured location rejects guessed/malformed shapes while nullable and Unicode code-point bounded inputs remain explicit (1178.768714ms)
+2026-12-04T22:23:02.1649221Z ✔ quotes stay null, deposits stay one-off and only rent permits recurring charges; a null-purpose draft permits no charges (1156.415862ms)
+2026-12-04T22:23:03.3337786Z ✔ numeric aggregate checks allow exact safe limits, reject mandatory/optional overflow and protect incompatible v1 edits (1168.154014ms)
+2026-12-04T22:23:04.4851213Z ✔ v2 commands enforce current tenant, assignment, membership and expected revision version without direct runtime writes (1152.447863ms)
+2026-12-04T22:23:05.6746961Z ✔ approval copies exact reviewed pricing/location; drafts, rejected/stale reviews and decided-revision attacks preserve public snapshot (1188.346569ms)
+2026-12-04T22:23:06.8651173Z ✔ v2 snapshot replacement preserves operational pause/archive and only explicit admin restoration exposes new pricing (1190.367432ms)
+2026-12-04T22:23:08.0336857Z ✔ v2 discovery inherits v1 enabled/fresh/available predicate and retains private/public location boundaries (1171.667134ms)
+2026-12-04T22:23:10.0757628Z ✔ candidate SQL denies direct zero allocation and private helpers without weakening positive edits (1930.076606ms)
+2026-12-04T22:23:11.4770155Z ✔ candidate guarded successor still allocates once, preserves predecessor and returns original after later edits (1401.693991ms)
+2026-12-04T22:23:12.8475576Z ✔ candidate unknown allocation failure rolls back request,result,revision and audit together (1373.041489ms)
+2026-12-04T22:23:14.8831222Z ✔ assignment has an exact narrow receipt and same assignment is a nonmutating noop (1947.629658ms)
+2026-12-04T22:23:16.2843228Z ✔ contact, dated reschedule, qualification, closing and reopening use persisted lifecycle (1400.607994ms)
+2026-12-04T22:23:17.6600393Z ✔ exact original replay and read recover history after later writes without mutation (1375.951103ms)
+2026-12-04T22:23:19.0292314Z ✔ conflict and valid business rejection are durable and never update the enquiry (1369.548589ms)
+2026-12-04T22:23:20.4080882Z ✔ current role, assignment, tenant and original requester guard both writes and recovery (1378.513065ms)
+2026-12-04T22:23:21.7541926Z ✔ assignment history is unavailable after admin downgrade and all history after revocation (1345.857578ms)
+2026-12-04T22:23:23.1021000Z ✔ malformed or ambiguous request values fail before installing history (1346.756375ms)
+2026-12-04T22:23:24.4234471Z ✔ assignment promotes legacy new rows but preserves existing workflow and dates (1321.06585ms)
+2026-12-04T22:23:25.7760729Z ✔ forbidden transitions require explicit reschedule and preserve original state (1351.551778ms)
+2026-12-04T22:23:27.1250122Z ✔ bounded admin picker is tenant-scoped active real roles without fabricated names (1349.590683ms)
+2026-12-04T22:23:28.4729728Z ✔ receipt table is forced-RLS, runtime-inaccessible and immutable even to owner (1346.989499ms)
+2026-12-04T22:23:29.8204506Z ✔ stored receipt constraints reject unknown projection, broken outcome versions, hash and tenancy (1346.859765ms)
+2026-12-04T22:23:31.1582034Z ✔ maximum supported current version produces durable conflict without overflow (1333.291491ms)
+2026-12-04T22:23:32.5014806Z ✔ original contacted revision survives later listing changes without public listing joins (1347.278509ms)
+2026-12-04T22:23:33.8451001Z ✔ activity lists only applied minimal attributed changes in bounded version order without mutating records (1343.762734ms)
+2026-12-04T22:23:35.1895690Z ✔ activity enforces current tenant, membership and assignment independently of original requester (1343.895215ms)
+2026-12-04T22:23:36.5215863Z ✔ activity declares bounded v2 coverage rather than inventing missing legacy changes (1330.644437ms)
+2026-12-04T22:23:37.8505339Z ✔ explicit contact preserves raw facts and actor without changing enquiry state; original receipt replays after later work (1331.388629ms)
+2026-12-04T22:23:39.1698509Z ✔ stale contact has durable conflict without an entry or audit and does not become applied on replay (1317.284511ms)
+2026-12-04T22:23:40.5090804Z ✔ contact reads/writes enforce current assignment, tenant, membership and immutable runtime boundaries (1338.887727ms)
+2026-12-04T22:23:41.8350324Z ✔ contact validation rejects invalid/future facts and bounded private feed does not include conflict attempts (1328.672874ms)
+2026-12-04T22:23:43.9060975Z ✔ sealed floor-plan attachment advances a draft once, retains original output and has no photo-count effect (1939.164988ms)
+2026-12-04T22:23:45.3774215Z ✔ replacement and removal preserve prior history and exact replay never restores removed content (1470.470993ms)
+2026-12-04T22:23:46.7871798Z ✔ fresh attachment requires exact current version and a sealed output for the same company/listing/revision (1407.287177ms)
+2026-12-04T22:23:48.2008646Z ✔ current company, membership and assignment govern writes, gallery reads and original recovery (1415.111469ms)
+2026-12-04T22:23:49.6035313Z ✔ malformed commands and changed operation originals cannot change a draft or existing gallery (1404.030209ms)
+2026-12-04T22:23:50.9950915Z ✔ audit failure rolls back attachment and version, while original rows remain immutable and inaccessible to raw runtime reads (1390.050903ms)
+2026-12-04T22:23:52.3898773Z ✔ pending and archived revisions refuse new attachment changes while retaining authorized historical reads (1396.902536ms)
+2026-12-04T22:23:54.5018766Z ✔ floor-plan seal binds actual lossless manifest and original output lease with one audit and exact historical read (1973.020208ms)
+2026-12-04T22:23:55.9568757Z ✔ floor-plan seal rejects photo, lossy, malformed and wrong-source declarations without a partial output (1454.035773ms)
+2026-12-04T22:23:57.3710498Z ✔ current actor, company, assignment, draft and exact claim/output remain required for a fresh seal (1415.795682ms)
+2026-12-04T22:23:58.7510491Z ✔ a committed floor-plan output remains exact history after a later edit and refuses a changed replay (1379.91195ms)
+2026-12-04T22:24:00.1530520Z ✔ expired processing lease and audit failure cannot leave an accepted partial output (1401.768498ms)
+2026-12-04T22:24:01.5363918Z ✔ floor-plan output rows are immutable and forced-RLS, with coordinator-only commands and no raw runtime reads (1383.850761ms)
+2026-12-04T22:24:02.9391266Z ✔ a failed seal audit rolls back completely and an explicit exact retry commits only once (1404.000159ms)
+2026-12-04T22:24:02.9392262Z ﹣ actual Windows floor-plan readback binds directly to the isolated SQL output seal (0.332039ms) # SKIP
+2026-12-04T22:24:04.9950840Z ✔ floor-plan processing has one immutable bounded lease with exact original facts and one audit (1942.418423ms)
+2026-12-04T22:24:06.4470420Z ✔ floor-plan claims and launch checks deny foreign scope, changed assignment, role loss and wrong nonces (1451.243909ms)
+2026-12-04T22:24:07.8520768Z ✔ expired leases cannot admit work or be replaced, and historical recovery preserves their deadline (1404.740273ms)
+2026-12-04T22:24:09.2187032Z ✔ claim collisions and audit failures leave no partial floor-plan lease (1365.00364ms)
+2026-12-04T22:24:10.5665139Z ✔ runtime roles cannot edit floor-plan leases and only the coordinator can execute processing functions (1351.626211ms)
+2026-12-04T22:24:12.7572826Z ✔ floor approval captures sealed attachment atomically; public projection excludes private provenance (2057.914022ms)
+2026-12-04T22:24:14.2911117Z ✔ explicit removal before submission is captured as null and never resurrects a historical attachment (1534.562727ms)
+2026-12-04T22:24:15.7710526Z ✔ current company and publication controls deny fresh delivery while retaining immutable approval (1478.979146ms)
+2026-12-04T22:24:17.1601214Z ✔ installing extension after approval never infers a floor plan or exposes private identifiers (1389.501886ms)
+2026-12-04T22:24:18.6190766Z ✔ floor plan is optional at approval and cannot substitute for the required property photos (1458.310857ms)
+2026-12-04T22:24:20.0268444Z ✔ rejected moderation cannot capture a public floor plan (1409.711795ms)
+2026-12-04T22:24:22.0431877Z ✔ floor-plan registration binds current staff and source facts once without changing photo or draft state (1906.388043ms)
+2026-12-04T22:24:23.4590317Z ✔ malformed floor-plan declarations and stale versions reserve no registration or audit (1414.594074ms)
+2026-12-04T22:24:24.8387721Z ✔ current company, assignment and original actor fence registration and recovery (1381.078395ms)
+2026-12-04T22:24:26.1984525Z ✔ historical originals survive draft edits and archive while fresh registration requires a current draft (1356.198476ms)
+2026-12-04T22:24:27.5661455Z ✔ floor-plan originals are immutable and audit failure rolls back registration without leaking runtime table access (1369.044038ms)
+2026-12-04T22:24:28.9382850Z ✔ floor-plan fresh-work preflight fences current scope, registered assignment and draft version without refreshing an original (1372.498929ms)
+2026-12-04T22:24:30.3140186Z ✔ expired and future-dated floor-plan registrations remain historical and cannot admit fresh bytes (1376.85487ms)
+2026-12-04T22:24:32.5200269Z ✔ successor freezes original source without copying upload, and exact replay/conflict cannot add mappings (2067.447565ms)
+2026-12-04T22:24:34.0901820Z ✔ explicit null overrides inherited plan and remains null in the next successor without historical resurrection (1571.412786ms)
+2026-12-04T22:24:35.6140763Z ✔ failed inheritance capture rolls back successor allocation and identical retry captures exactly once (1522.417451ms)
+2026-12-04T22:24:37.1480624Z ✔ adopted reference successor commits inheritance and explicit reference selection in the same transaction (1533.930109ms)
+2026-12-04T22:24:38.7454083Z ✔ approved inherited source is frozen across another successor and removal approval captures null (1596.054939ms)
+2026-12-04T22:24:40.2138323Z ✔ selection rechecks current assignment and company without impersonating the original source creator (1471.143902ms)
+2026-12-04T22:24:42.2024418Z ✔ migration forces RLS and API role has neither owner membership nor direct writes (1881.839755ms)
+2026-12-04T22:24:43.6034223Z ✔ missing context and customer cannot create; agents cannot choose another assignee (1402.421238ms)
+2026-12-04T22:24:44.9760722Z ✔ runtime private reads, edits, and reassignments respect company and assignment (1371.214572ms)
+2026-12-04T22:24:46.3377476Z ✔ revoked membership and disabled tenant fail the next protected request (1359.624182ms)
+2026-12-04T22:24:47.6967027Z ✔ composite foreign keys reject cross-company listing and revision relationships (1359.571757ms)
+2026-12-04T22:24:49.0668930Z ✔ money, periods, canonical types, rooms and unknown privileged fields fail closed (1370.297266ms)
+2026-12-04T22:24:50.4189429Z ✔ omitted concurrency versions cannot bypass protected updates (1350.677022ms)
+2026-12-04T22:24:51.8151012Z ✔ accepted photos cannot make an incomplete draft publishable (1396.246076ms)
+2026-12-04T22:24:53.1573227Z ✔ legacy accepted metadata remains unverified and cannot submit a complete draft (1342.10729ms)
+2026-12-04T22:24:54.5573726Z ✔ submission requires accepted photos and complete content; agent cannot approve (1399.42459ms)
+2026-12-04T22:24:55.9690357Z ✔ approved snapshot excludes private address and precise area coordinates (1412.336222ms)
+2026-12-04T22:24:57.4430440Z ✔ draft editing and rejection preserve published revision; stale review conflicts (1472.754239ms)
+2026-12-04T22:24:58.8953400Z ✔ withdraw and resubmit preserve history; admin self-approval atomically replaces exact snapshot (1451.700414ms)
+2026-12-04T22:25:00.2966467Z ✔ agent can pause/unavailable but only administrator resumes; stale stock excluded (1400.771943ms)
+2026-12-04T22:25:03.1743970Z ✔ approval cannot resurrect a listing paused or archived while its revision was pending (2877.589444ms)
+2026-12-04T22:25:04.6759101Z ✔ an older rejected review cannot overwrite a newer approved guarded successor snapshot (1501.543589ms)
+2026-12-04T22:25:06.0687100Z ✔ enquiry receipt is durable/idempotent and never grants guest/customer private reads (1393.855298ms)
+2026-12-04T22:25:07.4600775Z ✔ paused property denies fresh capture while original enquiry replay retains contacted revision (1390.066558ms)
+2026-12-04T22:25:08.7986126Z ✔ enquiry assignment, next actions, closure and version restrictions (1338.07303ms)
+2026-12-04T22:25:10.1188313Z ✔ transaction-local actor context is cleared on connection reuse (1323.087236ms)
+2026-12-04T22:25:12.0654078Z ✔ normal migration order supports authorized guarded preview creation (1847.272196ms)
+2026-12-04T22:25:14.0610555Z ✔ original confirmation is immutable and exactly replayed after later publication changes (1896.172325ms)
+2026-12-04T22:25:15.4739659Z ✔ pause recovery survives later archive but fresh agent work and demoted admin history are denied (1411.575858ms)
+2026-12-04T22:25:16.8429992Z ✔ stale conflicts precede future clocks, confirmation refuses future clocks, safety archive remains possible (1369.072436ms)
+2026-12-04T22:25:18.1808280Z ✔ publish requires an independently stored approved snapshot; nonavailable confirmation pauses without republishing (1337.886181ms)
+2026-12-04T22:25:19.5365279Z ✔ unknown completion failure rolls back listing, audit and reservation; ledger tables deny runtime DML (1354.54854ms)
+2026-12-04T22:25:20.8709755Z ✔ safe version exhaustion is durable without mutation and unauthorized malformed work never reserves (1334.542457ms)
+2026-12-04T22:25:22.2031533Z ✔ admin publication selects existing approved snapshot without renewing confirmation; archive/reopen preserves it (1331.028035ms)
+2026-12-04T22:25:23.5410018Z ✔ incomplete reservations and incompatible results cannot commit; disabled tenants cannot read history (1339.711607ms)
+2026-12-04T22:25:24.8491473Z ✔ original receipt preserves six-digit UTC completion precision (1309.108844ms)
+2026-12-04T22:25:26.9303219Z ▶ durable listing creation allocates atomically and recovers only exact current-authorized originals
+2026-12-04T22:25:26.9304251Z   ✔ created request and original agree with domain, initial versions and minimized audits (28.447386ms)
+2026-12-04T22:25:26.9310330Z   ✔ exact replay returns historical original without allocations or audits after a later edit (16.581956ms)
+2026-12-04T22:25:26.9311103Z   ✔ wrong route, requester, peer, admin and foreign tenant cannot read another original (17.568702ms)
+2026-12-04T22:25:26.9312108Z   ✔ assignment and membership loss hide successful originals until current access is restored (13.814547ms)
+2026-12-04T22:25:26.9312987Z   ✔ identity and slug collisions retain indistinguishable generic refusals without private inventory facts (9.656456ms)
+2026-12-04T22:25:26.9313668Z   ✔ invalid facts cannot become durable collision refusals or partial allocations (18.438671ms)
+2026-12-04T22:25:26.9314337Z   ✔ outer rollback removes successful allocation, original and audits (6.962347ms)
+2026-12-04T22:25:26.9314985Z   ✔ deferred completion linkage forbids committed orphan reservations (2.693222ms)
+2026-12-04T22:25:26.9315565Z   ✔ private ledgers force RLS, deny runtime access and are immutable even for owner (7.652595ms)
+2026-12-04T22:25:26.9316208Z   ✔ bounded canonical snapshots preserve Unicode, exact money and original private text (11.525774ms)
+2026-12-04T22:25:26.9331053Z   ✔ admin creation self-assigns and tenant-scoped identities do not expose another company (13.22746ms)
+2026-12-04T22:25:26.9332286Z ✔ durable listing creation allocates atomically and recovers only exact current-authorized originals (1983.462984ms)
+2026-12-04T22:25:29.0766608Z ▶ duplicate hints bind current admin, company and latest versions without mutation
+2026-12-04T22:25:29.0768157Z   ✔ returns only conservative same-company current-work hints with bounded lookahead and no private facts (12.52455ms)
+2026-12-04T22:25:29.0770329Z   ✔ missing comparison facts are explicit, not a claim that no duplicate exists (6.342379ms)
+2026-12-04T22:25:29.0772163Z   ✔ nonadmins/foreign target/revoked membership/disabled company denied before stale currency (16.673245ms)
+2026-12-04T22:25:29.0773081Z   ✔ exact target currency and input bounds are required (15.811499ms)
+2026-12-04T22:25:29.0775601Z   ✔ latest guarded successor supersedes old matching content without erasing history (73.077255ms)
+2026-12-04T22:25:29.0776412Z   ✔ PUBLIC/media coordinator/runtime private helper privileges remain isolated (2.002238ms)
+2026-12-04T22:25:29.0777303Z ✔ duplicate hints bind current admin, company and latest versions without mutation (2038.712677ms)
+2026-12-04T22:25:31.1843018Z ▶ import stock intersection is bounded, current-admin, company-isolated and read-only
+2026-12-04T22:25:31.1844169Z   ✔ returns only requested current-company matches in deterministic order with no writes (10.102728ms)
+2026-12-04T22:25:31.1845084Z   ✔ agent/customer/missing member cannot compare even malformed candidates (5.304975ms)
+2026-12-04T22:25:31.1845862Z   ✔ revocation, disabled company and demotion apply to each new read (8.917783ms)
+2026-12-04T22:25:31.1846768Z   ✔ rejects empty, duplicate, malformed, multidimensional and oversized candidate arrays (16.852306ms)
+2026-12-04T22:25:31.1848355Z   ✔ PUBLIC and media coordinator have no execute grant; api runtime does (2.651032ms)
+2026-12-04T22:25:31.1849314Z ✔ import stock intersection is bounded, current-admin, company-isolated and read-only (2010.729782ms)
+2026-12-04T22:25:31.2945296Z ✔ candidate source plan freezes six explicit hashed files without changing default migration order (5.584512ms)
+2026-12-04T22:25:33.2292151Z ▶ every simulated install failure rolls back candidate DDL/columns/ACLs and keeps existing ordinary history intact
+2026-12-04T22:25:33.2293611Z   ✔ failure before listing-reference-draft.sql (11.054081ms)
+2026-12-04T22:25:33.2534192Z   ✔ failure before listing-reference-catalogue-install.sql (23.777472ms)
+2026-12-04T22:25:33.2749678Z   ✔ failure before listing-reference-read.sql (21.636549ms)
+2026-12-04T22:25:33.3029679Z   ✔ failure before listing-reference-moderation.sql (27.687989ms)
+2026-12-04T22:25:33.3343022Z   ✔ failure before listing-reference-creation.sql (30.911703ms)
+2026-12-04T22:25:33.3692278Z   ✔ failure before listing-reference-successor.sql (35.14229ms)
+2026-12-04T22:25:33.4191455Z ✔ every simulated install failure rolls back candidate DDL/columns/ACLs and keeps existing ordinary history intact (2122.712333ms)
+2026-12-04T22:25:34.9040677Z ✔ populated ordinary and bare-record callers preserve receipts, permissions, positive versions and approved pointer after atomic candidate install (1486.998924ms)
+2026-12-04T22:25:36.3590599Z ✔ explicit reference adoption never infers IDs from ordinary labels and cannot fall back to ordinary v2 writes (1453.898618ms)
+2026-12-04T22:25:37.8245201Z ▶ authoritative mixed-row protocol read follows current assignment and persisted adoption without writing
+2026-12-04T22:25:37.8246806Z   ✔ ordinary draft and terminal approved row are distinct; reads preserve all history (9.242659ms)
+2026-12-04T22:25:37.8248200Z   ✔ unassigned, customer, foreign tenant, absent, bare and malformed targets are denied (12.712665ms)
+2026-12-04T22:25:37.8249302Z   ✔ explicit adoption changes protocol and version, while another ordinary row stays ordinary (16.079431ms)
+2026-12-04T22:25:37.8250414Z   ✔ reassignment and membership revocation invalidate earlier authorized reads (12.413854ms)
+2026-12-04T22:25:37.8251672Z ✔ authoritative mixed-row protocol read follows current assignment and persisted adoption without writing (1470.275818ms)
+2026-12-04T22:25:39.8606494Z ▶ isolated catalogue installation validates facts and atomically activates explicit versions
+2026-12-04T22:25:39.8607839Z   ✔ empty catalogue can activate; unordered valid hierarchy is accepted by both domain and SQL (14.883775ms)
+2026-12-04T22:25:39.8611494Z   ✔ same payload replay never reactivates an older installation; conflicts and stale CAS do not write (4.137744ms)
+2026-12-04T22:25:39.8612665Z   ✔ domain and SQL reject malformed labels, IDs, sets, edges and metadata before activation (35.204292ms)
+2026-12-04T22:25:39.8613720Z   ✔ catalogue and amenity cardinality bounds reject without retaining partial rows (16.447973ms)
+2026-12-04T22:25:39.8615229Z   ✔ runtime cannot ingest or change activation; owner transaction rollback restores old version (7.34796ms)
+2026-12-04T22:25:39.8616083Z ✔ isolated catalogue installation validates facts and atomically activates explicit versions (1931.891143ms)
+2026-12-04T22:25:41.9980792Z ▶ isolated reference creation composes allocation and selection without partial stock or synthetic publication
+2026-12-04T22:25:41.9982575Z   ✔ new stock starts as one assigned draft with an immutable composed receipt and exact saved references (42.1964ms)
+2026-12-04T22:25:41.9983865Z   ✔ unknown references, mismatched disclosure and incompatible amenities roll back allocation and every receipt (41.813614ms)
+2026-12-04T22:25:41.9985169Z   ✔ duplicate target ID or slug cannot leave a v2-only refusal or alter existing stock (12.888493ms)
+2026-12-04T22:25:41.9986088Z   ✔ runtime cannot forge, rewrite or delete private composed receipts (3.853444ms)
+2026-12-04T22:25:41.9987702Z   ✔ current requester role, assignment and company gate original reads and matching replay (20.71374ms)
+2026-12-04T22:25:41.9989329Z   ✔ legacy two-step originals cannot fabricate a composed recovery receipt (10.640568ms)
+2026-12-04T22:25:41.9990282Z   ✔ historical replay survives catalogue activation and later draft edits without re-saving or replacing the original (15.06095ms)
+2026-12-04T22:25:41.9994566Z   ✔ creation alone supplies no photos, availability confirmation or publication (4.882826ms)
+2026-12-04T22:25:42.0019809Z ✔ isolated reference creation composes allocation and selection without partial stock or synthetic publication (2040.632438ms)
+2026-12-04T22:25:44.1971465Z ▶ isolated reference candidate binds content, labels and receipt to one editorial version
+2026-12-04T22:25:44.1974655Z   ✔ owner catalogue rejects wrong-level and incomplete parent edges (4.46048ms)
+2026-12-04T22:25:44.1976517Z   ✔ unadopted v2 lifecycle remains available; pending drafts cannot adopt or bypass stale review (56.791029ms)
+2026-12-04T22:25:44.1977646Z   ✔ one update, exact original replay and authorized GET recovery (13.773958ms)
+2026-12-04T22:25:44.1979098Z   ✔ legacy edit and invisible submission fail closed after explicit adoption (4.937624ms)
+2026-12-04T22:25:44.1980182Z   ✔ stale core version, cross-parent selection, stale catalogue and incompatible amenities reject atomically (21.981105ms)
+2026-12-04T22:25:44.1981242Z   ✔ assignment, current role and tenant bind both write and receipt reads (9.050374ms)
+2026-12-04T22:25:44.1983173Z   ✔ runtime cannot edit catalogue, attributes or receipts directly; rollback retains no write (15.421837ms)
+2026-12-04T22:25:44.1984115Z   ✔ historical receipts retain labels after future owner catalogue installation (11.061583ms)
+2026-12-04T22:25:44.1985185Z ✔ isolated reference candidate binds content, labels and receipt to one editorial version (2090.2822ms)
+2026-12-04T22:25:46.3784239Z ▶ isolated reference moderation binds reviewed facts and immutable approved public attributes
+2026-12-04T22:25:46.3785236Z   ✔ proposal is separate and original adopted-submit guard stays closed before installation (6.541969ms)
+2026-12-04T22:25:46.6342672Z   ✔ read projection contains exact private content, original attributes and immutable media facts (7.281866ms)
+2026-12-04T22:25:46.6344390Z   ✔ current assignment/company/customer/admin-review guards refuse before exposing facts (7.287087ms)
+2026-12-04T22:25:46.6345410Z   ✔ tampered reviewed content, attributes, gallery, context and extra fields never create permits (13.739171ms)
+2026-12-04T22:25:46.6346511Z   ✔ submission retains sealed-media validation and rolls receipt/state back on failure (8.013976ms)
+2026-12-04T22:25:46.6348234Z   ✔ explicit submit and identical replay use one editorial version with original actor recovery (16.900594ms)
+2026-12-04T22:25:46.6353110Z   ✔ legacy review decision and withdraw cannot reuse a permit from another version (6.847884ms)
+2026-12-04T22:25:46.6354279Z   ✔ catalogue activation does not rewrite original reviewed labels or permit stale snapshot approval (7.180287ms)
+2026-12-04T22:25:46.6355499Z   ✔ operational pause invalidates prior listing currency and approval preserves the pause (18.443429ms)
+2026-12-04T22:25:46.6356650Z   ✔ explicit restore publishes only approved snapshot facts, original labels and no private address/area coordinates (10.828469ms)
+2026-12-04T22:25:46.6357666Z   ✔ approval still requires current availability and failed approval leaves no receipt/snapshot (15.450477ms)
+2026-12-04T22:25:46.6359172Z   ✔ late approved-attribute failure rolls back revision, base snapshot, publication, receipt and audit together (16.710996ms)
+2026-12-04T22:25:46.6360190Z   ✔ withdraw/resubmit changes editorial currency; rejection requires exact reason and remains private (34.353987ms)
+2026-12-04T22:25:46.6361205Z   ✔ runtime cannot forge receipts/approved facts/settings and immutable owner receipts refuse edits (10.435457ms)
+2026-12-04T22:25:46.6362191Z   ✔ unadopted legacy revisions retain submission/approval and public visibility with explicit absent references (57.351529ms)
+2026-12-04T22:25:46.6363423Z   ✔ revocation and reassignment prevent original recovery and historical receipt replay (6.274552ms)
+2026-12-04T22:25:46.6364475Z ✔ isolated reference moderation binds reviewed facts and immutable approved public attributes (2332.90995ms)
+2026-12-04T22:25:49.0738069Z ▶ isolated reference successor atomically adopts explicit references and preserves originals
+2026-12-04T22:25:49.0739673Z   ✔ version-limit refusal and a failure after reference adoption leave no partial completion (80.142364ms)
+2026-12-04T22:25:49.0741208Z   ✔ invalid references, disclosure and stale predecessor roll back revision, listing version, audits and all originals (54.769772ms)
+2026-12-04T22:25:49.0744811Z   ✔ rejected predecessor allocates exactly one reference-aware revision with an empty gallery (35.896261ms)
+2026-12-04T22:25:49.0745818Z   ✔ approved public pointer and predecessor remain unchanged by successor allocation (10.171494ms)
+2026-12-04T22:25:49.0746703Z   ✔ current role, original actor, tenant and assignment gate reads and exact replay (19.400889ms)
+2026-12-04T22:25:49.0748379Z   ✔ independent two-step originals cannot fabricate recovery; explicit matching composition may mark completion (17.224788ms)
+2026-12-04T22:25:49.0749968Z   ✔ private marker is FORCE RLS, immutable and inaccessible for runtime DML (5.528551ms)
+2026-12-04T22:25:49.0751382Z   ✔ historical original survives activation and later edits without saving or copying current state (14.589372ms)
+2026-12-04T22:25:49.0752297Z ✔ isolated reference successor atomically adopts explicit references and preserves originals (2338.348423ms)
+2026-12-04T22:25:51.1606778Z ✔ anonymous report is durable/idempotent, minimal and does not change publication or classify an accusation as true (1974.543019ms)
+2026-12-04T22:25:52.6214125Z ✔ new capture requires enabled/current public stock; saved minimal original survives pause but not foreign company or disabled tenant (1460.159392ms)
+2026-12-04T22:25:54.0641124Z ✔ anonymous capture rejects any signed actor; report queue is current admin/company only and excludes operation secrets (1442.551119ms)
+2026-12-04T22:25:55.5150677Z ✔ reasoned triage is exact-version, once-only, original-actor/current-role bound and independent of publication (1450.649346ms)
+2026-12-04T22:25:56.9518819Z ✔ bounded keyset queue traverses all reports exactly once, preserves filter semantics and rejects foreign/missing cursors (1435.910232ms)
+2026-12-04T22:25:58.3830614Z ✔ raw tables/private helpers are unavailable to API/media roles; preserved facts and decisions reject owner mutation (1431.833065ms)
+2026-12-04T22:25:59.8227311Z ✔ malformed/forged reports and triage cannot write; stale availability refuses new capture (1441.716851ms)
+2026-12-04T22:26:01.9192671Z ✔ successor SQL allocates once with empty gallery and preserves terminal predecessor and original receipt (1982.106857ms)
+2026-12-04T22:26:03.3895277Z ✔ successor SQL retains stale conflict and rejects changed originals and unauthorized recovery (1470.812689ms)
+2026-12-04T22:26:04.8321930Z ✔ successor failure after allocation rolls back revision, listing version, request and audit (1443.826809ms)
+2026-12-04T22:26:06.2341249Z ✔ successor private ledgers are forced-RLS, immutable and require a completed reservation (1400.751696ms)
+2026-12-04T22:26:10.4580558Z ✔ approved public snapshot and operational pause or archive survive successor allocation (4223.136848ms)
+2026-12-04T22:26:11.8670823Z ✔ candidate zero-version allocation is denied without changing the predecessor or blocking guarded succession (1409.037369ms)
+2026-12-04T22:26:13.2789720Z ✔ malformed successor facts and denied initial authority leave no private reservation (1414.204532ms)
+2026-12-04T22:26:15.4345123Z ▶ private synthetic verification ledger is current-admin scoped, atomic and append-only
+2026-12-04T22:26:15.4346003Z   ✔ normal record matches shared planner and changes no listing/revision/public data (19.508472ms)
+2026-12-04T22:26:15.4348869Z   ✔ exact original replay/recovery survives later history without duplicate audit, changed facts/actor refuse (18.917068ms)
+2026-12-04T22:26:15.4353167Z   ✔ current admin/tenant/enabled company is required for writes, recovery and history (18.480974ms)
+2026-12-04T22:26:15.4353975Z   ✔ target/history conflicts and future observation store stable refusal receipts without history mutation (15.113718ms)
+2026-12-04T22:26:15.4354851Z   ✔ history is newest-first, bounded with honest lookahead and immutable record payloads (8.559048ms)
+2026-12-04T22:26:15.4355771Z   ✔ invalid facts fail before any ledger rows, and private tables/helpers are unavailable to runtime (19.980175ms)
+2026-12-04T22:26:15.4356603Z   ✔ forced audit insertion failure rolls back record, state and operation atomically (8.014505ms)
+2026-12-04T22:26:15.4357352Z   ✔ fixed owner functions grant runtime only and retain fixed search paths (3.353129ms)
+2026-12-04T22:26:15.4358434Z   ✔ defensive maximum history and regressing-clock boundaries refuse without a record (10.54435ms)
+2026-12-04T22:26:15.4359248Z   ✔ original recovery and replay remain historical after a normal later listing change (13.81552ms)
+2026-12-04T22:26:15.4360176Z   ✔ keyset older-history pages remain stable after new records and expose every retained version (21.322585ms)
+2026-12-04T22:26:15.4360862Z ✔ private synthetic verification ledger is current-admin scoped, atomic and append-only (2052.197929ms)
+2026-12-04T22:26:17.4624247Z ✔ private video originals replay once, removal is explicit and stale/changed commands never overwrite (1914.270593ms)
+2026-12-04T22:26:18.8424831Z ✔ private video SQL rechecks assignment, role, tenant and revocation before originals or replay (1390.924698ms)
+2026-12-04T22:26:20.2902475Z ✔ video transaction rollback and decided revision protection preserve published listing and defaults (1450.681015ms)
+2026-12-04T22:26:22.4620345Z ✔ approved video captures reviewed metadata atomically and anonymous reads follow current public eligibility (2068.241626ms)
+2026-12-04T22:26:23.9215468Z ✔ pre-extension approved stock returns no inferred video and no private identifiers (1462.322264ms)
+2026-12-04T22:26:26.1009615Z ▶ single-photo attachment requires an authenticated exact intent and immutable sealed provenance
+2026-12-04T22:26:26.1011025Z   ✔ intent acknowledgement changes no draft/listing token, media, seal or success audit (79.077754ms)
+2026-12-04T22:26:26.1012344Z   ✔ changed payload/principal/tuple/kind and cross-company operation reuse disclose no original intent (86.965405ms)
+2026-12-04T22:26:26.1016094Z   ✔ new creation requires a sealed same-requester draft, exact token and bounded version (67.698462ms)
+2026-12-04T22:26:26.7202046Z   ✔ coordinator atomically attaches exact sealed facts, one revision token and one derived audit (61.81868ms)
+2026-12-04T22:26:26.7203311Z   ✔ stale terminal conflict is durable and only a fresh authenticated UUID/version reuses verified bytes (48.621358ms)
+2026-12-04T22:26:26.7204138Z   ✔ two explicit intents at token N cannot both attach or adopt N+1 (34.533562ms)
+2026-12-04T22:26:26.7204865Z   ✔ failed state/expiry/registered assignment outcomes persist without media/version/audit changes (55.539726ms)
+2026-12-04T22:26:26.7205755Z   ✔ duplicate checksums/keys, all-row capacity and sparse positions return bounded failures (78.601512ms)
+2026-12-04T22:26:26.7207075Z   ✔ current original principal authorization applies before ready and terminal disclosure, independent of coordinator GUC (82.674552ms)
+2026-12-04T22:26:26.7208426Z   ✔ submission and approval exclude legacy metadata, mixed rows and preexisting pending legacy drafts (76.135652ms)
+2026-12-04T22:26:26.7209908Z   ✔ four distinct provenanced outputs submit and approve exact immutable snapshots; historical receipts survive later state and association loss (95.689305ms)
+2026-12-04T22:26:26.7210949Z   ✔ exact provenance and immutable receipts reject metadata substitution; full transaction rollback leaves a ready intent (66.545755ms)
+2026-12-04T22:26:26.7211783Z   ✔ only exact narrow owner functions are granted; new private tables are forced RLS without runtime DML/read (14.383621ms)
+2026-12-04T22:26:26.7212757Z ✔ single-photo attachment requires an authenticated exact intent and immutable sealed provenance (2693.017639ms)
+2026-12-04T22:26:29.3763638Z ▶ draft gallery commands preserve exact consent, contiguous positions and immutable operation history
+2026-12-04T22:26:29.3764664Z   ✔ middle/first/last removal compacts all associations and increments only one revision token per change (85.35024ms)
+2026-12-04T22:26:29.3767257Z   ✔ range-safe swaps/arbitrary permutations include legacy unaccepted rows and explicit noop does not audit or touch tokens (51.573654ms)
+2026-12-04T22:26:29.3768520Z   ✔ valid full-set reordering repairs sparse positions while removal refuses an ambiguous sparse gallery (15.960118ms)
+2026-12-04T22:26:29.3769702Z   ✔ null, multidimensional, non-one-based, duplicate, NULL-element and oversized arrays fail before operation reservation (40.728433ms)
+2026-12-04T22:26:29.3770731Z   ✔ partial, extra, foreign and empty requested sets persist immutable typed rejection with requested order (47.958513ms)
+2026-12-04T22:26:29.3771625Z   ✔ same UUID changed version/target/order/principal/tuple/kind conflicts before historical disclosure (70.896855ms)
+2026-12-04T22:26:29.3772586Z   ✔ tenant namespace and current original principal authorization prevent guessed receipt leakage (63.529801ms)
+2026-12-04T22:26:29.3773602Z   ✔ typed stale/state failures preserve media/token and state takes precedence; exact replay survives later saves and association changes (38.031475ms)
+2026-12-04T22:26:29.3774632Z   ✔ provenance/job/seal histories survive removal; approved snapshot remains exact during later draft gallery edits (110.398522ms)
+2026-12-04T22:26:29.3779786Z   ✔ shared upload/attach namespace and known pipeline identities cannot be repurposed as gallery operations (53.211406ms)
+2026-12-04T22:26:29.3780620Z   ✔ safe upper boundary stays exact while unsupported current versions abort without reservation or adoption (30.972554ms)
+2026-12-04T22:26:29.3781425Z   ✔ audit failure and terminal receipt failure roll back associations, positions, token and audit atomically (64.30101ms)
+2026-12-04T22:26:29.3782294Z   ✔ position constraint is narrowly deferrable and exact operation records/functions remain private and immutable (22.8212ms)
+2026-12-04T22:26:29.3783135Z ✔ draft gallery commands preserve exact consent, contiguous positions and immutable operation history (2543.486142ms)
+2026-12-04T22:26:31.7725418Z ▶ registered media jobs preserve private identity and authorized historical recovery
+2026-12-04T22:26:31.7726394Z   ✔ registration allocates one private job and receipt without changing content or accepting media (45.386312ms)
+2026-12-04T22:26:31.7729506Z   ✔ lost-response retry recovers the same receipt after save, submit and approval (96.670535ms)
+2026-12-04T22:26:31.7731845Z   ✔ changed version, alt text, principal, tuple or command kind cannot repurpose an operation (91.962133ms)
+2026-12-04T22:26:31.7732624Z   ✔ current tenant, membership and assignment guard receipt and job readback (44.650712ms)
+2026-12-04T22:26:31.7734072Z   ✔ new registrations require exact current draft and supported fields without partial writes (28.070158ms)
+2026-12-04T22:26:31.7735809Z   ✔ alt text uses Unicode code points, canonical ECMAScript trim and control-free text (83.494244ms)
+2026-12-04T22:26:31.7737049Z   ✔ expired historical jobs reconcile without renewal or a fresh job identity (16.568432ms)
+2026-12-04T22:26:31.7739777Z   ✔ composite provenance and immutable job/receipt protections reject forged relationships and mutation (12.014541ms)
+2026-12-04T22:26:31.7740827Z   ✔ API role has named functions only, no private job reads/DML or owner/coordinator membership (16.833661ms)
+2026-12-04T22:26:31.7742304Z ✔ registered media jobs preserve private identity and authorized historical recovery (2293.733128ms)
+2026-12-04T22:26:35.9473958Z ▶ private saved-photo SQL reads bind current staff to immutable applied provenance without mutation
+2026-12-04T22:26:35.9478975Z   ✔ restricted API returns exact internal envelope and authoritative SQL hash without paths or writes (332.75391ms)
+2026-12-04T22:26:35.9480410Z   ✔ admin and reassigned agent retain viewing after uploader revocation while processing guard remains intact (456.535323ms)
+2026-12-04T22:26:35.9481635Z   ✔ current role fingerprint changes even when the same viewer remains eligible (49.549504ms)
+2026-12-04T22:26:35.9482668Z   ✔ foreign, mixed tuples, customer, guest, unknown and unassigned viewers have identical unavailable errors (108.681033ms)
+2026-12-04T22:26:35.9483681Z   ✔ current membership revocation and company disablement deny every read without changing history (59.439239ms)
+2026-12-04T22:26:35.9484824Z   ✔ accepted and unaccepted legacy metadata cannot become preview provenance (40.999807ms)
+2026-12-04T22:26:35.9485944Z   ✔ only eligible saved associations disclose stale versions and malformed arguments do not reserve anything (53.629476ms)
+2026-12-04T22:26:35.9486971Z   ✔ submitted photos remain unavailable through this draft-only boundary, including stale requests (42.615698ms)
+2026-12-04T22:26:35.9487647Z   ✔ removed association is denied while its applied history remains retained (53.36126ms)
+2026-12-04T22:26:35.9488716Z   ✔ missing or mismatched applied, capture, association and exact lease facts fail closed (863.108468ms)
+2026-12-04T22:26:35.9489651Z   ✔ read versions preserve the exact safe-integer boundary as a decimal string (151.407041ms)
+2026-12-04T22:26:35.9490640Z   ✔ only isolated API execution is granted, with fixed search path and no new private-table or worker authority (13.458288ms)
+2026-12-04T22:26:35.9491788Z ✔ private saved-photo SQL reads bind current staff to immutable applied provenance without mutation (4062.5067ms)
+2026-12-04T22:26:38.3757207Z ▶ synthetic coordinator processing preserves captured input and fenced immutable attestations
+2026-12-04T22:26:38.3758544Z   ✔ capture, stable claim and seal derive the stored company, requester and generated output (87.212598ms)
+2026-12-04T22:26:38.3759662Z   ✔ changed capture facts, malformed bounds and a claim reused for another job conflict (37.121251ms)
+2026-12-04T22:26:38.3760647Z   ✔ full fixed manifest validation rejects extra fields, altered encoder/policy and input mismatch (51.631435ms)
+2026-12-04T22:26:38.3761607Z   ✔ expired lease acknowledgement never renews and a replaced lease fences late output (45.815306ms)
+2026-12-04T22:26:38.3762606Z   ✔ current stored authorization ignores forged GUCs but denies revocation, disabled tenant and reassigned agent (23.322671ms)
+2026-12-04T22:26:38.3763562Z   ✔ processing does not adopt an edited draft token and exact committed seal replays after submit (82.33786ms)
+2026-12-04T22:26:38.3765082Z   ✔ fixed lease is bounded by job expiry and historical verified output remains recoverable after expiry (30.823919ms)
+2026-12-04T22:26:38.3769231Z   ✔ original admin historical recovery survives reassignment, while new work requires original assignment snapshot (24.369159ms)
+2026-12-04T22:26:38.3770401Z   ✔ append-only records, composite context and global resource IDs fail closed (20.14955ms)
+2026-12-04T22:26:38.3771375Z   ✔ seven processing and two maintenance commands have separate exact roles with no API or public execution (28.110727ms)
+2026-12-04T22:26:38.3772609Z ✔ synthetic coordinator processing preserves captured input and fenced immutable attestations (2311.71525ms)
+2026-12-04T22:26:40.5179820Z ▶ coordinator upload context resolves generated identities under current new-work authorization
+2026-12-04T22:26:40.5181378Z   ✔ before capture the restricted coordinator resolves server identities without a private-table lookup (52.436803ms)
+2026-12-04T22:26:40.5185531Z   ✔ stored company and original requester determine authorization rather than forged GUC selectors (40.843609ms)
+2026-12-04T22:26:40.5186731Z   ✔ current agent assignment and the original registered assignment snapshot both apply (34.971033ms)
+2026-12-04T22:26:40.5187603Z   ✔ expired, non-draft, missing and null jobs expose no upload context and mutate nothing (34.719057ms)
+2026-12-04T22:26:40.5189234Z   ✔ context lookup adopts no new draft token and creates no capture, lease, seal or audit receipt (25.643646ms)
+2026-12-04T22:26:40.5190357Z   ✔ one fixed owner function is executable only by the coordinator and adds no private-table privilege (17.182555ms)
+2026-12-04T22:26:40.5191418Z ✔ coordinator upload context resolves generated identities under current new-work authorization (2037.823428ms)
+2026-12-04T22:26:42.8840043Z ▶ fresh upload preflight requires current authenticated exact original-job authorization without mutation
+2026-12-04T22:26:42.8841105Z   ✔ exact agent and original admin jobs return only the fixed resource tuple (96.305976ms)
+2026-12-04T22:26:42.8851562Z   ✔ wrong listing, revision and job cannot select another permitted resource (42.587896ms)
+2026-12-04T22:26:42.8852387Z   ✔ tenant and original actor binding reject peers and another authorized admin (37.760732ms)
+2026-12-04T22:26:42.8853179Z   ✔ visitors and missing verified identity/context fail before disclosing a tuple (30.844912ms)
+2026-12-04T22:26:42.8853812Z   ✔ revocation, role downgrade and disabled company are rechecked on every call (60.47276ms)
+2026-12-04T22:26:42.8854399Z   ✔ current agent access and original registered assignment apply independently (52.604172ms)
+2026-12-04T22:26:42.8855019Z   ✔ non-draft and expired jobs remain historically readable but cannot admit fresh bytes (39.793666ms)
+2026-12-04T22:26:42.8855637Z   ✔ malformed tuple arguments fail without reserving or changing any facts (24.829799ms)
+2026-12-04T22:26:42.8856192Z   ✔ later draft edits are not a refreshed version or new processing authority (29.93315ms)
+2026-12-04T22:26:42.8856779Z   ✔ one owner function grants only API execution without table or coordinator privileges (10.119041ms)
+2026-12-04T22:26:42.8857536Z ✔ fresh upload preflight requires current authenticated exact original-job authorization without mutation (2267.338318ms)
+2026-12-04T22:26:44.9505060Z ▶ separate platform operations candidate requires current company consent and audits every support read
+2026-12-04T22:26:44.9506379Z   ✔ bounded status directory needs a separate current operator; company admins cannot forge it (19.032606ms)
+2026-12-04T22:26:44.9511034Z   ✔ only current company admin approves bounded canonical consent; exact replay never extends it (28.594173ms)
+2026-12-04T22:26:44.9512069Z   ✔ successful support read exposes only scoped minimal counts and creates an immutable audit first (23.309214ms)
+2026-12-04T22:26:44.9512901Z   ✔ audit insertion failure rolls the read transaction back instead of returning an unaudited result (5.586714ms)
+2026-12-04T22:26:44.9513729Z   ✔ company revocation is immediate, scoped and idempotent without extending old consent (15.333853ms)
+2026-12-04T22:26:44.9514929Z   ✔ operator removal, approver demotion, disabled tenant and elapsed lease deny before audit/read (13.624334ms)
+2026-12-04T22:26:44.9515609Z   ✔ separate runtime has no raw application/platform tables, consent mutation or inherited owner authority (10.038895ms)
+2026-12-04T22:26:44.9516393Z ✔ separate platform operations candidate requires current company consent and audits every support read (1980.176597ms)
+2026-12-04T22:26:46.9614816Z ✔ settings: retiring an unapplied original is immutable, exact, actor/tenant-bound, replayable and permanently blocks delayed writes (1902.278455ms)
+2026-12-04T22:26:48.3504733Z ✔ settings: resolving a committed original returns its exact receipt without cancelling, replaying or changing public state (1388.949306ms)
+2026-12-04T22:26:49.7461377Z ✔ report: retiring an unapplied original is immutable, exact, actor/tenant-bound, replayable and permanently blocks delayed writes (1395.747787ms)
+2026-12-04T22:26:51.1880560Z ✔ report: resolving a committed original returns its exact receipt without cancelling, replaying or changing public state (1442.122955ms)
+2026-12-04T22:26:52.5239348Z ✔ resolution rejects malformed/oversized/unknown kind originals before writing any cancellation (1337.715902ms)
+2026-12-04T22:26:55.1852661Z ✔ current anonymous public image metadata binds approved snapshot and full sealed association without disclosure or mutation (2558.043566ms)
+2026-12-04T22:26:57.2904117Z ✔ paused,archived,unavailable,stale,disabled or changed publication cannot authorize even valid sealed image metadata (2105.7512ms)
+2026-12-04T22:26:58.8559537Z ✔ unknown public key is refused and public SQL function keeps exact owner/search path/role restrictions (1567.829788ms)
+2026-12-04T22:27:01.0430191Z ▶ owner admission refuses capability rollback after real synthetic adoption and preserves every original
+2026-12-04T22:27:01.0435069Z   ✔ each required reader/editor/original capability is mandatory and denial never activates (52.388654ms)
+2026-12-04T22:27:01.0436392Z   ✔ compatible artifact callback runs inside held fence and yields no private rows (14.154563ms)
+2026-12-04T22:27:01.0437560Z   ✔ activation failure rolls back/releases transaction without changing saved facts or receipt (13.503512ms)
+2026-12-04T22:27:01.0438843Z   ✔ runtime role cannot use owner admission even with all capabilities (2.750722ms)
+2026-12-04T22:27:01.0439879Z   ✔ capabilities snapshot rejects getters, unknown protocols and sparse/extra fields before SQL (0.432129ms)
+2026-12-04T22:27:01.0441030Z   ✔ missing schema or recovery execute grant refuses activation and preserves originals (24.692988ms)
+2026-12-04T22:27:01.0442234Z ✔ owner admission refuses capability rollback after real synthetic adoption and preserves every original (2079.250232ms)
+2026-12-04T22:27:01.0443694Z ✔ historical transition/approved/successor policy requires their recovery capabilities and snapshots config before awaits (0.604251ms)
+2026-12-04T22:27:03.7813739Z ✔ review gallery projects only ordered current pending sealed media identities without mutation (2636.025942ms)
+2026-12-04T22:27:05.8560838Z ✔ one unsealed historical association denies the entire gallery before stale currency (2076.118716ms)
+2026-12-04T22:27:07.8833020Z ✔ review gallery checks present authority and isolated privilege on every read (2024.347843ms)
+2026-12-04T22:27:10.0530624Z ✔ review image policy requires current admin and exact pending version without mutation or draft-authority reuse (2170.182446ms)
+2026-12-04T22:27:11.9832603Z ✔ reviewer access loss denies bytes context while uploader revocation does not erase current-admin inspection (1928.567767ms)
+2026-12-04T22:27:13.4136323Z ✔ review provenance function has isolated execute privilege and rejects malformed context before reads (1431.235326ms)
+2026-12-04T22:27:14.9786360Z ✔ pending accepted legacy references cannot authorize reviewer image context (1567.513148ms)
+2026-12-04T22:27:16.9570694Z ✔ isolated branch writes retain original, terminal conflict and no-op without changing memberships (1866.655776ms)
+2026-12-04T22:27:18.3649030Z ✔ current role, company and requester fence branch operations and immutable storage denies direct writes (1409.978862ms)
+2026-12-04T22:27:19.7227561Z ✔ malformed branch facts reserve no operation and current projection contains no review reason or actor (1359.965584ms)
+2026-12-04T22:27:21.7511142Z ✔ admin: immutable creator-bound capture receipt replays once, recovers unassigned work, and rejects foreign facts/actor/revocation (1918.764451ms)
+2026-12-04T22:27:23.1441410Z ✔ agent: immutable creator-bound capture receipt replays once, recovers unassigned work, and rejects foreign facts/actor/revocation (1397.553846ms)
+2026-12-04T22:27:25.1990696Z ✔ bounded private invitation pages use stable IDs, omit actor, and retain current revoked/expired states (1948.392547ms)
+2026-12-04T22:27:26.5881297Z ✔ branch pages expose latest applied metadata once, including inactive branches, without private operation facts (1389.593744ms)
+2026-12-04T22:27:27.9585427Z ✔ directory pages recheck current role/company and reject unbounded reads without raw table grants (1371.854619ms)
+2026-12-04T22:27:29.9820610Z ✔ legacy current reads and bounded directory reflect issued and used states without altering historical capture facts (1929.126906ms)
+2026-12-04T22:27:31.4174208Z ✔ atomic redemption grants once, preserves capture history and never reactivates on original replay (1433.479038ms)
+2026-12-04T22:27:32.8196057Z ✔ issuance originals expose no digest and lost secrets require cancellation and a fresh capture (1402.536587ms)
+2026-12-04T22:27:34.2010876Z ✔ wrong recipient, issuer, digest, company and existing memberships cannot receive a grant (1380.2639ms)
+2026-12-04T22:27:35.5880574Z ✔ current company and creator authority fence both issue and consume decisions (1387.453742ms)
+2026-12-04T22:27:36.9720575Z ✔ a renamed or disabled branch requires a new snapshot before issue or redemption (1384.155058ms)
+2026-12-04T22:27:38.5281058Z ✔ decision wall time refuses expiry crossed inside a delayed redemption statement (1556.516345ms)
+2026-12-04T22:27:39.9091084Z ✔ audit failure rolls back consume, membership and receipt and leaves the same secret usable (1380.096142ms)
+2026-12-04T22:27:41.2730678Z ✔ private rows are immutable and raw storage/helper grants remain absent (1362.781199ms)
+2026-12-04T22:27:42.6447676Z ✔ expired or revoked captures and malformed issuance reserve no secret or membership (1374.718323ms)
+2026-12-04T22:27:44.6741191Z ✔ capture binds an active branch snapshot and preserves exact original after rename, disable and revocation without delivery or grants (1923.709413ms)
+2026-12-04T22:27:46.0640434Z ✔ revocation conflicts and exact actor-bound originals never upgrade after later work (1390.939974ms)
+2026-12-04T22:27:47.4230482Z ✔ historically expired fixture stays expired and original retrieval never extends its immutable deadline (1357.198794ms)
+2026-12-04T22:27:48.9480062Z ✔ invitation capture starts its full lifetime at decision time after a delayed statement (1525.175216ms)
+2026-12-04T22:27:50.5083858Z ✔ expiry crossed inside one statement prevents late revocation and preserves the original deadline (1558.559158ms)
+2026-12-04T22:27:51.8490387Z ✔ authority lost after admission prevents branch, capture and revocation writes atomically (1341.48447ms)
+2026-12-04T22:27:53.1904534Z ✔ current role, tenant, original requester and raw storage restrictions protect private invitation facts (1340.595793ms)
+2026-12-04T22:27:54.5394091Z ✔ SQL recipient validation agrees with shared intent and unsupported role/branch/expiry reserves nothing (1349.188761ms)
+2026-12-04T22:27:55.8637519Z ✔ actual SQL request, state and revocation JSON satisfies exact shared wire contracts (1323.981677ms)
+2026-12-04T22:27:57.1851425Z ✔ C1 control characters cannot be saved into branch snapshots or private revocation reasons (1324.272163ms)
+2026-12-04T22:27:59.1360564Z ✔ active legacy membership projections omit historical revocation without mutating it (1845.582864ms)
+2026-12-04T22:28:00.5208522Z ✔ existing staff changes retain exact originals, terminal version conflicts and no-ops with applied-only audits (1382.791499ms)
+2026-12-04T22:28:01.9006036Z ✔ self changes are refused and serialized peer demotion/revocation always retains an active admin (1381.742158ms)
+2026-12-04T22:28:03.2476426Z ✔ current admin/company and original actor fence reads/writes; no new/customer/foreign membership is modified (1345.874104ms)
+2026-12-04T22:28:04.6071446Z ✔ malformed commands reserve nothing and restricted roles cannot read, mutate or execute private storage functions (1360.077619ms)
+2026-12-04T22:28:05.9288058Z ✔ private membership pages traverse bounded stable IDs including inactive staff without customer/foreign/private-operation data or mutations (1321.587402ms)
+2026-12-04T22:28:07.2314780Z ✔ membership page bounds, current admin/company and restricted function grants are enforced on every read (1304.398282ms)
+2026-12-04T22:28:09.3886843Z ✔ admitted viewing queues a customer notification and cancellation suppresses the later job (2055.4875ms)
+2026-12-04T22:28:11.6172336Z ▶ capture-only reminder admission saves immutable originals under current authority without delivery or workflow mutation
+2026-12-04T22:28:11.6173320Z   ✔ one exact candidate and original replay preserve enquiry/viewing versions (17.421277ms)
+2026-12-04T22:28:11.6174717Z   ✔ same facts under a new operation cannot admit twice and originals bind requester/window (13.04369ms)
+2026-12-04T22:28:11.6175503Z   ✔ stale and policy-window refusals are durable and do not create candidates (17.92473ms)
+2026-12-04T22:28:11.6176760Z   ✔ stored receipts are forced-RLS and immutable even to owner (8.59167ms)
+2026-12-04T22:28:11.6177740Z   ✔ rolled-back admission leaves no receipt candidate or audit event (5.523776ms)
+2026-12-04T22:28:11.6180102Z   ✔ a different valid same-company listing cannot be substituted into admission evidence (3.583383ms)
+2026-12-04T22:28:11.6181067Z   ✔ unavailable listings,foreign companies and inactive current roles cannot admit work or expose originals (15.627182ms)
+2026-12-04T22:28:11.6182335Z   ✔ current assignment loss hides originals and restored access recovers unchanged admission (13.74998ms)
+2026-12-04T22:28:11.6183637Z   ✔ replacement cycle needs a new agreement and keeps the first admission historical (16.326992ms)
+2026-12-04T22:28:11.6185545Z   ✔ explicit ending and closed/unavailable cleanup never rewrite the original candidate (23.553878ms)
+2026-12-04T22:28:11.6201033Z ✔ capture-only reminder admission saves immutable originals under current authority without delivery or workflow mutation (2128.982115ms)
+2026-12-04T22:28:13.7517079Z ▶ synthetic reminder captures recheck current facts and recover immutable atomic attempts without provider delivery
+2026-12-04T22:28:13.7518293Z   ✔ one atomic capture returns exact historical evidence without workflow version changes (31.041189ms)
+2026-12-04T22:28:13.7519286Z   ✔ new operations deduplicate capture while exact operation IDs bind their admission (24.950767ms)
+2026-12-04T22:28:14.9594019Z   ✔ not-due decisions remain historical and a new operation can capture after real elapsed time (1039.277189ms)
+2026-12-04T22:28:14.9595364Z   ✔ a rolled-back capture leaves no attempt or audit and the same operation remains available (13.629718ms)
+2026-12-04T22:28:14.9596508Z   ✔ attempt evidence is forced-RLS immutable and cannot be backdated or invoked through private helpers (9.192737ms)
+2026-12-04T22:28:14.9600707Z   ✔ original capture recovery and new attempts require current company assignment and requester (24.070461ms)
+2026-12-04T22:28:14.9601733Z   ✔ stock withdrawal suppresses a fresh attempt and its original cannot upgrade after restoration (16.136017ms)
+2026-12-04T22:28:14.9602762Z   ✔ rescheduling suppresses the old candidate before and after a separate new phone agreement (41.25346ms)
+2026-12-04T22:28:14.9605948Z   ✔ closure and explicit cancellation suppress fresh captures without rewriting old results (29.398264ms)
+2026-12-04T22:28:14.9608702Z   ✔ normally seeded historical admissions cannot capture after recorded completion or no-show (39.441573ms)
+2026-12-04T22:28:14.9609737Z ✔ synthetic reminder captures recheck current facts and recover immutable atomic attempts without provider delivery (3242.606311ms)
+2026-12-04T22:28:17.0364855Z ▶ private SQL reminder suppression matches pure domain and grants no runtime dispatch surface
+2026-12-04T22:28:17.0366198Z   ✔ exact due expiry slot and saved-clock boundaries match (15.853087ms)
+2026-12-04T22:28:17.0370900Z   ✔ different targets versions cycles slots agreements and fresh eligibility suppress identically (10.657406ms)
+2026-12-04T22:28:17.0371982Z   ✔ later confirmed cycle needs its own exact candidate (3.757723ms)
+2026-12-04T22:28:17.0372669Z   ✔ malformed and null candidate facts fail closed (15.650342ms)
+2026-12-04T22:28:17.0373635Z   ✔ UUID and version facts with trailing line breaks remain invalid (9.339031ms)
+2026-12-04T22:28:17.0374456Z   ✔ persisted first and later outcomes suppress earlier candidates identically (23.289412ms)
+2026-12-04T22:28:17.0380621Z   ✔ runtime cannot invoke planning primitives or gain owner privileges (2.517446ms)
+2026-12-04T22:28:17.0382093Z ✔ private SQL reminder suppression matches pure domain and grants no runtime dispatch surface (1975.66622ms)
+2026-12-04T22:28:19.1711466Z ✔ stored completion preserves historical agreement and current detail clocks with exact immutable recovery (2025.96968ms)
+2026-12-04T22:28:20.7460484Z ✔ stored no-show retains superseded and current cycle agreements and rejects later mutations (1574.746272ms)
+2026-12-04T22:28:22.2681955Z ✔ attendance stale-first and unconfirmed or future-slot refusals are durable and do not infer attendance (1521.519844ms)
+2026-12-04T22:28:25.2660735Z ✔ attendance occurrence bounds and record clock refusals remain saved decisions without state changes (2996.736419ms)
+2026-12-04T22:28:26.7560345Z ✔ attendance current role company assignment and requester-private receipt guards survive access restoration (1489.68973ms)
+2026-12-04T22:28:28.2570397Z ✔ attendance exact operation identity binds kind target original version occurrence and raw reason (1501.43735ms)
+2026-12-04T22:28:29.7420638Z ✔ attendance cleanup remains possible after closure and withdrawn stock and audit excludes private reason (1484.805993ms)
+2026-12-04T22:28:31.2110954Z ✔ attendance evidence cannot be edited erased rewritten or directly read and changed by runtime (1468.253743ms)
+2026-12-04T22:28:32.6741075Z ✔ malformed attendance commands reserve no operation and maximum raw Unicode evidence survives (1462.023696ms)
+2026-12-04T22:28:34.1721067Z ✔ attendance audit and receipt insertion failures roll back evidence state and operation identity together (1497.012341ms)
+2026-12-04T22:28:35.6507860Z ✔ current staff history reads immutable applied snapshots through cancellation without original command IDs or writes (1478.220838ms)
+2026-12-04T22:28:37.1011517Z ✔ saved viewing history has canonical bounded newest versions and excludes refused or conflicted commands (1450.030684ms)
+2026-12-04T22:28:38.5724054Z ✔ viewing history enforces current company role assignment and revocation independently of original requester (1470.936476ms)
+2026-12-04T22:28:40.0694780Z ✔ viewing history remains readable for closed or unavailable stock and never grants direct ledger privileges (1496.724602ms)
+2026-12-04T22:28:41.5877053Z ✔ reasoned cancellation preserves confirmed phone evidence and all original receipts without enquiry mutation (1518.899209ms)
+2026-12-04T22:28:43.0750594Z ✔ cancellation remains possible for closed enquiry and paused unavailable listing and exact terminal replay stays original (1488.388767ms)
+2026-12-04T22:28:44.5677126Z ✔ decline is allowed before confirmation and cannot erase a recorded phone agreement (1491.094316ms)
+2026-12-04T22:28:46.0661221Z ✔ stale terminal attempts and repeated new termination decisions are durable without another mutation (1498.630365ms)
+2026-12-04T22:28:47.5691109Z ✔ terminal receipts and reads enforce current assignment,company,active role and original requester (1503.333222ms)
+2026-12-04T22:28:49.0493604Z ✔ terminal reason,state,ending metadata and original evidence cannot be edited,reverted or deleted (1477.667625ms)
+2026-12-04T22:28:50.5479370Z ✔ invalid terminal commands reserve no ledger entry and existing operation kind cannot be replaced (1498.269913ms)
+2026-12-04T22:28:52.0295819Z ✔ historical proposed slot can be explicitly cancelled after its start without changing its saved time (1481.860026ms)
+2026-12-04T22:28:53.5208325Z ✔ requested cancellation and proposed decline retain distinct prior stages and exact original times (1489.680463ms)
+2026-12-04T22:28:54.9880531Z ✔ future saved-record clock refuses terminal mutation and retains its original refusal receipt (1470.442814ms)
+2026-12-04T22:28:56.4832156Z ✔ phone agreement confirms only exact proposal and retains private attributable evidence and historical originals (1491.77945ms)
+2026-12-04T22:28:57.9748492Z ✔ phone confirmation original replay survives later closure and listing pause but changed facts/requester conflict (1491.353151ms)
+2026-12-04T22:28:59.4700784Z ✔ stale and invalid-state confirmation decisions are durable and never create an agreement (1496.308649ms)
+2026-12-04T22:29:00.9670831Z ✔ changed slot,agreement before proposal and future agreement are durable refusals with no viewing mutation (1497.504371ms)
+2026-12-04T22:29:02.4560987Z ✔ phone confirmation enforces current staff assignment and requester-private recovery without consuming denied operations (1487.842643ms)
+2026-12-04T22:29:03.9351208Z ✔ confirmation evidence and confirmed slot remain immutable and runtime cannot write tables (1479.163789ms)
+2026-12-04T22:29:05.4268891Z ✔ malformed phone agreement arguments fail before ledger reservation and existing operation IDs cannot change kind (1489.228624ms)
+2026-12-04T22:29:06.9200586Z ✔ new confirmations refuse unavailable listing and closed enquiry while retaining durable no-mutation decisions (1493.845826ms)
+2026-12-04T22:29:08.4040666Z ✔ historical proposed slot cannot be newly confirmed after its start time (1484.413946ms)
+2026-12-04T22:29:09.8654634Z ✔ request and first proposal are private,attributable and independent of enquiry version (1459.416769ms)
+2026-12-04T22:29:11.3251201Z ✔ original request and proposal replay recover historical results after later closure and listing pause (1461.805648ms)
+2026-12-04T22:29:12.7910434Z ✔ stale request and proposal conflicts are durable and cannot be upgraded by replay (1463.197252ms)
+2026-12-04T22:29:14.2708058Z ✔ new commands require current open enquiry,own bound listing and fresh available publication (1479.534229ms)
+2026-12-04T22:29:15.7510182Z ✔ requester-private receipts,current assignment,revocation and company guards apply to reads and replay (1480.630171ms)
+2026-12-04T22:29:17.2559762Z ✔ slot structure,bounds,original notes and future execution are independently enforced in SQL (1504.607183ms)
+2026-12-04T22:29:18.7522407Z ✔ forced RLS,runtime privilege denial and immutable original records prevent direct bypass (1495.028972ms)
+2026-12-04T22:29:20.2361192Z ✔ bounded viewing feed includes current assignment and only saved schedules,with truthful truncation (1484.928146ms)
+2026-12-04T22:29:21.7435664Z ✔ stored repeated reschedules retain every old agreement and exact receipt while each new cycle starts unagreed (1506.672591ms)
+2026-12-04T22:29:23.2391010Z ✔ proposed reschedules can repeat without fabricated agreement and the current cycle can be declined (1496.204274ms)
+2026-12-04T22:29:24.7246345Z ✔ reschedule stale,unchanged,requested and already ended decisions remain durable without new states (1484.328962ms)
+2026-12-04T22:29:26.1990427Z ✔ reschedule requires current eligible stock and open enquiry but original replay survives closure and pause (1474.475228ms)
+2026-12-04T22:29:27.6981173Z ✔ reschedule checks current company role assignment and original requester without consuming denied IDs (1498.26794ms)
+2026-12-04T22:29:29.1797370Z ✔ reschedule operation IDs bind exact kind,target,version,slot and raw reason across later cycles (1480.288902ms)
+2026-12-04T22:29:30.6780828Z ✔ stored cycle and original first-cycle evidence cannot be edited,erased,rewritten or accessed by runtime tables (1499.461865ms)
+2026-12-04T22:29:32.1590596Z ✔ malformed reschedule commands reserve no operation and maximum bounded raw Unicode reason survives (1481.179059ms)
+2026-12-04T22:29:33.6351365Z ✔ reschedule audit or receipt failures roll back current cycle and operation atomically (1476.304085ms)
+2026-12-04T22:29:35.1483866Z ✔ new cycle requires its own exact phone agreement and confirmed cleanup remains possible after closure (1510.196013ms)
+2026-12-04T22:29:36.6435372Z ✔ reschedule refuses past new starts and a clock before the saved proposal without consuming later decisions (1488.036736ms)
+2026-12-04T22:29:36.6793557Z ℹ tests 494
+2026-12-04T22:29:36.6793781Z ℹ suites 0
+2026-12-04T22:29:36.6793967Z ℹ pass 493
+2026-12-04T22:29:36.6794133Z ℹ fail 0
+2026-12-04T22:29:36.6794314Z ℹ cancelled 0
+2026-12-04T22:29:36.6794497Z ℹ skipped 1
+2026-12-04T22:29:36.6794691Z ℹ todo 0
+2026-12-04T22:29:36.6794889Z ℹ duration_ms 469404.558176
+2026-12-04T22:29:36.6980334Z Post job cleanup.
+2026-12-04T22:29:36.7892917Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7, not saving cache.
+2026-12-04T22:29:36.8002743Z Post job cleanup.
+2026-12-04T22:29:36.8636094Z [command]/usr/bin/git version
+2026-12-04T22:29:36.8667305Z git version 2.56.1
+2026-12-04T22:29:36.8691271Z Temporarily overriding HOME='/home/runner/work/_temp/cc2c793e-bd30-4b69-b048-7babb7c001b7' before making global git config changes
+2026-12-04T22:29:36.8692376Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-04T22:29:36.8695551Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-04T22:29:36.8721500Z Removing SSH command configuration
+2026-12-04T22:29:36.8725340Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-04T22:29:36.8750333Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-04T22:29:36.8907565Z Removing HTTP extra header
+2026-12-04T22:29:36.8912742Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-04T22:29:36.8943160Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-04T22:29:36.9105735Z Removing includeIf entries pointing to credentials config files
+2026-12-04T22:29:36.9110807Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-04T22:29:36.9133327Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-04T22:29:36.9422632Z Cleaning up orphan processes
