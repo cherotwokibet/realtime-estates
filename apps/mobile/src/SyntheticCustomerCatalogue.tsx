@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
-import { getDemoTheme } from '@realtor/demo';
+import { getDemoTheme, resolveDemoTenantSlug } from '@realtor/demo';
 import { CatalogueButton } from './ReferenceCatalogueButton';
 import { createMobileCustomerSession } from './customer-session';
 import { SyntheticDeletionSettings } from './SyntheticDeletionSettings';
@@ -20,7 +20,7 @@ export function SyntheticCustomerCatalogue({
 }: {
   config: Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }>;
 }) {
-  const tenantId = syntheticCustomerCompanyId(config.tenantSlug);
+  const tenantId = syntheticCustomerCompanyId(resolveDemoTenantSlug(config.tenantSlug));
   const session = useMemo(
     () =>
       createMobileCustomerSession(

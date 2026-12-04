@@ -4,7 +4,8 @@ import {
   type SyntheticReferencePublicPropertyV3,
   type PublicSearchInput,
 } from '@realtor/api-client';
-import { resolveDemoTenantSlug, type DemoTenantSlug } from '@realtor/demo';
+import { resolveMobileCompany } from './deployment-company.ts';
+import type { TenantBrandConfig } from '@realtor/domain';
 import { syntheticCustomerMode } from './synthetic-customer-sign-in.ts';
 import { formatKes, kesFromMinor, propertyLinkOrigin } from '@realtor/domain';
 
@@ -13,7 +14,8 @@ export type MobileReferenceConfig =
   | Readonly<{ mode: 'error' }>
   | Readonly<{
       mode: 'synthetic-reference-public-v1';
-      tenantSlug: DemoTenantSlug;
+      tenantSlug: string;
+      companyBrand?: TenantBrandConfig;
       apiOrigin: string;
       allowLoopbackHttp: boolean;
       propertyLinkOrigin?: string;
@@ -31,6 +33,7 @@ export function resolveMobileReferenceConfig(
   input: unknown,
   tenant: unknown,
   development: boolean,
+  configuredBrand?: unknown,
 ): MobileReferenceConfig {
   if (input === undefined) return Object.freeze({ mode: 'demo' });
   try {
@@ -107,7 +110,10 @@ export function resolveMobileReferenceConfig(
       (deletionFollowUpMode !== 'synthetic-customer-deletion-follow-up-v1' || !deletionMode)
     )
       throw Error('Deletion progress requires the synthetic deletion preview.');
-    const tenantSlug = resolveDemoTenantSlug(tenant);
+    const company = resolveMobileCompany(tenant, configuredBrand),
+      tenantSlug = company.slug;
+    if (company.demoSlug === null && customerMode)
+      throw Error('Synthetic customer presets require a named demo company.');
     new RealtorApiClient({
       baseUrl: apiOrigin,
       privacyNoticeVersion: 'mobile-catalogue-read-only',
@@ -116,6 +122,7 @@ export function resolveMobileReferenceConfig(
     return Object.freeze({
       mode,
       tenantSlug,
+      ...(company.brandConfig ? { companyBrand: company.brandConfig } : {}),
       apiOrigin: new URL(apiOrigin).origin,
       allowLoopbackHttp,
       ...(linkOrigin ? { propertyLinkOrigin: linkOrigin } : {}),

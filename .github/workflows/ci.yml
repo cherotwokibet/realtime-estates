@@ -89,6 +89,9 @@ jobs:
         if: steps.scope.outputs.admin == 'true'
       - run: npm run export:android --workspace=@realtor/mobile
         if: steps.scope.outputs.mobile == 'true'
+      - name: Verify configured third-company Android development export
+        run: node scripts/verify-third-company-mobile.mjs
+        if: steps.scope.outputs.mobile == 'true'
   runtime-packages:
     name: Linux staging runtime verification
     needs: plan

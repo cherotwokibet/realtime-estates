@@ -1,24 +1,54 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 import { propertyLinkOrigin, propertyLinkPathPrefix, previewApplicationId } from '@realtor/domain';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { parseCompanySettingsJson, validateDeploymentBrandCore } from '@realtor/domain';
+import { resolveMobileCompany, mobileCompanyIcon } from './src/deployment-company.ts';
 import { resolveMobileReferenceConfig } from './src/reference-catalogue.ts';
 import { readNativeFirebaseConfig } from './src/native-firebase-config.ts';
 
 /** Build-time synthetic tenant configuration. No signing keys or provider secrets belong here. */
 export default ({ config }: ConfigContext): ExpoConfig => {
-  const tenantSlug = resolveDemoTenantSlug(process.env.TENANT_SLUG);
-  const brand = getDemoBrand(tenantSlug);
+  const tenantSlug = process.env.TENANT_SLUG ?? 'realtime-estates';
+  const manifest = process.env.TENANT_MANIFEST_JSON;
+  if (manifest !== undefined && new TextEncoder().encode(manifest).length > 65536)
+    throw Error('Mobile manifest too large.');
+  const company = resolveMobileCompany(
+    tenantSlug,
+    manifest === undefined
+      ? undefined
+      : validateDeploymentBrandCore(parseCompanySettingsJson(manifest), tenantSlug).brand,
+  );
+  const brand = company.brand;
   const applicationId = previewApplicationId(tenantSlug);
   const links =
     process.env.MOBILE_PROPERTY_LINK_ORIGIN === undefined
       ? undefined
       : propertyLinkOrigin(process.env.MOBILE_PROPERTY_LINK_ORIGIN);
-  const icon = `./assets/icons/${tenantSlug}.png`;
-  const adaptiveIcon = `./assets/icons/${tenantSlug}-foreground.png`;
+  if (
+    (process.env.MOBILE_APP_ICON !== undefined ||
+      process.env.MOBILE_APP_FOREGROUND_ICON !== undefined) &&
+    manifest === undefined
+  )
+    throw Error('Mobile icon overrides require a validated manifest.');
+  const icon =
+    process.env.MOBILE_APP_ICON === undefined && company.demoSlug !== null
+      ? `./assets/icons/${company.demoSlug}.png`
+      : mobileCompanyIcon(process.env.MOBILE_APP_ICON);
+  const adaptiveIcon =
+    process.env.MOBILE_APP_FOREGROUND_ICON === undefined && company.demoSlug !== null
+      ? `./assets/icons/${company.demoSlug}-foreground.png`
+      : mobileCompanyIcon(process.env.MOBILE_APP_FOREGROUND_ICON);
   const mode = process.env.MOBILE_CATALOGUE_MODE;
   const extra: Record<string, unknown> = { ...config.extra, tenantSlug };
   delete extra.mobileReference;
   delete extra.nativeFirebase;
+  delete extra.companyBrand;
+  if (company.brandConfig !== null) extra.companyBrand = company.brandConfig;
+  if (
+    company.demoSlug === null &&
+    mode === undefined &&
+    process.env.MOBILE_FIREBASE_CUSTOMER_CONFIG === undefined
+  )
+    throw Error('New mobile companies require an explicit connected mode.');
   if (process.env.MOBILE_FIREBASE_CUSTOMER_CONFIG !== undefined) {
     if (mode !== undefined || links)
       throw Error('Native account and synthetic catalogue modes must be separate.');
@@ -27,7 +57,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       const native = readNativeFirebaseConfig(
         JSON.parse(process.env.MOBILE_FIREBASE_CUSTOMER_CONFIG),
       );
-      if (!native) throw Error();
+      if (!native || (company.tenantId !== null && native.tenantId !== company.tenantId))
+        throw Error();
       extra.nativeFirebase = native;
     } catch {
       throw Error('Invalid native account configuration.');
@@ -70,6 +101,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       candidate,
       tenantSlug,
       ['development', 'test'].includes(process.env.NODE_ENV ?? ''),
+      company.brandConfig ?? undefined,
     );
     if (resolved.mode !== 'synthetic-reference-public-v1')
       throw Error('Invalid synthetic mobile catalogue configuration.');

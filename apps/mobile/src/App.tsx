@@ -22,26 +22,25 @@ import {
   type DemoEnquiryHandle,
 } from './demo-enquiry-drafts';
 import { DemoEnquiryForm } from './DemoEnquiryForm';
-import {
-  getDemoBrand,
-  getDemoTheme,
-  propertiesForCompany,
-  resolveDemoTenantSlug,
-  type DemoProperty,
-} from '@realtor/demo';
+import { propertiesForCompany, resolveDemoTenantSlug, type DemoProperty } from '@realtor/demo';
 import { searchCatalogue } from '@realtor/demo/search';
 import { formatKes, kesFromMinor } from '@realtor/domain';
 import { resolveMobileReferenceConfig } from './reference-catalogue';
 import { ReferenceCatalogueApp } from './ReferenceCatalogueApp';
+import { resolveMobileCompany } from './deployment-company';
 import type { MobileCustomerSession } from './customer-session';
 import { SyntheticCustomerCatalogue } from './SyntheticCustomerCatalogue';
 import { readNativeFirebaseConfig } from './native-firebase-config';
 import { FirebaseCustomerAccount } from './FirebaseCustomerAccount';
 
-const tenantSlug = resolveDemoTenantSlug(Constants.expoConfig?.extra?.tenantSlug);
-const brand = getDemoBrand(tenantSlug);
-const theme = getDemoTheme(tenantSlug);
-const catalogue = propertiesForCompany(tenantSlug);
+const company = resolveMobileCompany(
+  Constants.expoConfig?.extra?.tenantSlug,
+  Constants.expoConfig?.extra?.companyBrand,
+);
+const tenantSlug = company.slug;
+const brand = company.brand;
+const theme = company.theme;
+const catalogue = company.demoSlug === null ? [] : propertiesForCompany(company.demoSlug);
 const photos = {
   studio: require('../assets/demo/studio-room.jpg'),
   bedsitter: require('../assets/demo/bedsitter-room.jpg'),
@@ -260,6 +259,7 @@ const referenceConfig = resolveMobileReferenceConfig(
   Constants.expoConfig?.extra?.mobileReference,
   tenantSlug,
   __DEV__,
+  company.brandConfig ?? undefined,
 );
 // A runtime identity provider can supply a session through React context.
 export const MobileCustomerSessionContext = createContext<MobileCustomerSession | undefined>(
@@ -280,7 +280,10 @@ function AppContent() {
     firebaseConfig = readNativeFirebaseConfig(Constants.expoConfig?.extra?.nativeFirebase);
     if (
       firebaseConfig &&
-      (referenceConfig.mode !== 'demo' || customerSession || Platform.OS === 'web')
+      (referenceConfig.mode !== 'demo' ||
+        customerSession ||
+        Platform.OS === 'web' ||
+        (company.tenantId !== null && firebaseConfig.tenantId !== company.tenantId))
     )
       throw Error();
   } catch {
@@ -303,10 +306,18 @@ function AppContent() {
       return <SyntheticCustomerCatalogue config={referenceConfig} />;
     return <ReferenceCatalogueApp config={referenceConfig} customerSession={customerSession} />;
   }
+  if (company.demoSlug === null)
+    return (
+      <SafeAreaView>
+        <Text accessibilityRole="alert">The property catalogue is not configured correctly.</Text>
+      </SafeAreaView>
+    );
   return <DemoApp />;
 }
 function DemoApp() {
-  const [draftStore] = useState(() => createDemoEnquiryDrafts(tenantSlug, randomUUID));
+  const [draftStore] = useState(() =>
+    createDemoEnquiryDrafts(resolveDemoTenantSlug(tenantSlug), randomUUID),
+  );
   const [drafts, setDrafts] = useState(draftStore.snapshot());
   const [draftHandle, setDraftHandle] = useState<DemoEnquiryHandle | null>(null);
   const [draftError, setDraftError] = useState('');

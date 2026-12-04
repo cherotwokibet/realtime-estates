@@ -1,3 +1,4 @@
+import { resolveDemoTenantSlug } from '@realtor/demo';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import PublishedListingVideo from './PublishedListingVideo';
@@ -21,7 +22,7 @@ import {
   View,
 } from 'react-native';
 import type { PublicSearchInput } from '@realtor/api-client';
-import { getDemoBrand, getDemoTheme } from '@realtor/demo';
+import { resolveMobileCompany } from './deployment-company';
 import { formatKes } from '@realtor/domain';
 import { type MobileReferenceConfig, type MobileReferenceItem } from './reference-catalogue';
 import {
@@ -127,10 +128,12 @@ export function ReferenceCatalogueApp({
   customerSession?: MobileCustomerSession;
   customerSignIn?: React.ReactNode;
 }) {
-  const companyId = syntheticCustomerCompanyId(config.tenantSlug);
+  const company = resolveMobileCompany(config.tenantSlug, config.companyBrand);
+  const companyId =
+    company.tenantId ?? syntheticCustomerCompanyId(resolveDemoTenantSlug(config.tenantSlug));
   return (
     <ReferenceCatalogueSession
-      key={`${config.tenantSlug}:${config.apiOrigin}:${config.propertyLinkOrigin ?? ''}`}
+      key={`${companyId}:${config.tenantSlug}:${config.apiOrigin}:${config.propertyLinkOrigin ?? ''}`}
       config={config}
       customerSignIn={customerSignIn}
       customerSession={
@@ -149,8 +152,12 @@ function ReferenceCatalogueSession({
   customerSignIn?: React.ReactNode;
 }) {
   const [showSaved, setShowSaved] = useState(false);
-  const brand = getDemoBrand(config.tenantSlug);
-  const theme = useMemo(() => getDemoTheme(config.tenantSlug), [config.tenantSlug]);
+  const company = useMemo(
+    () => resolveMobileCompany(config.tenantSlug, config.companyBrand),
+    [config.tenantSlug, config.companyBrand],
+  );
+  const brand = company.brand;
+  const theme = company.theme;
   const s = useMemo(() => StyleSheet.create(createReferenceCatalogueStyles(theme)), [theme]);
   const [result, setResult] = useState<MobileReferenceReadResult | null>(null);
   const [readSession] = useState(() => createMobileReferenceReadSession(config));
