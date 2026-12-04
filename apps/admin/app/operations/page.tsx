@@ -1,11 +1,11 @@
 import type { CSSProperties } from 'react';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../lib/deployment-company.ts';
 import { getEnquiryPreviewScope, loadOperationsPreview } from '../../lib/enquiry-preview-server.ts';
 import OperationsOverview from '../../components/OperationsOverview.tsx';
 import './operations.css';
 export const dynamic = 'force-dynamic';
 export default async function OperationsPage() {
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   let data: Awaited<ReturnType<typeof loadOperationsPreview>> | null = null;
   let enquiriesEnabled = false;
   try {

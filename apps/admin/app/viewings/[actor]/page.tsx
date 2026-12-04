@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../lib/deployment-company.ts';
 import {
   getEnquiryPreviewScope,
   loadViewingCalendarPreview,
@@ -17,7 +17,7 @@ export default async function ViewingCalendarPage({
   searchParams?: Promise<EntryQuery>;
 }) {
   const { actor } = await params,
-    brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+    brand = getAdminBrand(process.env);
   let selection: ReturnType<typeof viewingCalendarSelection> | null = null,
     data: Awaited<ReturnType<typeof loadViewingCalendarPreview>> | null = null,
     error = '';

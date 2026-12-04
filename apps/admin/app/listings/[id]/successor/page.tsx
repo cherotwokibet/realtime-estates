@@ -2,7 +2,7 @@ import ReferenceSuccessorWorkspace from '../../../../components/ReferenceSuccess
 import { readReferenceSuccessorScreen } from '../../../../lib/reference-successor-screen.ts';
 import type { CSSProperties } from 'react';
 import type { StaffListingSummary } from '@realtor/api-client';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../../lib/deployment-company.ts';
 import AllocationWorkspace from '../../../../components/AllocationWorkspace.tsx';
 import { readStaffAllocationScope } from '../../../../lib/staff-allocation-scope.ts';
 import { readStaffListingDetail } from '../../../../lib/listing-queue-server.ts';
@@ -28,7 +28,7 @@ export default async function SuccessorPage({ params }: { params: Promise<{ id: 
   } catch {
     /* Failed authorized reads expose no private context or diagnostics. */
   }
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   return (
     <div className="draft-workspace" style={{ '--brand': brand.primary } as CSSProperties}>
       <a className="skip" href="#successor-main">

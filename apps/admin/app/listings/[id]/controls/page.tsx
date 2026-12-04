@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { StaffListingSummary } from '@realtor/api-client';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../../lib/deployment-company.ts';
 import ListingControls from '../../../../components/ListingControls';
 import { readStaffListingDetail } from '../../../../lib/listing-queue-server';
 import { previewConfiguration } from '../../../../lib/staff-preview-policy';
@@ -15,7 +15,7 @@ export default async function ControlsPage({ params }: { params: Promise<{ id: s
   } catch {
     /* No private diagnostics on failed current access. */
   }
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   return (
     <div className="draft-workspace" style={{ '--brand': brand.primary } as CSSProperties}>
       <a className="skip" href="#controls-main">

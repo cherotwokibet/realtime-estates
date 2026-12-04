@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../../lib/deployment-company.ts';
 import DraftEditor from '../../../../components/DraftEditor.tsx';
 import ReferenceDraftWorkspace from '../../../../components/ReferenceDraftWorkspace.tsx';
 import { readMixedDraftScreen, type MixedDraftScreen } from '../../../../lib/mixed-draft-screen.ts';
@@ -10,7 +10,7 @@ export default async function DraftPage({
   params: Promise<{ id: string; revision: string }>;
 }) {
   const { id, revision } = await params;
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   const routed = process.env.STAFF_PREVIEW_REFERENCE !== undefined;
   let screen: MixedDraftScreen | null = null;
   if (routed) {

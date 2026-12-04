@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { StaffListingSummary } from '@realtor/domain';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../../lib/deployment-company.ts';
 import ListingDuplicates from '../../../../components/ListingDuplicates';
 import { readStaffListingDetail } from '../../../../lib/listing-queue-server';
 import { previewConfiguration } from '../../../../lib/staff-preview-policy';
@@ -15,7 +15,7 @@ export default async function DuplicatesPage({ params }: { params: Promise<{ id:
   } catch {
     /* Safe unavailable state only. */
   }
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   return (
     <div className="draft-workspace" style={{ '--brand': brand.primary } as CSSProperties}>
       <a className="skip" href="#duplicates-main">

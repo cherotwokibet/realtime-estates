@@ -1,6 +1,6 @@
 import ListingImport from '../../../components/ListingImport';
 import { previewConfiguration } from '../../../lib/staff-preview-policy';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../lib/deployment-company.ts';
 import type { CSSProperties } from 'react';
 export const dynamic = 'force-dynamic';
 export default function ListingImportPage() {
@@ -10,7 +10,7 @@ export default function ListingImportPage() {
   } catch {
     /* Server credentials never enter client props. */
   }
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   return (
     <div className="draft-workspace" style={{ '--brand': brand.primary } as CSSProperties}>
       <a className="skip" href="#import-main">

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { StaffListingSummary, ListingVerificationHistory } from '@realtor/domain';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../../lib/deployment-company.ts';
 import ListingVerification from '../../../../components/ListingVerification';
 import { readStaffListingDetail } from '../../../../lib/listing-queue-server';
 import { readInitialListingVerificationHistory } from '../../../../lib/listing-verification-server';
@@ -18,7 +18,7 @@ export default async function VerificationPage({ params }: { params: Promise<{ i
   } catch {
     /* Current-admin history is required before private rendering. */
   }
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   return (
     <div className="draft-workspace" style={{ '--brand': brand.primary } as CSSProperties}>
       <a className="skip" href="#verification-main">

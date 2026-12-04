@@ -118,6 +118,8 @@ jobs:
       - run: npm run build:web
       - name: Verify third-company compiled public web configuration
         run: node scripts/verify-third-company-web.mjs
+      - name: Verify third-company compiled admin configuration
+        run: node scripts/verify-third-company-admin.mjs
       - name: Verify loopback reservation before owned browser fixtures
         run: node --test scripts/loopback-port.test.mjs
       - name: Verify actual browser logout and expiry against synthetic authority

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../lib/deployment-company.ts';
 import EnquiryWorkspace from '../../../components/EnquiryWorkspace';
 import { getEnquiryPreviewScope } from '../../../lib/enquiry-preview-server';
 import { enquiryEntryTarget, type EntryQuery } from '../../../lib/operations-navigation';
@@ -13,7 +13,7 @@ export default async function EnquiryPage({
   searchParams?: Promise<EntryQuery>;
 }) {
   const { actor } = await params;
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   let scope: ReturnType<typeof getEnquiryPreviewScope> | null = null;
   let target: ReturnType<typeof enquiryEntryTarget> = null;
   try {

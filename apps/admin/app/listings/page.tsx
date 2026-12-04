@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../lib/deployment-company.ts';
 import type { StaffListingPage } from '@realtor/api-client';
 import { readStaffListingQueue } from '../../lib/listing-queue-server';
 export const dynamic = 'force-dynamic';
@@ -10,7 +10,7 @@ const status = {
   rejected: 'Rejected',
 };
 export default async function ListingsPage() {
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   let page: StaffListingPage | null = null;
   try {
     page = await readStaffListingQueue();

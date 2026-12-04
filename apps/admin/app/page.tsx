@@ -2,7 +2,8 @@ import { pushQueueConfiguration } from '../lib/push-queue-preview-server';
 import HostedStaffEntry from '../components/HostedStaffEntry';
 export const dynamic = 'force-dynamic';
 import type { CSSProperties } from 'react';
-import { getDemoBrand, propertiesForCompany, resolveDemoTenantSlug } from '@realtor/demo';
+import { propertiesForCompany } from '@realtor/demo';
+import { adminDeploymentCompany } from '../lib/deployment-company.ts';
 import { formatKes, kesFromMinor } from '@realtor/domain';
 import {
   deletionPrivacyConfiguration,
@@ -10,10 +11,6 @@ import {
 } from '../lib/deletion-triage-server';
 import { previewConfiguration } from '../lib/staff-preview-policy';
 import { getEnquiryPreviewScope } from '../lib/enquiry-preview-server';
-
-const slug = resolveDemoTenantSlug(process.env.TENANT_SLUG);
-const brand = getDemoBrand(slug);
-const brandStyle = { '--brand': brand.primary } as CSSProperties;
 
 type IconName =
   'overview' | 'enquiries' | 'reviews' | 'catalogue' | 'actions' | 'arrow' | 'check' | 'info';
@@ -52,6 +49,19 @@ function label(value: string): string {
 
 export default function Admin() {
   if (process.env.HOSTED_STAFF_API_ORIGIN !== undefined) return <HostedStaffEntry />;
+  const company = adminDeploymentCompany(process.env);
+  if (company.demoSlug === null)
+    return (
+      <main>
+        <h1>Staff administration is unavailable here.</h1>
+        <p>Workspace setup must be completed before administration can open.</p>
+        <a href="/sign-in">Manage sign-in</a>
+      </main>
+    );
+  const slug = company.demoSlug,
+    brand = company.brand,
+    brandStyle = { '--brand': brand.primary } as CSSProperties;
+
   let deletionTriageEnabled = false;
   try {
     deletionTriageConfiguration(process.env);
@@ -83,7 +93,7 @@ export default function Admin() {
       'Property enquiry',
     state: ['new', 'contacted', 'qualified'][index] ?? 'new',
     assignment: index === 0 ? 'Unassigned example' : null,
-    viewingStage: index === 2 ? 'Viewing requested · not confirmed' : null,
+    viewingStage: index === 2 ? 'Viewing requested Â· not confirmed' : null,
     next:
       ['Assign a staff member', 'Clarify the known charges', 'Propose a viewing slot'][index] ??
       'Review enquiry',
@@ -167,7 +177,7 @@ export default function Admin() {
               process.env.STAFF_ENQUIRY_PREVIEW_MODE === 'synthetic-v1' && (
                 <a href="/enquiries/admin">
                   <Icon name="enquiries" />
-                  Connected synthetic inbox ↗
+                  Connected synthetic inbox â†—
                 </a>
               )}
             <a href="#reviews">
@@ -182,7 +192,7 @@ export default function Admin() {
               process.env.STAFF_PREVIEW_MODE === 'synthetic' && (
                 <a href="/listings">
                   <Icon name="catalogue" />
-                  Authorized listing work ↗
+                  Authorized listing work â†—
                 </a>
               )}
             {process.env.NODE_ENV === 'development' &&
@@ -305,7 +315,7 @@ export default function Admin() {
                         <span className="table-reference">{enquiry.reference}</span>
                         <span className="row-title">{enquiry.topic}</span>
                         <span className="row-subtitle">
-                          {enquiry.property.neighbourhood} · {label(enquiry.property.type)}
+                          {enquiry.property.neighbourhood} Â· {label(enquiry.property.type)}
                         </span>
                       </th>
                       <td>
@@ -324,7 +334,7 @@ export default function Admin() {
                       </td>
                       <td>
                         <span className="next-action">{enquiry.next}</span>
-                        <span className="row-subtitle">Illustrative · no deadline scheduled</span>
+                        <span className="row-subtitle">Illustrative Â· no deadline scheduled</span>
                       </td>
                       <td>
                         <details className="row-details">
@@ -372,7 +382,7 @@ export default function Admin() {
                       <h3>{review.property.title}</h3>
                       <p>{review.change}</p>
                       <span className="row-subtitle">
-                        {review.property.neighbourhood} · Fictional pending revision
+                        {review.property.neighbourhood} Â· Fictional pending revision
                       </span>
                       <details className="review-details">
                         <summary>
@@ -409,11 +419,11 @@ export default function Admin() {
                     <div>
                       <h3>{action.title}</h3>
                       <p>
-                        {action.property.neighbourhood} · {action.property.title}
+                        {action.property.neighbourhood} Â· {action.property.title}
                       </p>
                       <span className="row-subtitle">{action.detail}</span>
                       <span className="action-context">
-                        Example only · not assigned or scheduled
+                        Example only Â· not assigned or scheduled
                       </span>
                     </div>
                   </li>
@@ -479,11 +489,11 @@ export default function Admin() {
                               : property.bedrooms === 0
                                 ? label(property.type)
                                 : `${property.bedrooms} bedrooms`}{' '}
-                            ·{' '}
+                            Â·{' '}
                             {property.bathrooms === null
                               ? 'Bathrooms not specified'
                               : `${property.bathrooms} bathroom${property.bathrooms === 1 ? '' : 's'}`}{' '}
-                            · {property.areaSqm} m²
+                            Â· {property.areaSqm} mÂ²
                           </p>
                         </details>
                         <span className="table-reference">{property.id}</span>
@@ -521,8 +531,8 @@ export default function Admin() {
             </div>
           </section>
           <footer className="workspace-footer">
-            <p>{brand.name} · Independently rebuilt workspace</p>
-            <span>Design preview · Synthetic data</span>
+            <p>{brand.name} Â· Independently rebuilt workspace</p>
+            <span>Design preview Â· Synthetic data</span>
           </footer>
         </main>
       </div>

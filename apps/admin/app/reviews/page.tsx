@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../lib/deployment-company.ts';
 import ReviewWorkspace from '../../components/ReviewWorkspace';
 import { reviewEntryTarget, type EntryQuery } from '../../lib/operations-navigation';
 export const dynamic = 'force-dynamic';
@@ -8,7 +8,7 @@ export default async function ReviewsPage({
 }: {
   searchParams?: Promise<EntryQuery>;
 }) {
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   let target: ReturnType<typeof reviewEntryTarget> = null;
   try {
     target = reviewEntryTarget((await searchParams) ?? {});

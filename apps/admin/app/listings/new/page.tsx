@@ -1,6 +1,6 @@
 import AllocationWorkspace from '../../../components/AllocationWorkspace.tsx';
 import { readStaffAllocationScope } from '../../../lib/staff-allocation-scope.ts';
-import { getDemoBrand, resolveDemoTenantSlug } from '@realtor/demo';
+import { getAdminBrand } from '../../../lib/deployment-company.ts';
 import type { CSSProperties } from 'react';
 import ReferenceCreationWorkspace from '../../../components/ReferenceCreationWorkspace.tsx';
 import { readReferenceCreationScreen } from '../../../lib/reference-creation-screen.ts';
@@ -21,7 +21,7 @@ export default async function NewListingPage() {
   } catch {
     /* Credentials remain server-only. */
   }
-  const brand = getDemoBrand(resolveDemoTenantSlug(process.env.TENANT_SLUG));
+  const brand = getAdminBrand(process.env);
   return (
     <div className="draft-workspace" style={{ '--brand': brand.primary } as CSSProperties}>
       <a className="skip" href="#creation-main">

@@ -1,7 +1,7 @@
 import {
   brandThemeCss,
   createBrandTheme,
-  validateTenantBrandConfig,
+  validateDeploymentBrandCore,
   type TenantBrandConfig,
 } from '@realtor/domain';
 import {
@@ -74,14 +74,7 @@ export function resolveTenantManifest(
     if (root.policy !== 'realtor-tenant-manifest-v1' || root.slug !== configuredSlug)
       return invalid();
 
-    const brand = validateTenantBrandConfig(root.brand);
-    if (brand.slug !== configuredSlug) return invalid();
-    const features = exactRecord(root.features, ['advisorProfiles', 'contactActions'], []);
-    if (
-      typeof features.advisorProfiles !== 'boolean' ||
-      typeof features.contactActions !== 'boolean'
-    )
-      return invalid();
+    const { brand, features } = validateDeploymentBrandCore(root, configuredSlug);
 
     const companyContent = Object.hasOwn(root, 'companyContent')
       ? validatePublicCompanyContent(root.companyContent, configuredSlug)

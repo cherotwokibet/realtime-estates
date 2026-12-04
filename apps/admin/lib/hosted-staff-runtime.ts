@@ -1,3 +1,4 @@
+import { assertHostedCompanyBinding } from './deployment-company.ts';
 import { configuredHostedApiTransport } from '@realtor/api/dist/cloud-run-invocation.js';
 import 'server-only';
 import { readFirebaseBrowserEnvironment } from '@realtor/api/dist/browser-identity-runtime.js';
@@ -7,10 +8,11 @@ import { hostedIdentity } from './hosted-identity';
 let instance: ReturnType<typeof createHostedStaffBrowser> | undefined;
 export function hostedStaff() {
   if (process.env.HOSTED_STAFF_API_ORIGIN === undefined) return null;
-  if (instance) return instance;
   const settings = readFirebaseBrowserEnvironment(process.env),
     notice = process.env.PRIVACY_NOTICE_VERSION;
   if (!settings || !notice) throw Error('Hosted staff setup is unavailable.');
+  assertHostedCompanyBinding(process.env, settings.config.tenantId);
+  if (instance) return instance;
   const origin = new URL(process.env.HOSTED_STAFF_API_ORIGIN);
   if (origin.origin !== process.env.HOSTED_STAFF_API_ORIGIN || origin.protocol !== 'https:')
     throw Error('Hosted HTTPS API required.');
