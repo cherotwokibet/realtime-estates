@@ -173,6 +173,26 @@ export function createCompanyOwnerOriginals(options: {
     }
   };
   return Object.freeze({
+    /** Recipient recovery never creates/replaces an owner original. */
+    async recoverRegistration(input: unknown): Promise<CompanyOnboardingOriginal> {
+      const request = validateCompanyOnboarding(input),
+        s = scope('registration', request);
+      const existing = await query(s);
+      if (existing === null) return fail();
+      return open(s, existing) as CompanyOnboardingOriginal;
+    },
+    async recoverInvitationChange(
+      input: unknown,
+      command: unknown,
+    ): Promise<OwnerInvitationChangeOriginal> {
+      const request = validateCompanyOnboarding(input),
+        decision = validateOwnerInvitationDecision(command);
+      if (decision.operationId !== request.operationId) return fail();
+      const s = scope('invitation-change', request, decision),
+        existing = await query(s);
+      if (existing === null) return fail();
+      return open(s, existing) as OwnerInvitationChangeOriginal;
+    },
     async registration(input: unknown): Promise<CompanyOnboardingOriginal> {
       const request = validateCompanyOnboarding(input),
         s = scope('registration', request);

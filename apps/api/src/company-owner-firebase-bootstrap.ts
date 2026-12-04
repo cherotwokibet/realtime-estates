@@ -19,6 +19,8 @@ export function createFirebaseCompanyOwnerClaim(options: {
   provisioningDatabase: ProvisioningDatabase;
   companyDatabase: TransactionDatabase;
   identityOptions?: Parameters<typeof createFirebaseSubjectVerifier>[1];
+  /** Owner-controlled lifecycle guard; never supplied by a recipient request. */
+  isAvailable?: () => boolean;
 }) {
   if (
     options.mode !== 'synthetic-firebase-company-owner-v1' ||
@@ -30,7 +32,8 @@ export function createFirebaseCompanyOwnerClaim(options: {
     issuer = 'https://securetoken.google.com/' + identity.projectId;
   const verify = createFirebaseSubjectVerifier(identity, options.identityOptions);
   return async (input: unknown, invitationId: unknown, secret: unknown, bearer: string) => {
-    if (process.env.NODE_ENV === 'production') throw Error('Firebase owner candidate disabled.');
+    if (process.env.NODE_ENV === 'production' || options.isAvailable?.() === false)
+      throw Error('Firebase owner candidate disabled.');
     const request = validateCompanyOnboarding(input);
     if (
       request.tenantId !== options.tenantId ||
@@ -38,7 +41,8 @@ export function createFirebaseCompanyOwnerClaim(options: {
       !PLATFORM_SUPPORT_UUID.test(invitationId)
     )
       throw Error('Owner company scope mismatch.');
-    const digest = hashStaffInvitationSecret(secret),
+    // A deferred server-owned source is called only after the bearer and invited email pass.
+    const suppliedDigest = typeof secret === 'function' ? null : hashStaffInvitationSecret(secret),
       verified = await verify(bearer, true),
       claims = decodeJwt(bearer);
     const email = validateStaffInvitationEmail(claims.email);
@@ -53,9 +57,16 @@ export function createFirebaseCompanyOwnerClaim(options: {
     )
       throw Error('Verified invited Firebase recipient required.');
     const check = () => {
-      if (process.env.NODE_ENV === 'production' || verified.expiresAt <= Date.now())
+      if (
+        process.env.NODE_ENV === 'production' ||
+        options.isAvailable?.() === false ||
+        verified.expiresAt <= Date.now()
+      )
         throw Error('Current verified recipient required.');
     };
+    check();
+    const digest =
+      suppliedDigest ?? hashStaffInvitationSecret(await (secret as () => Promise<unknown>)());
     check();
     const binding = await options.provisioningDatabase.transaction(async (q) => {
       check();

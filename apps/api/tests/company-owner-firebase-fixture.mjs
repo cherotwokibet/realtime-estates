@@ -1,3 +1,4 @@
+import { createCompanyOwnerOriginals } from '../dist/company-owner-originals.js';
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
@@ -56,7 +57,7 @@ export function ownedFirebaseSigner(email) {
     },
   };
 }
-export async function firebaseOwnerFixture({ ready = true, companyNumber = 9 } = {}) {
+export async function firebaseOwnerFixture({ ready = true, companyNumber = 9, journalKey } = {}) {
   const f = await onboardingFixture(),
     parent = await realpath(await mkdtemp(path.join(tmpdir(), 'realtor-firebase-owner-test-')));
   try {
@@ -69,11 +70,30 @@ export async function firebaseOwnerFixture({ ready = true, companyNumber = 9 } =
       await f.db.exec(
         await readFile(new URL('../../../database/proposals/' + name, import.meta.url), 'utf8'),
       );
-    const request = onboarding(companyNumber),
-      original = prepareCompanyOnboarding(request),
-      secret = original.invitation.takeSecretOnce();
-    const owned = await createCompanyNamespaceRoot(parent),
-      provisioningDatabase = { transaction: (fn) => f.asProvision(fn) };
+    const provisioningDatabase = { transaction: (fn) => f.asProvision(fn) };
+    if (journalKey)
+      await f.db.exec(
+        await readFile(
+          new URL('../../../database/proposals/company-owner-originals.sql', import.meta.url),
+          'utf8',
+        ),
+      );
+    const request = onboarding(companyNumber);
+    const journal = journalKey
+      ? createCompanyOwnerOriginals({
+          mode: 'synthetic-company-owner-journal-v1',
+          database: provisioningDatabase,
+          encryptionKeyHex: journalKey,
+        })
+      : null;
+    let original;
+    try {
+      original = journal ? await journal.registration(request) : prepareCompanyOnboarding(request);
+    } finally {
+      journal?.close();
+    }
+    const secret = original.invitation.takeSecretOnce();
+    const owned = await createCompanyNamespaceRoot(parent);
     const flow = createCompanyOnboardingController({
       mode: 'synthetic-company-onboarding-v1',
       database: provisioningDatabase,
