@@ -3,9 +3,12 @@ import { randomBytes } from 'node:crypto';
 import { mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import { createDurableCompanyOnboarding } from '../../apps/api/dist/durable-company-onboarding.js';
 import { createCompanyNamespaceRoot } from '../../apps/api/dist/company-namespace.js';
 import { createCompanyOwnerRecipientEntry } from '../../apps/api/dist/company-owner-recipient-entry.js';
+import { createCompanyOwnerRecipientHttp } from '../../apps/api/dist/company-owner-recipient-http.js';
 import {
   ownedFirebaseSigner,
   projectId,
@@ -44,6 +47,20 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
         request,
         encryptionKeyHex,
         signer,
+        makeHttp: (origin) =>
+          createCompanyOwnerRecipientHttp({
+            mode: 'synthetic-owner-recipient-http-v1',
+            origin,
+            recipient: {
+              mode: 'synthetic-owner-recipient-original-v1',
+              request,
+              encryptionKeyHex,
+              identity: { projectId },
+              identityOptions: signer.identityOptions,
+              provisioningDatabase: provision,
+              companyDatabase: company,
+            },
+          }),
         make: (patch = {}) =>
           createCompanyOwnerRecipientEntry({
             mode: 'synthetic-owner-recipient-original-v1',
@@ -220,6 +237,93 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
         release();
         one?.close();
         two?.close();
+        await f.close();
+      }
+    },
+  );
+  await t.test(
+    'actual loopback recipient HTTP joins verified identity, encrypted original and isolated PostgreSQL claim without exposing private receipt fields',
+    async () => {
+      const f = await prepare(14);
+      let handler, origin;
+      const server = createServer(async (incoming, outgoing) => {
+        try {
+          const headers = new Headers();
+          for (let i = 0; i < incoming.rawHeaders.length; i += 2)
+            headers.append(incoming.rawHeaders[i], incoming.rawHeaders[i + 1]);
+          const chunks = [];
+          for await (const chunk of incoming) chunks.push(chunk);
+          const result = await handler.handle(
+            new Request(origin + incoming.url, {
+              method: incoming.method,
+              headers,
+              ...(incoming.method === 'POST' ? { body: Buffer.concat(chunks) } : {}),
+            }),
+          );
+          outgoing.writeHead(result.status, Object.fromEntries(result.headers));
+          outgoing.end(await result.text());
+        } catch {
+          outgoing.writeHead(500);
+          outgoing.end();
+        }
+      });
+      try {
+        server.listen(0, '127.0.0.1');
+        await once(server, 'listening');
+        origin = 'http://127.0.0.1:' + server.address().port;
+        handler = f.makeHttp(origin);
+        const token = await f.signer.token('network-http-recipient-14');
+        const send = (body = '{}', requestOrigin = origin) =>
+          fetch(handler.url, {
+            method: 'POST',
+            headers: {
+              origin: requestOrigin,
+              'content-type': 'application/json',
+              authorization: 'Bearer ' + token,
+            },
+            body,
+          });
+        assert.equal((await send('{}', 'https://other.example.invalid')).status, 403);
+        assert.equal((await send('{"actorId":"caller"}')).status, 403);
+        assert.equal(
+          (
+            await owner.query(
+              'SELECT count(*)::int n FROM app_private.company_owner_firebase_originals WHERE operation_id=$1',
+              [f.request.operationId],
+            )
+          ).rows[0].n,
+          0,
+        );
+        const first = await send();
+        assert.equal(first.status, 200);
+        const receipt = await first.json();
+        assert.deepEqual(receipt, {
+          receipt: {
+            policy: 'company-owner-http-receipt-v1',
+            invitationId: f.request.operationId,
+            tenantId: f.request.tenantId,
+            ownerActivated: true,
+          },
+        });
+        assert.equal(first.headers.get('cache-control'), 'private, no-store');
+        for (const secret of [token, f.encryptionKeyHex, f.request.ownerEmail])
+          assert.equal(JSON.stringify(receipt).includes(secret), false);
+        handler.close();
+        handler = f.makeHttp(origin);
+        assert.deepEqual(await (await send()).json(), receipt);
+        assert.equal(
+          (
+            await owner.query(
+              'SELECT count(*)::int n FROM app_private.memberships WHERE tenant_id=$1',
+              [f.request.tenantId],
+            )
+          ).rows[0].n,
+          1,
+        );
+      } finally {
+        handler?.close();
+        server.closeAllConnections();
+        if (server.listening) await new Promise((resolve) => server.close(resolve));
         await f.close();
       }
     },
