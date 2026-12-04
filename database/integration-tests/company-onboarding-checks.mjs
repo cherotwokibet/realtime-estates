@@ -1,3 +1,4 @@
+import { verifyFirebaseOwnerBootstrapPostgres } from './company-owner-firebase-checks.mjs';
 import { invokeCompanyOwnerEntry } from '../../apps/api/tests/company-owner-command-process.mjs';
 import { randomBytes } from 'node:crypto';
 import { createCompanyOwnerOriginals } from '../../apps/api/dist/company-owner-originals.js';
@@ -649,6 +650,7 @@ export async function verifyCompanyOnboardingPostgres(t, owner, ownerUrl) {
         }
       },
     );
+    await verifyFirebaseOwnerBootstrapPostgres(t, owner, provision, company);
   } finally {
     await Promise.allSettled([provisionPool.end(), companyPool.end()]);
     await owner.query('ALTER ROLE staging_ci_provisioner NOLOGIN');
