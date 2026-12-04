@@ -1,3 +1,4 @@
+import { invokeCompanyOwnerEntry } from '../../apps/api/tests/company-owner-command-process.mjs';
 import { randomBytes } from 'node:crypto';
 import { createCompanyOwnerOriginals } from '../../apps/api/dist/company-owner-originals.js';
 import { recoverOwnerOriginalInFreshProcess } from '../../apps/api/tests/company-owner-original-process.mjs';
@@ -533,6 +534,118 @@ export async function verifyCompanyOnboardingPostgres(t, owner, ownerUrl) {
           one.close();
           two.close();
           wrong.close();
+        }
+      },
+    );
+
+    await t.test(
+      'actual maintained owner CLI recovers one encrypted original across fresh restricted PostgreSQL processes and explicitly revokes without enabling company authority',
+      async () => {
+        const parent = await realpath(
+          await mkdtemp(path.join(tmpdir(), 'realtor-owner-command-test-')),
+        );
+        try {
+          const { createCompanyNamespaceRoot } =
+            await import('../../apps/api/dist/company-namespace.js');
+          const owned = await createCompanyNamespaceRoot(parent),
+            request = onboarding(8);
+          const envelope = {
+            policy: 'synthetic-company-owner-entry-v1',
+            databaseUrl: provisionUrl.href,
+            encryptionKeyHex: randomBytes(32).toString('hex'),
+            issuer: 'https://synthetic-owner.example.invalid',
+            namespaceDirectory: owned.rootDirectory,
+            namespaceRootId: owned.rootId,
+          };
+          const run = async (action, decision = null) => {
+            const output = await invokeCompanyOwnerEntry({
+              ...envelope,
+              command: { policy: 'synthetic-company-owner-command-v1', action, request, decision },
+            });
+            assert.equal(output.code, 0, output.stderr);
+            assert.equal(output.stderr, '');
+            assert.equal(output.stdout.includes(envelope.encryptionKeyHex), false);
+            assert.equal(output.stdout.includes(provisionUrl.href), false);
+            const result = JSON.parse(output.stdout);
+            assert.equal(result.policy, 'synthetic-company-owner-output-v1');
+            assert.equal(result.action, action);
+            assert.equal(/invitationHash|sealed|takeSecretOnce/.test(output.stdout), false);
+            return result.receipt;
+          };
+          const original = await run('register');
+          assert.deepEqual(await run('register'), original);
+          const keyRefusal = await invokeCompanyOwnerEntry({
+            ...envelope,
+            encryptionKeyHex: randomBytes(32).toString('hex'),
+            command: {
+              policy: 'synthetic-company-owner-command-v1',
+              action: 'register',
+              request,
+              decision: null,
+            },
+          });
+          assert.equal(keyRefusal.code, 1);
+          assert.equal(keyRefusal.stdout, '');
+          assert.equal(
+            keyRefusal.stderr,
+            'Synthetic company owner command failed. No secret output was produced.\n',
+          );
+          const roleRefusal = await invokeCompanyOwnerEntry({
+            ...envelope,
+            databaseUrl: ownerUrl,
+            command: {
+              policy: 'synthetic-company-owner-command-v1',
+              action: 'read',
+              request,
+              decision: null,
+            },
+          });
+          assert.equal(roleRefusal.code, 1);
+          assert.equal(roleRefusal.stdout, '');
+          assert.equal(
+            roleRefusal.stderr,
+            'Synthetic company owner command failed. No secret output was produced.\n',
+          );
+          assert.equal((await run('prepare-namespace')).storageRootId, owned.rootId);
+          const decision = {
+            policy: 'company-owner-invitation-change-v1',
+            operationId: request.operationId,
+            decisionId: id(515208),
+            expectedHeadId: request.operationId,
+            kind: 'reissue',
+          };
+          const changed = await run('change-invitation', decision);
+          assert.deepEqual(await run('change-invitation', decision), changed);
+          await run('change-invitation', {
+            ...decision,
+            decisionId: id(515308),
+            expectedHeadId: decision.decisionId,
+            kind: 'revoke',
+          });
+          assert.equal((await run('read-invitation')).invitationId, null);
+          assert.equal((await run('read')).invitationExpiresAt, original.invitationExpiresAt);
+          assert.equal(
+            (
+              await owner.query('SELECT enabled FROM app_private.tenants WHERE id=$1', [
+                request.tenantId,
+              ])
+            ).rows[0].enabled,
+            false,
+          );
+          assert.equal(
+            (
+              await owner.query(
+                'SELECT count(*)::int n FROM app_private.company_owner_originals WHERE tenant_id=$1',
+                [request.tenantId],
+              )
+            ).rows[0].n,
+            3,
+          );
+        } finally {
+          const resolved = await realpath(parent);
+          assert.equal(path.dirname(resolved), await realpath(tmpdir()));
+          assert.ok(path.basename(resolved).startsWith('realtor-owner-command-test-'));
+          await rm(resolved, { recursive: true, force: false });
         }
       },
     );
