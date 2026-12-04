@@ -1,3 +1,7 @@
+import { randomBytes } from 'node:crypto';
+import { createCompanyOwnerOriginals } from '../../apps/api/dist/company-owner-originals.js';
+import { recoverOwnerOriginalInFreshProcess } from '../../apps/api/tests/company-owner-original-process.mjs';
+import { verifyDurableCompanyOwnerFlow } from '../../apps/api/tests/company-owner-journal-scenarios.mjs';
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, realpath, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -379,6 +383,157 @@ export async function verifyCompanyOnboardingPostgres(t, owner, ownerUrl) {
           ).rows[0].n,
           0,
         );
+      },
+    );
+    await owner.query(
+      await readFile(new URL('../proposals/company-owner-originals.sql', import.meta.url), 'utf8'),
+    );
+    await t.test(
+      'actual restricted durable onboarding journals before dispatch and recovers registration and reissue across controller replacement',
+      async () => {
+        const parent = await realpath(
+          await mkdtemp(path.join(tmpdir(), 'realtor-durable-onboarding-test-')),
+        );
+        try {
+          const result = await verifyDurableCompanyOwnerFlow({
+            provisioningDatabase: provision,
+            parent,
+          });
+          assert.equal(result.originalRecovery, true);
+          assert.equal(
+            (
+              await owner.query(
+                'SELECT count(*)::int AS n FROM app_private.company_owner_originals WHERE tenant_id=$1',
+                [result.tenantId],
+              )
+            ).rows[0].n,
+            3,
+          );
+          assert.equal(
+            (
+              await owner.query('SELECT enabled FROM app_private.tenants WHERE id=$1', [
+                result.tenantId,
+              ])
+            ).rows[0].enabled,
+            false,
+          );
+        } finally {
+          const resolved = await realpath(parent);
+          assert.equal(path.dirname(resolved), await realpath(tmpdir()));
+          assert.ok(path.basename(resolved).startsWith('realtor-durable-onboarding-test-'));
+          await rm(resolved, { recursive: true, force: false });
+        }
+      },
+    );
+    await t.test(
+      'actual encrypted owner original survives a lost reservation reply and a fresh restricted PostgreSQL Node process without plaintext storage',
+      async () => {
+        const request = onboarding(6),
+          key = randomBytes(32).toString('hex');
+        let lose = true;
+        const journal = createCompanyOwnerOriginals({
+          mode: 'synthetic-company-owner-journal-v1',
+          encryptionKeyHex: key,
+          database: {
+            transaction: async (fn) => {
+              let reserved = false;
+              const result = await provision.transaction((q) =>
+                fn({
+                  query: (sql, values) => {
+                    if (sql.includes('reserve_company_owner_original')) reserved = true;
+                    return q.query(sql, values);
+                  },
+                }),
+              );
+              if (reserved && lose) {
+                lose = false;
+                throw Error('Synthetic lost journal reply');
+              }
+              return result;
+            },
+          },
+        });
+        try {
+          await assert.rejects(journal.registration(request));
+        } finally {
+          journal.close();
+        }
+        const recovered = createCompanyOwnerOriginals({
+          mode: 'synthetic-company-owner-journal-v1',
+          encryptionKeyHex: key,
+          database: provision,
+        });
+        try {
+          const original = await recovered.registration(request),
+            secret = original.invitation.takeSecretOnce();
+          const row = (
+            await owner.query(
+              'SELECT sealed FROM app_private.company_owner_originals WHERE entry_id=$1',
+              [request.operationId],
+            )
+          ).rows[0];
+          assert.equal(row.sealed.includes(secret), false);
+          assert.equal(row.sealed.includes(key), false);
+          const proof = await recoverOwnerOriginalInFreshProcess({
+            mode: 'owned-restricted-postgres',
+            request,
+            key,
+            url: provisionUrl.href,
+          });
+          assert.equal(proof.digest, original.invitation.digest);
+          assert.equal(proof.challenge, original.challenge);
+          assert.equal(proof.operationId, request.operationId);
+        } finally {
+          recovered.close();
+        }
+      },
+    );
+    await t.test(
+      'actual concurrent encrypted reservations select one immutable original and wrong keys or changed company facts cannot overwrite it',
+      async () => {
+        const request = onboarding(7),
+          key = randomBytes(32).toString('hex'),
+          make = (k) =>
+            createCompanyOwnerOriginals({
+              mode: 'synthetic-company-owner-journal-v1',
+              encryptionKeyHex: k,
+              database: provision,
+            });
+        const one = make(key),
+          two = make(key),
+          wrong = make(randomBytes(32).toString('hex'));
+        try {
+          const [a, b] = await Promise.all([one.registration(request), two.registration(request)]);
+          assert.equal(a.invitation.digest, b.invitation.digest);
+          assert.equal(a.challenge, b.challenge);
+          a.invitation.destroy();
+          b.invitation.destroy();
+          assert.equal(
+            (
+              await owner.query(
+                'SELECT count(*)::int AS n FROM app_private.company_owner_originals WHERE entry_id=$1',
+                [request.operationId],
+              )
+            ).rows[0].n,
+            1,
+          );
+          await assert.rejects(wrong.registration(request), (e) => e.code === '23505');
+          await assert.rejects(
+            one.registration({ ...request, ownerEmail: 'changed@example.invalid' }),
+            (e) => e.code === '23505',
+          );
+          await assert.rejects(
+            owner.query(
+              "UPDATE app_private.company_owner_originals SET sealed=repeat('A',80) WHERE entry_id=$1",
+              [request.operationId],
+            ),
+            (e) => e.code === '23514',
+          );
+        } finally {
+          one.close();
+          two.close();
+          wrong.close();
+        }
       },
     );
   } finally {

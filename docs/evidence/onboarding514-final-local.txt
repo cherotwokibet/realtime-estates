@@ -1,0 +1,18 @@
+✔ controlled onboarding recovers a lost registration, verifies an empty namespace/DNS challenge and claims the same original with a signed invited recipient (5586.6348ms)
+✔ owner invitation controller recovers a lost replacement decision across instances and only its original secret can claim the signed recipient (5399.8537ms)
+✔ explicit owner invitation reissue retains one immutable decision, invalidates the old secret and claims only the chosen original without restoring later authority (4150.1577ms)
+✔ explicit revocation refuses the old claim and stale decisions, and a deliberate fresh reissue cannot reuse any old secret or mutate history (4600.5431ms)
+✔ installing invitation history preserves a previously claimed initial invitation and cannot reopen owner enrollment (3385.1878ms)
+✔ lost committed owner journal reservation recovers the same secret and challenge in a fresh Node process without storing plaintext in SQL (4486.7032ms)
+✔ invitation decision originals persist before dispatch and recover unchanged after a lost decision acknowledgement without renewing expiry (2988.7396ms)
+✔ journal races select one original while wrong key, crossed scope, changed facts, ciphertext tampering and direct mutation fail closed (2803.3399ms)
+✔ durable owner orchestration journals before dispatch, survives lost registration/reissue replies and withholds a held result after closure (2581.6831ms)
+✔ owner invitation commands and receipts bind exact original references and lifetime without secret or authority extras (2.1096ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 39686.9269
