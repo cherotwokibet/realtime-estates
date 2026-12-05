@@ -97,6 +97,25 @@ export function useSealedRecovery(
       if (current.current === r) setBusy(false);
     }
   }, []);
+  const inspectRetained = useCallback(
+    () =>
+      read(async (signal) => {
+        const r = current.current;
+        if (!r?.command) throw Error('Retained original unavailable.');
+        const expected = r.command,
+          command = await r.store.load(signal);
+        if (
+          current.current !== r ||
+          signal.aborted ||
+          !command ||
+          JSON.stringify(command) !== JSON.stringify(expected) ||
+          r.command !== expected
+        )
+          throw Error('Retained original changed.');
+        return command;
+      }),
+    [read],
+  );
   const exportRetained = useCallback(
     () =>
       read(async (signal) => {
@@ -203,6 +222,7 @@ export function useSealedRecovery(
     read,
     execute,
     exportRetained,
+    inspectRetained,
     importRetained,
     resolve: (input: unknown) =>
       execute(input, (command, signal) =>

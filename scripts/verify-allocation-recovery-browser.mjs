@@ -134,6 +134,7 @@ async function startWorker(membershipRole) {
 }
 const wire = [];
 const checks = [];
+const dialogs = [];
 function send(method, params = {}, sessionId = session) {
   return new Promise((resolve, reject) => {
     const id = ++serial,
@@ -159,11 +160,11 @@ const storage =
   "Object.fromEntries(Object.entries(sessionStorage).filter(([key])=>key.startsWith('realtor.sealed-recovery.v1:allocation-')))";
 const visible = 'document.body.innerText';
 const pendingVisible =
-  "!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Recover exact original with GET'&&!b.disabled)";
+  "!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Recover exact original with GET'&&!b.matches(':disabled'))";
 async function click(label) {
   assert.equal(
     await evaluate(
-      `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)});if(!b||b.disabled)return false;b.click();return true;})()`,
+      `(()=>{const b=[...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)});if(!b||b.matches(':disabled'))return false;b.click();return true;})()`,
     ),
     true,
     'Enabled ' + label,
@@ -267,6 +268,7 @@ try {
       clearTimeout(p.timer);
       m.error ? p.reject(Error('Owned CDP command refused.')) : p.resolve(m.result);
     } else if (m.method === 'Page.javascriptDialogOpening') {
+      dialogs.push(m.params.type);
       void send('Page.handleJavaScriptDialog', { accept: true }, m.sessionId).catch(() => {});
     } else if (m.method === 'Network.responseReceived') {
       const u = new URL(m.params.response.url);
@@ -286,7 +288,7 @@ try {
   await send('Page.navigate', { url: preview.current.origin + path });
   const enabled = (label) =>
     evaluate(
-      `!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)}&&!b.disabled)`,
+      `!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)}&&!b.matches(':disabled'))`,
     );
   const prepareLabel = 'Prepare original ' + (allocation === 'creation' ? 'creation' : 'revision');
   await until(() => enabled(prepareLabel), 'authorized allocation form');
@@ -365,6 +367,86 @@ try {
   checks.push(
     'One committed malformed reply retains only ciphertext and one immutable allocation request/result.',
   );
+  if (allocation === 'successor') {
+    const map = new Map(),
+      scope = { instanceId: preview.current.instanceId, tenantId: id(1), actorId: id(10) };
+    const store = {
+      getItem: (k) => map.get(k) ?? null,
+      setItem: (k, v) => map.set(k, v),
+      removeItem: (k) => map.delete(k),
+    };
+    const { policy, selection, ...other } = structuredClone(successorFixture(101, 2000));
+    other.content.title = 'COMPETING_ALLOCATION533_CANARY';
+    successorAllocationSession(store, scope, id(101)).retain(other);
+    const [legacyKey, legacyRaw] = [...map][0];
+    await evaluate(
+      `sessionStorage.setItem(${JSON.stringify(legacyKey)},${JSON.stringify(legacyRaw)})`,
+    );
+    await send('Page.navigate', {
+      url: preview.current.origin + '/listings/' + id(101) + '/successor',
+    });
+    await until(
+      () => enabled('Open retained original workspace'),
+      'real cross-listing return ready',
+    );
+    await until(
+      () => enabled('Encrypt retained legacy original'),
+      'real competing legacy original found',
+    );
+    assert.equal(await enabled('Prepare original revision'), false);
+    assert.ok(!(await evaluate(visible)).includes(canary));
+    await click('Encrypt retained legacy original');
+    await until(
+      () => evaluate("document.body.innerText.includes('Migration could not be confirmed.')"),
+      'competing migration refused',
+    );
+    assert.equal(await evaluate(`sessionStorage.getItem(${JSON.stringify(legacyKey)})`), legacyRaw);
+    assert.deepEqual(await evaluate(storage), retained);
+    assert.deepEqual(await preview.inspect(), firstLedger);
+    checks.push(
+      'Wrong-listing workspace refuses competing legacy migration while preserving both complete originals and immutable SQL.',
+    );
+    const downloads = join(bundle.root, 'cross-listing-downloads');
+    await mkdir(downloads);
+    await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads }, null);
+    await until(() => enabled('Save encrypted recovery file'), 'real wrong-listing export ready');
+    await click('Save encrypted recovery file');
+    await until(async () => {
+      const names = (await readdir(downloads)).filter((n) => n.endsWith('.json'));
+      return (
+        names.length === 1 &&
+        (await readFile(join(downloads, names[0]), 'utf8')) === Object.values(retained)[0]
+      );
+    }, 'real exact cross-listing encrypted download');
+    assert.deepEqual(await evaluate(storage), retained);
+    assert.equal(await evaluate(`sessionStorage.getItem(${JSON.stringify(legacyKey)})`), legacyRaw);
+    assert.deepEqual(await preview.inspect(), firstLedger);
+    checks.push(
+      'Cross-listing UI exports exact ciphertext after refusal without losing either record or creating a SQL request.',
+    );
+    const dialogsBeforeReturn = dialogs.length;
+    await click('Open retained original workspace');
+    await until(
+      () =>
+        evaluate(`location.pathname===${JSON.stringify('/listings/' + id(100) + '/successor')}`),
+      'real verified retained listing navigation',
+    );
+    await until(
+      () => evaluate(pendingVisible),
+      'real original recovery controls after explicit return',
+    );
+    assert.deepEqual(await evaluate(storage), retained);
+    assert.equal(await evaluate(`sessionStorage.getItem(${JSON.stringify(legacyKey)})`), legacyRaw);
+    assert.deepEqual(await preview.inspect(), firstLedger);
+    assert.equal(
+      dialogs.length,
+      dialogsBeforeReturn,
+      'Verified return must not trigger the leave-warning guard.',
+    );
+    checks.push(
+      'Current-authorized explicit return opens the original listing workspace without replay, clearing or extra SQL mutation.',
+    );
+  }
   const before = preview.current;
   await preview.restart();
   assert.notEqual(preview.current.launcherPid, before.launcherPid);

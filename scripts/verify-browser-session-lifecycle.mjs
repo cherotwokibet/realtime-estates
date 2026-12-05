@@ -528,8 +528,10 @@ async function start(app, review = false) {
         else if (req.url === '/v3/staff/reference-session')
           body = { policy: 'synthetic-reference-session-v1', tenantId: tenant, actorId: actor };
         else if (req.url?.includes('/reference-catalogues/')) body = creationFixture.catalogue();
-        else if (req.url === '/v2/staff/listings/' + listing) {
-          const row = staffListingFixture(200);
+        else if (
+          ['/v2/staff/listings/' + listing, '/v2/staff/listings/' + id(201)].includes(req.url)
+        ) {
+          const row = staffListingFixture(req.url.endsWith(id(201)) ? 201 : 200);
           body = {
             ...row,
             version: '1',
@@ -1039,6 +1041,7 @@ async function tab(origin, path, kind, model) {
         u.pathname.startsWith('/api/staff-directory/'))
     ) {
       reads++;
+      if (request.method === 'POST') model.ordinaryWrites = (model.ordinaryWrites ?? 0) + 1;
       const command = model.ordinaryCommand;
       let body;
       if (model.ordinaryKind === 'directory')
@@ -1322,6 +1325,239 @@ async function tab(origin, path, kind, model) {
       ),
     close: () => send('Target.closeTarget', { targetId }),
   };
+}
+async function verifyCrossListingRecovery533(origin, seed, entries, original) {
+  const scope = { instanceId: id(900), tenantId: tenant, actorId: actor },
+    map = new Map();
+  const storage = {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  };
+  const competing = { ...structuredClone(original), listingId: id(201), operationId: id(99533) };
+  successorAllocationSession(storage, scope, id(201)).retain(competing);
+  const all = [...entries, ...map].sort(([a], [b]) => a.localeCompare(b)),
+    wrongPath = '/listings/' + id(201) + '/successor';
+  const snap = (p) => p.evaljs('JSON.stringify(Object.entries(sessionStorage).sort())');
+  const enabled = (p, label) =>
+    p.evaljs(
+      `!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()===${JSON.stringify(label)}&&!b.matches(':disabled'))`,
+    );
+  async function open() {
+    const model = { ...seed, originalEntries: all, allowChecking: true, logouts: [] };
+    const page = await tab(origin, wrongPath, 'allocation-successor', model);
+    await until(
+      () => enabled(page, 'Open retained original workspace'),
+      'cross-listing return ready',
+    );
+    await until(() => enabled(page, 'Save encrypted recovery file'), 'cross-listing export ready');
+    assert.equal(await snap(page), JSON.stringify(all));
+    assert.ok(!(await page.text()).includes('PRIVATE_STAFF_ORIGINAL_CANARY'));
+    assert.equal(await enabled(page, 'Prepare original revision'), false);
+    return { page, model };
+  }
+  const downloads = await mkdtemp(resolve(root, '.staging-artifacts/recovery-cross533-'));
+  const first = await open();
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await first.page.cmd('Runtime.evaluate', {
+    expression:
+      "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save encrypted recovery file').click()",
+    userGesture: true,
+  });
+  await until(async () => {
+    const names = (await readdir(downloads)).filter((n) => n.endsWith('.json'));
+    return (
+      names.length === 1 && (await readFile(resolve(downloads, names[0]), 'utf8')) === entries[0][1]
+    );
+  }, 'cross-listing exact encrypted download');
+  assert.equal(await snap(first.page), JSON.stringify(all));
+  assert.equal(first.model.ordinaryWrites ?? 0, 0);
+  evidence.tests.push(
+    'admin/allocation-successor: wrong-target workspace exports exact ciphertext while preserving the competing legacy original and blocking new allocation',
+  );
+  await first.page.unseed();
+  await first.page.click('Open retained original workspace');
+  await until(
+    () =>
+      first.page.evaljs(
+        `location.pathname===${JSON.stringify('/listings/' + listing + '/successor')}&&!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Recover exact original with GET'&&!b.matches(':disabled'))`,
+      ),
+    'verified original workspace navigation',
+  );
+  assert.equal(await snap(first.page), JSON.stringify(all));
+  assert.equal(first.model.ordinaryWrites ?? 0, 0);
+  assert.deepEqual(first.page.errors, []);
+  await first.page.close();
+  evidence.tests.push(
+    'admin/allocation-successor: explicit current-authorized return opens the retained listing workspace without clearing either original or dispatching an allocation',
+  );
+  async function held() {
+    const item = await open();
+    item.model.holdFileOpen530 = true;
+    await item.page.click('Open retained original workspace');
+    await until(() => item.model.releaseFileOpen530, 'cross-listing inspection held');
+    return item;
+  }
+  async function release(item) {
+    try {
+      await item.model.releaseFileOpen530();
+    } catch (e) {
+      assert.deepEqual(JSON.parse(e.message), { code: -32602, message: 'Invalid InterceptionId.' });
+    }
+    await pause(100);
+  }
+  const sameMap = new Map(),
+    sameStore = {
+      getItem: (k) => sameMap.get(k) ?? null,
+      setItem: (k, v) => sameMap.set(k, v),
+      removeItem: (k) => sameMap.delete(k),
+    };
+  successorAllocationSession(sameStore, scope, listing).retain({
+    ...original,
+    operationId: id(99535),
+  });
+  const sameModel = {
+    ...seed,
+    originalEntries: [...entries, ...sameMap],
+    allowChecking: true,
+    logouts: [],
+  };
+  const samePage = await tab(
+    origin,
+    '/listings/' + listing + '/successor',
+    'allocation-successor',
+    sameModel,
+  );
+  await until(
+    () => enabled(samePage, 'Encrypt retained legacy original'),
+    'same-listing legacy found',
+  );
+  await until(
+    () => enabled(samePage, 'Recover exact original with GET'),
+    'same-listing encrypted outcome read enabled',
+  );
+  assert.equal(await enabled(samePage, 'Replay same original'), false);
+  await samePage.click('Recover exact original with GET');
+  await until(
+    () =>
+      samePage.evaljs(
+        'Object.keys(sessionStorage).filter(k=>k.startsWith("realtor.sealed-recovery.v1:")).length===0',
+      ),
+    'same-listing exact receipt releases ciphertext',
+  );
+  assert.equal(
+    await samePage.evaljs(`sessionStorage.getItem(${JSON.stringify([...sameMap.keys()][0])})`),
+    [...sameMap.values()][0],
+  );
+  assert.equal(sameModel.ordinaryWrites ?? 0, 0);
+  assert.deepEqual(samePage.errors, []);
+  await samePage.close();
+  evidence.tests.push(
+    'admin/allocation-successor: exact GET recovery releases only the confirmed encrypted original while a same-listing competing legacy original remains unchanged and replay is blocked',
+  );
+  const cancelled = await held();
+  await cancelled.page.click('Stop opening retained workspace');
+  await until(
+    async () =>
+      !(await cancelled.page.evaljs(
+        "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Stop opening retained workspace')",
+      )),
+    'navigation cancellation settled',
+  );
+  await release(cancelled);
+  assert.equal(await snap(cancelled.page), JSON.stringify(all));
+  assert.equal(await cancelled.page.evaljs('location.pathname'), wrongPath);
+  assert.equal(cancelled.model.ordinaryWrites ?? 0, 0);
+  await cancelled.page.close();
+  evidence.tests.push(
+    'admin/allocation-successor: cancelling a held cross-listing authority check preserves both originals and refuses late navigation',
+  );
+  const logout = await held();
+  await logout.page.evaljs(
+    "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
+  );
+  await until(
+    () =>
+      logout.page.evaljs('!!document.querySelector(\'section[aria-label="Private view closed"]\')'),
+    'cross-listing logout closed',
+  );
+  await release(logout);
+  assert.equal(await snap(logout.page), JSON.stringify(all));
+  assert.equal(await logout.page.evaljs('location.pathname'), wrongPath);
+  assert.equal(logout.model.ordinaryWrites ?? 0, 0);
+  await logout.page.close();
+  evidence.tests.push(
+    'admin/allocation-successor: logout clears a held cross-listing return and its late authority reply cannot navigate or repopulate private content',
+  );
+  for (const field of ['actorId', 'tenantId', 'role']) {
+    const denied = await open(),
+      count = wireRecoveryChecks530;
+    try {
+      assert.equal(wireRecoveryAuthority530, null);
+      wireRecoveryAuthority530 = field === 'role' ? { role: 'agent' } : { [field]: id(99534) };
+      await denied.page.click('Open retained original workspace');
+      await until(
+        () => wireRecoveryChecks530 > count,
+        'cross-listing actual current authority check',
+      );
+      await until(
+        () =>
+          denied.page.evaljs(
+            '!!document.querySelector(\'section[aria-label="Private view closed"]\')',
+          ),
+        'cross-listing settled current denial',
+      );
+      assert.equal(await snap(denied.page), JSON.stringify(all));
+      assert.equal(await denied.page.evaljs('location.pathname'), wrongPath);
+      assert.equal(denied.model.ordinaryWrites ?? 0, 0);
+    } finally {
+      wireRecoveryAuthority530 = null;
+      await denied.page.close();
+    }
+    evidence.tests.push(
+      'admin/allocation-successor: current HTTP ' +
+        field +
+        ' change refuses cross-listing navigation and preserves both original records',
+    );
+  }
+  const changed = await held(),
+    cipherKey = entries[0][0];
+  const response = await fetch(
+    origin + '/api/private-workspace/recovery/allocation-successor/seal',
+    {
+      method: 'POST',
+      headers: {
+        origin,
+        'x-preview-instance': scope.instanceId,
+        'content-type': 'application/json',
+      },
+      body: JSON.stringify({ scope, command: { ...original, listingId: id(201) } }),
+    },
+  );
+  assert.equal(response.status, 200);
+  const replacement = JSON.stringify(await response.json());
+  await changed.page.evaljs(
+    `sessionStorage.setItem(${JSON.stringify(cipherKey)},${JSON.stringify(replacement)})`,
+  );
+  await release(changed);
+  await until(
+    () => enabled(changed.page, 'Retry loading retained original'),
+    'changed-original explicit retry offered',
+  );
+  assert.equal(await changed.page.evaljs('location.pathname'), wrongPath);
+  assert.equal(
+    await changed.page.evaljs(`sessionStorage.getItem(${JSON.stringify(cipherKey)})`),
+    replacement,
+  );
+  assert.equal(
+    await changed.page.evaljs(`sessionStorage.getItem(${JSON.stringify([...map.keys()][0])})`),
+    [...map.values()][0],
+  );
+  assert.equal(changed.model.ordinaryWrites ?? 0, 0);
+  await changed.page.close();
+  evidence.tests.push(
+    'admin/allocation-successor: valid same-operation ciphertext replacement during inspection blocks stale navigation and preserves the new ciphertext plus competing legacy record',
+  );
 }
 async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries, label = kind) {
   const before = [sealedWrites, captureWrites, capturePosts, supportWrites];
@@ -2300,6 +2536,8 @@ try {
         JSON.parse(before),
         kind,
       );
+    if (kind === 'allocation-successor')
+      await verifyCrossListingRecovery533(ordinaryOrigin, seed(), JSON.parse(before), command);
     for (const status of [401, 403]) {
       const denied = seed(),
         t = await tab(ordinaryOrigin, path, kind, denied),

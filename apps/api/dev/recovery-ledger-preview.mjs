@@ -131,31 +131,33 @@ export async function startRecoveryLedgerFixture(input) {
           pricing: { declaration: 'not_declared', charges: [] },
           location: { county: null, town: null, area: null },
         };
-        await asActor(db, id(1), id(10), () =>
-          seedGuardedListingDraft(db, {
-            listingId: id(100),
-            slug: 'synthetic-allocation-predecessor',
-            content,
-            actorId: id(10),
-          }),
-        );
-        for (let position = 0; position < 4; position++)
-          await seedSyntheticSealedMedia(db, {
-            tenantId: id(1),
-            listingId: id(100),
-            revision: 1,
-            position,
-            mediaId: id(10000 + position),
-          });
-        await asActor(db, id(1), id(10), () =>
-          db.query('SELECT app_api.submit_revision($1,1,2)', [id(100)]),
-        );
-        await asActor(db, id(1), id(10), () =>
-          db.query(
-            "SELECT app_api.decide_revision($1,1,3,false,'Synthetic restart changes required')",
-            [id(100)],
-          ),
-        );
+        for (const listingNumber of [100, 101]) {
+          await asActor(db, id(1), id(10), () =>
+            seedGuardedListingDraft(db, {
+              listingId: id(listingNumber),
+              slug: 'synthetic-allocation-predecessor-' + listingNumber,
+              content,
+              actorId: id(10),
+            }),
+          );
+          for (let position = 0; position < 4; position++)
+            await seedSyntheticSealedMedia(db, {
+              tenantId: id(1),
+              listingId: id(listingNumber),
+              revision: 1,
+              position,
+              mediaId: id(listingNumber * 100 + position),
+            });
+          await asActor(db, id(1), id(10), () =>
+            db.query('SELECT app_api.submit_revision($1,1,2)', [id(listingNumber)]),
+          );
+          await asActor(db, id(1), id(10), () =>
+            db.query(
+              "SELECT app_api.decide_revision($1,1,3,false,'Synthetic restart changes required')",
+              [id(listingNumber)],
+            ),
+          );
+        }
       }
       if (input.supportConsent === true) {
         await db.exec(

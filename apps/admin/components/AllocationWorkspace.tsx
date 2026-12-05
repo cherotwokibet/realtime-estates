@@ -61,11 +61,14 @@ function AllocationContent(props: Props) {
     [message, setMessage] = useState(
       'Checking for a retained original before enabling allocation…',
     ),
-    [working, setWorking] = useState(false);
+    [working, setWorking] = useState(false),
+    [returning, setReturning] = useState(false),
+    [navigationError, setNavigationError] = useState(false);
   const clients = useRef<ReturnType<typeof createPrivateAllocationClients> | null>(null),
     alive = useRef(true),
     flight = useRef(false),
-    safeToLeave = useRef(false);
+    safeToLeave = useRef(false),
+    navigating = useRef(false);
   useEffect(() => {
     alive.current = true;
     const owned = createPrivateAllocationClients(props.scope, clearPrivate);
@@ -117,13 +120,15 @@ function AllocationContent(props: Props) {
     eligible =
       !listing || listing.latest?.state === 'approved' || listing.latest?.state === 'rejected',
     locked = !recovery.ready || recovery.busy || working || legacyState !== 'empty' || conflict,
-    canPrepare = !locked && !original && !confirmed && eligible;
+    canPrepare = !locked && !original && !confirmed && eligible,
+    canRecover = recovery.ready && !recovery.busy && !working && !conflict && pending !== null;
   safeToLeave.current =
-    !recovery.busy &&
-    !working &&
-    legacyState === 'empty' &&
-    !conflict &&
-    (!original || confirmed !== null);
+    navigating.current ||
+    (!recovery.busy &&
+      !working &&
+      legacyState === 'empty' &&
+      !conflict &&
+      (!original || confirmed !== null));
   useEffect(() => {
     const unload = (e: BeforeUnloadEvent) => {
       if (!safeToLeave.current) {
@@ -156,7 +161,7 @@ function AllocationContent(props: Props) {
     };
   }, []);
   function prepare() {
-    if (flight.current || !canPrepare) return;
+    if (!alive.current || flight.current || !canPrepare) return;
     try {
       if (
         legacyAllocationSession(window.sessionStorage, props.scope, kind, target).load() !== null
@@ -196,7 +201,14 @@ function AllocationContent(props: Props) {
     }
   }
   async function migrate() {
-    if (flight.current || working || !recovery.ready || recovery.busy || legacyState !== 'present')
+    if (
+      !alive.current ||
+      flight.current ||
+      working ||
+      !recovery.ready ||
+      recovery.busy ||
+      legacyState !== 'present'
+    )
       return;
     flight.current = true;
     setWorking(true);
@@ -217,6 +229,7 @@ function AllocationContent(props: Props) {
         'The original was encrypted and read back before its known legacy copy was cleared. No allocation was sent.',
       );
       setPrepared(null);
+      setConfirmed(null);
       recovery.retry();
     } catch {
       if (alive.current) {
@@ -232,8 +245,9 @@ function AllocationContent(props: Props) {
   }
   async function run(mode: 'send' | 'recover' | 'replay') {
     if (
+      !alive.current ||
       flight.current ||
-      locked ||
+      (mode === 'recover' ? !canRecover : locked) ||
       !original ||
       !clients.current ||
       confirmed ||
@@ -249,6 +263,7 @@ function AllocationContent(props: Props) {
       const receipt = await recovery.execute(command, async (input, signal) => {
         const exact = allocationRecoveryCommand(kind, input, target);
         if (
+          mode !== 'recover' &&
           legacyAllocationSession(window.sessionStorage, props.scope, kind, target).load() !== null
         )
           throw Error('Retain the legacy original before another write.');
@@ -302,8 +317,47 @@ function AllocationContent(props: Props) {
       if (alive.current) setWorking(false);
     }
   }
+  async function openRetainedWorkspace() {
+    if (
+      !alive.current ||
+      flight.current ||
+      working ||
+      !recovery.ready ||
+      recovery.busy ||
+      !conflict ||
+      kind !== 'allocation-successor' ||
+      !recovery.pending
+    )
+      return;
+    const expected = validateListingSuccessorCommand(recovery.pending);
+    flight.current = true;
+    setWorking(true);
+    setReturning(true);
+    setNavigationError(false);
+    try {
+      const current = validateListingSuccessorCommand(await recovery.inspectRetained());
+      if (!alive.current || JSON.stringify(current) !== JSON.stringify(expected))
+        throw Error('Original changed.');
+      navigating.current = true;
+      safeToLeave.current = true;
+      window.location.assign(`/listings/${current.listingId}/successor`);
+    } catch {
+      if (alive.current) {
+        setNavigationError(true);
+        setMessage(
+          'The retained workspace could not be verified. Both records are preserved. Retry recovery after checking current access.',
+        );
+      }
+    } finally {
+      flight.current = false;
+      if (alive.current) {
+        setWorking(false);
+        setReturning(false);
+      }
+    }
+  }
   function finish(openDraft: boolean) {
-    if (flight.current || locked || !confirmed) return;
+    if (!alive.current || flight.current || locked || !confirmed) return;
     safeToLeave.current = true;
     if (openDraft && confirmed !== 'no-draft')
       window.location.assign(`/drafts/${confirmed.listingId}/${confirmed.revision}`);
@@ -348,10 +402,24 @@ function AllocationContent(props: Props) {
         </section>
       )}
       {conflict && (
-        <p role="alert">
-          The retained encrypted original belongs to another listing. Keep it and open its original
-          workspace; it cannot be replaced here.
-        </p>
+        <section aria-label="Another listing original is retained">
+          <p role="alert">
+            The encrypted original belongs to another listing. Save its recovery file or open its
+            workspace. Other retained records stay in this tab.
+          </p>
+          <button
+            type="button"
+            disabled={!recovery.ready || recovery.busy || working}
+            onClick={() => void openRetainedWorkspace()}
+          >
+            Open retained original workspace
+          </button>
+        </section>
+      )}
+      {returning && (
+        <button type="button" onClick={() => recovery.cancel()}>
+          Stop opening retained workspace
+        </button>
       )}
       <fieldset disabled={!canPrepare}>
         <legend>Initial listing facts</legend>
@@ -386,7 +454,7 @@ function AllocationContent(props: Props) {
       {!eligible && !original && (
         <p>The latest revision is not terminal. There is no new revision to allocate here.</p>
       )}
-      {original && legacyState === 'empty' && !conflict && (
+      {original && (legacyState === 'empty' || pending !== null) && !conflict && (
         <section aria-label="Retained allocation original">
           <AllocationOriginal command={original} />
           {!pending && !confirmed && (
@@ -398,6 +466,7 @@ function AllocationContent(props: Props) {
                 type="button"
                 disabled={locked}
                 onClick={() => {
+                  if (!alive.current || flight.current) return;
                   setPrepared(null);
                   setMessage('Prepared facts discarded. No allocation was sent.');
                 }}
@@ -408,7 +477,7 @@ function AllocationContent(props: Props) {
           )}
           {pending && (
             <>
-              <button type="button" disabled={locked} onClick={() => void run('recover')}>
+              <button type="button" disabled={!canRecover} onClick={() => void run('recover')}>
                 Recover exact original with GET
               </button>
               <button type="button" disabled={locked} onClick={() => void run('replay')}>
@@ -428,7 +497,7 @@ function AllocationContent(props: Props) {
           )}
         </section>
       )}
-      {working && legacyState === 'present' && (
+      {working && !returning && legacyState === 'present' && (
         <button type="button" onClick={() => recovery.cancel()}>
           Stop migration
         </button>
@@ -437,10 +506,22 @@ function AllocationContent(props: Props) {
         kind={kind}
         label="allocation"
         recovery={recovery}
-        busy={working || (prepared !== null && !pending) || legacyState !== 'empty' || conflict}
+        busy={
+          working ||
+          (prepared !== null && !pending) ||
+          (legacyState !== 'empty' && recovery.pending === null)
+        }
       />
-      {(!recovery.ready || legacyState === 'blocked') && (
-        <button type="button" disabled={recovery.busy || working} onClick={() => recovery.retry()}>
+      {(!recovery.ready || legacyState === 'blocked' || navigationError) && (
+        <button
+          type="button"
+          disabled={recovery.busy || working}
+          onClick={() => {
+            if (!alive.current || flight.current) return;
+            setNavigationError(false);
+            recovery.retry();
+          }}
+        >
           Retry loading retained original
         </button>
       )}
