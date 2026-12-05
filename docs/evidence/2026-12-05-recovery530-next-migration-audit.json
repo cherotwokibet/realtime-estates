@@ -1,0 +1,43 @@
+{
+  "checkpoint": 530,
+  "policy": "next-typed-allocation-migration-source-audit-v1",
+  "sourceAuditOnly": true,
+  "browserOrMigrationVerified": false,
+  "implementationChanged": false,
+  "observed": {
+    "legacyAllocationSchema": "staff-allocation-original-v2",
+    "legacyKinds": [
+      "creation",
+      "successor"
+    ],
+    "legacyIdentity": [
+      "instanceId",
+      "tenantId",
+      "actorId"
+    ],
+    "successorTarget": "listingId",
+    "retainedPayload": "complete validated command in JSON",
+    "legacyMaxBytes": 262144,
+    "currentSealedPlainMaxBytes": 131072,
+    "currentSealedWireMaxBytes": 180000
+  },
+  "nextRequired": [
+    "Define explicit allocation creation/successor sealed kinds and per-kind bounds; do not globally weaken existing limits.",
+    "Bind complete command, scope, kind, operation and successor target; preserve exact receipt validation and current resource authority.",
+    "Inspect refusal/unknown/malformed records and all adoption/cancellation paths before migration.",
+    "Use only owned synthetic originals and explicit opt-in; never erase an unknown/refused legacy record or vendor source.",
+    "Prove readback and exact ciphertext retention through maintained custody/launcher, logout/expiry, restart, closed tab and current-authority refusal before accepting migration."
+  ],
+  "inputs": {
+    "apps/admin/lib/allocation-recovery.ts": "ae6feb5de1859663de326a2191f9dd4ca21a482eeb4cbdbade6ac13e070bebe9",
+    "apps/admin/components/AllocationWorkspace.tsx": "27f103dc5c5fd649d3efc0f1dd290c7a325e3b1f7c2fff5764ff8787965b5d67",
+    "apps/admin/lib/private-recovery-contract.ts": "56f82b130ac7155b22f2b63073de1f320b5b0221bb67c556520a2ffd6d8912f0",
+    "docs/evidence/2026-11-22-private-persistence488-inventory.json": "9babc5893d1190b78f02fc3d08ee82a37d0941bab7e0bf704935ee2059a20bbf",
+    "docs/evidence/2026-11-22-custody489-migration-review.json": "319819ae1e6a2862e3cb2d79ec300bb1fea7044c34355ffbb74b33487f8b3cec",
+    "docs/evidence/2026-11-22-ledger490-serialization-review.json": "2fcdb65beefedae98ca5ff5b010dee14e27bb6cbcbe474783c750dad631fcd92"
+  },
+  "whole05_7Accepted": false,
+  "acceptedTasks": 59,
+  "totalTasks": 97,
+  "sourceCommit": "fe2cfb2167d5e8471934d4453f1a73de9ca75b04"
+}
