@@ -30,15 +30,19 @@ const original = (factory, large = false) => {
   const { policy, selection, ...c } = factory(100, 1000, undefined, large);
   return c;
 };
-const lease = (patch = {}) => ({
-  policy: 'staff-access-lease-v1',
-  tenantId: scope.tenantId,
-  actorId: scope.actorId,
-  role: 'admin',
-  checkedAt: new Date().toISOString(),
-  expiresAt: new Date(Date.now() + 30000).toISOString(),
-  ...patch,
-});
+const lease = (patch = {}) => {
+  // One timestamp keeps the fixture inside the exact production 30-second bound.
+  const checked = Date.now();
+  return {
+    policy: 'staff-access-lease-v1',
+    tenantId: scope.tenantId,
+    actorId: scope.actorId,
+    role: 'admin',
+    checkedAt: new Date(checked).toISOString(),
+    expiresAt: new Date(checked + 30000).toISOString(),
+    ...patch,
+  };
+};
 const request = (kind, action, body) =>
   new Request(`http://127.0.0.1:49001/api/private-workspace/recovery/${kind}/${action}`, {
     method: 'POST',

@@ -1,3 +1,7 @@
+## Allocation533 initial CI timing fixture corrected; retry waits for terminal run - 5 December2026 EAT
+
+Source4143c095 CI47562418033 web-admin failed in allocation-creation authority: fixture used two Date.now reads for a30000ms lease, sometimes exceeding the exact production bound by1ms and receiving503. Corrected test fixture captures one timestamp; production validation/timeouts unchanged. Targeted4 and full Windows741admin/0skip/56UI passed after correction. Keep initial rawfailure/evidence. Other current CI jobs are still active; do not push or cancel. Once terminal, preserve initial run/logs, commit fixture correction and collect all seven final-source CI jobs under distinct retry files. Dashboard434 remains current, fresh actual before533 export is preserved; do not publish pending CI.236 controlled browser and two modified Windows SQL successor profiles19 already passed. Whole05-7/all14 gates remain open59/97(61%), billing disabled.
+
 ## Allocation533 local verification complete; exact-source CI next - 5 December2026 EAT
 
 Full controlled browser completed with236 cases preserving227 prior; admin741/0skip and UI56, Next build, compilation and formatting passed. Two modified Windows DPAPI SQL-backed successor profiles passed19 assertions. All-four current profiles remain for CI; no managed-provider/native/crash or whole05-7 claim. Source push includes532 receipts/index. Next collect all seven exact-source CI jobs before private dashboard publication and fresh note-preserving exports. Keep59/97(61%), all14 gates open, billing disabled.
