@@ -114,7 +114,8 @@ export function useSealedRecovery(
         const r = current.current;
         if (!r || r.command) throw Error('Inspect the retained original first.');
         try {
-          const raw = typeof input === 'string' ? input : await readRecoveryFile(input, signal);
+          const raw =
+            typeof input === 'string' ? input : await readRecoveryFile(input, signal, kind);
           if (current.current !== r || signal.aborted) throw Error('Recovery cancelled.');
           const command = await r.store.importRetained(raw, signal);
           if (current.current !== r || signal.aborted) throw Error('Recovery cancelled.');
@@ -136,7 +137,7 @@ export function useSealedRecovery(
           throw error;
         }
       }),
-    [read],
+    [read, kind],
   );
   const execute = useCallback(
     async (

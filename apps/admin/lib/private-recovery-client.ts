@@ -8,7 +8,7 @@ import {
   recoveryKind,
   recoveryCommand,
   recoveryEnvelope,
-  RECOVERY_MAX_WIRE_BYTES,
+  recoveryLimits,
   type RecoveryScope,
   type RecoveryKind,
 } from './private-recovery-contract.ts';
@@ -59,7 +59,7 @@ export function createPrivateRecoveryClient(
         throw Error('Recovery target changed.');
       }
     }
-    const data = await readBrowserDecodedJson(response, RECOVERY_MAX_WIRE_BYTES, signal);
+    const data = await readBrowserDecodedJson(response, recoveryLimits(kind).wire, signal);
     if (signal.aborted) throw Error('Recovery cancelled.');
     return data;
   }

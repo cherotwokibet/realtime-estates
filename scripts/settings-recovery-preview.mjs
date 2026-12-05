@@ -56,11 +56,18 @@ export async function startSettingsRecoveryPreview(options) {
 export async function startSupportRecoveryPreview(options) {
   return startOwnedRecoveryPreview(options, true);
 }
-async function startOwnedRecoveryPreview(options, supportConsent) {
+export async function startAllocationRecoveryPreview(options) {
+  return startOwnedRecoveryPreview(options, false, true);
+}
+async function startOwnedRecoveryPreview(options, supportConsent, allocation = false) {
   if (
     process.env.NODE_ENV === 'production' ||
     options?.policy !==
-      (supportConsent ? 'owned-support-rehearsal-v1' : 'owned-settings-rehearsal-v1') ||
+      (allocation
+        ? 'owned-allocation-rehearsal-v1'
+        : supportConsent
+          ? 'owned-support-rehearsal-v1'
+          : 'owned-settings-rehearsal-v1') ||
     !Number.isInteger(options.port) ||
     options.port < 1024 ||
     options.port > 65535
@@ -74,6 +81,12 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
         options.bufferOperatorTransport !== undefined)) ||
     (options.holdFirstSupportReply !== undefined &&
       typeof options.holdFirstSupportReply !== 'boolean')
+  )
+    fail();
+  if (
+    allocation
+      ? !['creation', 'successor'].includes(options.allocation)
+      : options.allocation !== undefined
   )
     fail();
   await ownedLedgerRoot(options.root);
@@ -115,6 +128,7 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
       initialize,
       corruptFirstReply: initialize && options.loseFirstReply === true,
       supportConsent,
+      ...(allocation ? { allocation: options.allocation } : {}),
       ...(supportConsent
         ? {
             holdFirstSupportReply: initialize && options.holdFirstSupportReply === true,
@@ -155,6 +169,9 @@ async function startOwnedRecoveryPreview(options, supportConsent) {
           STAFF_PREVIEW_TOKEN: fixture.bearerToken,
           STAFF_PREVIEW_INSTANCE: custody.instances.staff,
           ...custody.environment,
+          ...(allocation
+            ? { PRIVATE_RECOVERY_ALLOCATION_MODE: 'synthetic-allocation-original-v1' }
+            : {}),
           ...(supportConsent
             ? {
                 SUPPORT_PREVIEW_MODE: 'synthetic',
@@ -294,9 +311,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       flags = new Map();
     for (let i = 0; i < args.length; i += 2) {
       if (
-        !['--mode', '--root', '--file', '--custody-id', '--port', '--initialize'].includes(
-          args[i],
-        ) ||
+        ![
+          '--mode',
+          '--root',
+          '--file',
+          '--custody-id',
+          '--port',
+          '--initialize',
+          '--allocation',
+        ].includes(args[i]) ||
         flags.has(args[i]) ||
         typeof args[i + 1] !== 'string'
       )
@@ -304,9 +327,21 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       flags.set(args[i], args[i + 1]);
     }
     const selectedMode = flags.get('--mode');
-    if (!['owned-settings-rehearsal-v1', 'owned-support-rehearsal-v1'].includes(selectedMode))
+    if (
+      ![
+        'owned-settings-rehearsal-v1',
+        'owned-support-rehearsal-v1',
+        'owned-allocation-rehearsal-v1',
+      ].includes(selectedMode)
+    )
       fail();
     const initialize = flags.get('--initialize');
+    if (
+      selectedMode === 'owned-allocation-rehearsal-v1'
+        ? !['creation', 'successor'].includes(flags.get('--allocation'))
+        : flags.has('--allocation')
+    )
+      fail();
     if (initialize !== undefined && initialize !== 'new-disposable-v1') fail();
     let bundle;
     if (initialize) {
@@ -321,10 +356,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     const start =
       selectedMode === 'owned-support-rehearsal-v1'
         ? startSupportRecoveryPreview
-        : startSettingsRecoveryPreview;
+        : selectedMode === 'owned-allocation-rehearsal-v1'
+          ? startAllocationRecoveryPreview
+          : startSettingsRecoveryPreview;
     preview = await start({
       ...bundle,
       policy: selectedMode,
+      ...(flags.has('--allocation') ? { allocation: flags.get('--allocation') } : {}),
       port: Number(flags.get('--port') ?? '3001'),
       initialize: !!initialize,
     });
@@ -333,6 +371,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     console.log(
       JSON.stringify({
         policy: selectedMode,
+        ...(flags.has('--allocation') ? { allocation: flags.get('--allocation') } : {}),
         ...bundle,
         origin: preview.current.origin,
       }),

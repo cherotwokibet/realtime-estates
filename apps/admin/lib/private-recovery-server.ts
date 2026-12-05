@@ -16,7 +16,7 @@ import {
   recoveryKind,
   recoveryObject,
   sameRecoveryScope,
-  RECOVERY_MAX_WIRE_BYTES,
+  recoveryLimits,
 } from './private-recovery-contract.ts';
 const reply = (status: number, body: unknown) =>
   Response.json(body, {
@@ -55,6 +55,11 @@ export async function privateRecoveryRequest(
     });
   const captureRole =
     kind === 'capture-admin' ? 'admin' : kind === 'capture-agent' ? 'agent' : undefined;
+  if (
+    (kind === 'allocation-creation' || kind === 'allocation-successor') &&
+    env.PRIVATE_RECOVERY_ALLOCATION_MODE !== 'synthetic-allocation-original-v1'
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   let config, cipher;
   let captureActorId: string | undefined;
   let reviewerScope: { tenantId: string; reviewerId: string } | undefined;
@@ -124,7 +129,7 @@ export async function privateRecoveryRequest(
     )
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     const input = recoveryObject(
-      await readReferenceJson(request, RECOVERY_MAX_WIRE_BYTES, signal),
+      await readReferenceJson(request, recoveryLimits(kind).wire, signal),
       action === 'check'
         ? ['scope']
         : ['scope', action === 'seal' || action === 'resolve' ? 'command' : 'envelope'],
@@ -170,6 +175,19 @@ export async function privateRecoveryRequest(
                 },
               )
             : cipher.open(trusted, kind, input.envelope);
+    if (kind === 'allocation-successor' && action !== 'check') {
+      const command = recoveryCommand(kind, action === 'seal' ? input.command : value);
+      if (!('listingId' in command)) throw Error();
+      await client.getStaffListingV2(command.listingId, options);
+      const final = await client.getCurrentStaffAccessLeaseV2(options);
+      if (
+        final.role !== 'admin' ||
+        final.actorId !== current.actorId ||
+        final.tenantId !== current.tenantId ||
+        Date.now() >= Date.parse(final.expiresAt)
+      )
+        return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
+    }
     if (signal.aborted || Date.now() >= Date.parse(current.expiresAt))
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     return reply(200, value);

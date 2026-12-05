@@ -16,6 +16,43 @@ test('owned settings CLI refuses production, missing mode and ambiguous initiali
   const directory = await mkdtemp(join(tmpdir(), 'realtor-launch-guards-'));
   t.after(() => rmdir(directory));
   for (const [environment, args] of [
+    [
+      'development',
+      ['--mode', 'owned-allocation-rehearsal-v1', '--initialize', 'new-disposable-v1'],
+    ],
+    [
+      'development',
+      [
+        '--mode',
+        'owned-allocation-rehearsal-v1',
+        '--allocation',
+        'unknown',
+        '--initialize',
+        'new-disposable-v1',
+      ],
+    ],
+    [
+      'development',
+      [
+        '--mode',
+        'owned-settings-rehearsal-v1',
+        '--allocation',
+        'creation',
+        '--initialize',
+        'new-disposable-v1',
+      ],
+    ],
+    [
+      'production',
+      [
+        '--mode',
+        'owned-allocation-rehearsal-v1',
+        '--allocation',
+        'creation',
+        '--initialize',
+        'new-disposable-v1',
+      ],
+    ],
     ['production', ['--mode', 'owned-settings-rehearsal-v1', '--initialize', 'new-disposable-v1']],
     ['development', ['--initialize', 'new-disposable-v1']],
     ['production', ['--mode', 'owned-support-rehearsal-v1', '--initialize', 'new-disposable-v1']],

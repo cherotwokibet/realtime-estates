@@ -5,7 +5,7 @@ import {
   recoveryKind,
   recoveryCommand,
   recoveryEnvelope,
-  RECOVERY_MAX_PLAIN_BYTES,
+  recoveryLimits,
   type RecoveryScope,
   type RecoveryKind,
   type RecoveryEnvelope,
@@ -57,7 +57,7 @@ export function createPrivateRecoveryCipher(keyHex: string) {
         bytes = Buffer.from(envelope.sealed, 'base64url');
       if (
         bytes.length < 29 ||
-        bytes.length > RECOVERY_MAX_PLAIN_BYTES + 28 ||
+        bytes.length > recoveryLimits(kind).plain + 28 ||
         bytes.toString('base64url') !== envelope.sealed
       )
         throw Error('Recovery unavailable.');

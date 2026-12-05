@@ -1,4 +1,10 @@
 import {
+  validateListingCreationCommand,
+  validateListingCreationReceipt,
+  type ListingCreationCommand,
+  validateListingSuccessorCommand,
+  validateListingSuccessorReceipt,
+  type ListingSuccessorCommand,
   validateStaffCaptureCommand,
   validateStaffCaptureReceipt,
   type StaffCaptureCommand,
@@ -27,6 +33,8 @@ import {
   type ListingReportDecisionCommand,
 } from '@realtor/domain';
 export type RecoveryKind =
+  | 'allocation-creation'
+  | 'allocation-successor'
   | 'support-consent'
   | 'settings'
   | 'report'
@@ -35,6 +43,8 @@ export type RecoveryKind =
   | 'capture-admin'
   | 'capture-agent';
 export type RecoveryCommand =
+  | ListingCreationCommand
+  | ListingSuccessorCommand
   | SupportApprovalOriginalCommand
   | StaffCaptureCommand
   | CompanySettingsCommand
@@ -56,6 +66,17 @@ export interface RecoveryEnvelope {
 }
 export const RECOVERY_MAX_PLAIN_BYTES = 131072;
 export const RECOVERY_MAX_WIRE_BYTES = 180000;
+/** Allocation legacy records have a separate 256KiB contract; existing kinds retain their bounds. */
+export function recoveryLimits(kind: RecoveryKind) {
+  recoveryKind(kind);
+  return kind === 'allocation-creation' || kind === 'allocation-successor'
+    ? Object.freeze({ plain: 262144, wire: 360000, sealed: 350000 })
+    : Object.freeze({
+        plain: RECOVERY_MAX_PLAIN_BYTES,
+        wire: RECOVERY_MAX_WIRE_BYTES,
+        sealed: 175000,
+      });
+}
 export function recoveryObject(input: unknown, keys: readonly string[]): Record<string, unknown> {
   if (
     !input ||
@@ -83,6 +104,8 @@ export function recoveryId(value: unknown): string {
 export function recoveryKind(value: unknown): RecoveryKind {
   if (
     ![
+      'allocation-creation',
+      'allocation-successor',
       'support-consent',
       'settings',
       'report',
@@ -114,6 +137,15 @@ export function sameRecoveryScope(a: RecoveryScope, b: RecoveryScope) {
 }
 export function recoveryCommand(kind: RecoveryKind, input: unknown): RecoveryCommand {
   recoveryKind(kind);
+  if (kind === 'allocation-creation' || kind === 'allocation-successor') {
+    const command =
+      kind === 'allocation-creation'
+        ? validateListingCreationCommand(input)
+        : validateListingSuccessorCommand(input);
+    if (new TextEncoder().encode(JSON.stringify(command)).byteLength > recoveryLimits(kind).plain)
+      throw Error('Recovery original too large.');
+    return command;
+  }
   if (kind === 'support-consent') return validateSupportApprovalOriginalCommand(input);
   if (kind === 'capture-admin' || kind === 'capture-agent') {
     const command = validateStaffCaptureCommand(input);
@@ -148,7 +180,7 @@ export function recoveryEnvelope(
     kind !== expectedKind ||
     !sameRecoveryScope(scope, expectedScope) ||
     typeof row.sealed !== 'string' ||
-    row.sealed.length > 175000 ||
+    row.sealed.length > recoveryLimits(kind).sealed ||
     !/^[A-Za-z0-9_-]{39,}$/.test(row.sealed)
   )
     throw Error('Invalid recovery envelope.');
@@ -169,6 +201,18 @@ export function recoveryReceipt(
   receipt: unknown,
 ) {
   const command = recoveryCommand(kind, input);
+  if (kind === 'allocation-creation')
+    return validateListingCreationReceipt(
+      receipt,
+      validateListingCreationCommand(command),
+      scope.actorId,
+    );
+  if (kind === 'allocation-successor')
+    return validateListingSuccessorReceipt(
+      receipt,
+      validateListingSuccessorCommand(command),
+      scope.actorId,
+    );
   if (kind === 'support-consent') {
     const expected = validateSupportApprovalOriginalCommand(command),
       value = validateSupportOriginal(receipt);

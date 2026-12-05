@@ -83,6 +83,22 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateBrowser530: {
+    path: 'docs/evidence/2026-12-05-recovery530-browser.json',
+    counts: null,
+    commit: 'fe2cfb2167d5e8471934d4453f1a73de9ca75b04',
+    observedDate: '2026-12-05',
+    environment:
+      '209 compiled browser lifecycle cases across shared recovery consumers, including 48 cancellation, competing-original and current HTTP authority cases. Controlled synthetic authority with real BFF encryption; not provider/native/Windows closed-tab or legacy migration acceptance.',
+  },
+  privateProof530: {
+    path: 'docs/evidence/2026-12-05-recovery530.json',
+    counts: null,
+    commit: 'fe2cfb2167d5e8471934d4453f1a73de9ca75b04',
+    observedDate: '2026-12-05',
+    environment:
+      'Exact-source seven-job CI proof separately identifies unproxied settings SQL browser10 and PostgreSQL75. Windows727 admin passed; Linux723 passed with4 Windows-only skips. Counts overlap; AC-004 remains open.',
+  },
   privateBrowser483: {
     path: 'docs/evidence/2026-11-22-deletion483-browser.json',
     counts: null,
@@ -1775,9 +1791,16 @@ const reviewed = [
   [
     4,
     'partial',
-    ['privateBrowser483', 'privateReviewer483', 'operations212', 'api212'],
-    'Published483 controlled browser workflows clear selected private views on cross-tab auth hints, current denial and bounded expiry, block late repopulation and retain encrypted originals. Separate signed SQL-backed reviewer proof recovers lost replies and denies designation removal.',
-    'Remaining private consumers, SSR/RSC/router/history cache, stable key/instance custody, legacy plaintext, hosted provider sessions, native expiry/storage and complete subscription teardown remain unverified.94 controlled browser cases do not constitute full AC-004 acceptance.',
+    [
+      'privateBrowser530',
+      'privateProof530',
+      'privateBrowser483',
+      'privateReviewer483',
+      'operations212',
+      'api212',
+    ],
+    'Published530 extends coverage to209 controlled browser cases, explicit recovery-file cancellation and changed HTTP actor/company/role refusal. Separate settings SQL browser10 and PostgreSQL75 passed. Older signed reviewer proof remains linked; no complete acceptance claim.',
+    'Remaining consumers, complete SSR/RSC/router/history behavior, Windows closed-tab and crash recovery, legacy plaintext migration, hosted provider sessions, native expiry/storage and complete subscription teardown remain unverified. Protected local custody and bounded synthetic restart proofs do not establish complete AC-004 acceptance.',
     'Finish remaining consumer read/write lifetimes and private server-payload removal; then verify actual cache/history, provider-backed logout/expiry, native storage and subscriptions.',
   ],
   [

@@ -19,6 +19,26 @@
     "caseCount": 35
   },
   "executions": {
+    "privateBrowser530": {
+      "path": "docs/evidence/2026-12-05-recovery530-browser.json",
+      "counts": null,
+      "commit": "fe2cfb2167d5e8471934d4453f1a73de9ca75b04",
+      "observedDate": "2026-12-05",
+      "environment": "209 compiled browser lifecycle cases across shared recovery consumers, including 48 cancellation, competing-original and current HTTP authority cases. Controlled synthetic authority with real BFF encryption; not provider/native/Windows closed-tab or legacy migration acceptance.",
+      "sha256": "fe0e6a38e20a21b4fd3bbe6e8c36ec6c9f4a05d87575bb8e6f099fd7448497c1",
+      "hashScope": "UTF-8 text with CRLF normalized to LF; raw log contents otherwise retained",
+      "coverage": "Limited to the named tests and environment. Not a complete acceptance-case or release-gate pass."
+    },
+    "privateProof530": {
+      "path": "docs/evidence/2026-12-05-recovery530.json",
+      "counts": null,
+      "commit": "fe2cfb2167d5e8471934d4453f1a73de9ca75b04",
+      "observedDate": "2026-12-05",
+      "environment": "Exact-source seven-job CI proof separately identifies unproxied settings SQL browser10 and PostgreSQL75. Windows727 admin passed; Linux723 passed with4 Windows-only skips. Counts overlap; AC-004 remains open.",
+      "sha256": "f7498ba3da5ae9dba3de2a28b1a0357566801939cd2baf975da737196635fd82",
+      "hashScope": "UTF-8 text with CRLF normalized to LF; raw log contents otherwise retained",
+      "coverage": "Limited to the named tests and environment. Not a complete acceptance-case or release-gate pass."
+    },
     "privateBrowser483": {
       "path": "docs/evidence/2026-11-22-deletion483-browser.json",
       "counts": null,
@@ -2527,6 +2547,8 @@
       "status": "partial",
       "releaseCasePassed": false,
       "evidence": [
+        "privateBrowser530",
+        "privateProof530",
         "privateBrowser483",
         "privateReviewer483",
         "operations212",
@@ -2541,8 +2563,8 @@
         "customerBuild315",
         "customerBrowser315"
       ],
-      "observed": "Published483 controlled browser workflows clear selected private views on cross-tab auth hints, current denial and bounded expiry, block late repopulation and retain encrypted originals. Separate signed SQL-backed reviewer proof recovers lost replies and denies designation removal.",
-      "remaining": "Remaining private consumers, SSR/RSC/router/history cache, stable key/instance custody, legacy plaintext, hosted provider sessions, native expiry/storage and complete subscription teardown remain unverified.94 controlled browser cases do not constitute full AC-004 acceptance.",
+      "observed": "Published530 extends coverage to209 controlled browser cases, explicit recovery-file cancellation and changed HTTP actor/company/role refusal. Separate settings SQL browser10 and PostgreSQL75 passed. Older signed reviewer proof remains linked; no complete acceptance claim.",
+      "remaining": "Remaining consumers, complete SSR/RSC/router/history behavior, Windows closed-tab and crash recovery, legacy plaintext migration, hosted provider sessions, native expiry/storage and complete subscription teardown remain unverified. Protected local custody and bounded synthetic restart proofs do not establish complete AC-004 acceptance.",
       "nextAction": "Finish remaining consumer read/write lifetimes and private server-payload removal; then verify actual cache/history, provider-backed logout/expiry, native storage and subscriptions.",
       "owner": "Boniface + Codex",
       "gapId": "GAP-AC-004"

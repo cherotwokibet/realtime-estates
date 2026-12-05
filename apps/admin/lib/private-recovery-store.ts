@@ -4,7 +4,7 @@ import {
   recoveryCommand,
   recoveryEnvelope,
   recoveryReceipt,
-  RECOVERY_MAX_WIRE_BYTES,
+  recoveryLimits,
   type RecoveryScope,
   type RecoveryKind,
 } from './private-recovery-contract.ts';
@@ -39,7 +39,7 @@ export function createSealedRecoveryStore(
     if (raw === null) return null;
     if (
       typeof raw !== 'string' ||
-      new TextEncoder().encode(raw).byteLength > RECOVERY_MAX_WIRE_BYTES
+      new TextEncoder().encode(raw).byteLength > recoveryLimits(kind).wire
     )
       throw Error('Recovery record too large.');
     return recoveryEnvelope(parseVerificationJson(raw), scope, kind);

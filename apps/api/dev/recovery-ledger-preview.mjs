@@ -13,6 +13,8 @@ import { createDevelopmentServer } from '../dist/http.js';
 import { createIdentityVerifier, parseBearerHeader } from '../dist/auth.js';
 import { createCompanySupportService } from '../dist/company-support-service.js';
 import { createPlatformOperationsService } from '../dist/platform-service.js';
+import { seedGuardedListingDraft } from '../../../database/test-helpers/guarded-listing-fixture.mjs';
+import { seedSyntheticSealedMedia } from '../../../database/test-helpers/synthetic-sealed-media.mjs';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const marker = 'owned-disposable-recovery-ledger-v1\n';
 export async function ownedLedgerRoot(root) {
@@ -40,6 +42,11 @@ const closeServer = (s) =>
     s.close(resolve);
   });
 export async function startRecoveryLedgerFixture(input) {
+  if (
+    input.allocation !== undefined &&
+    (!['creation', 'successor'].includes(input.allocation) || input.supportConsent === true)
+  )
+    throw Error('Unsupported owned allocation profile.');
   if (
     input.bufferOperatorTransport !== undefined &&
     (typeof input.bufferOperatorTransport !== 'boolean' || input.supportConsent !== true)
@@ -103,6 +110,53 @@ export async function startRecoveryLedgerFixture(input) {
           'INSERT INTO app_private.memberships(tenant_id,user_id,role) VALUES($1,$2,$3)',
           [id(1), id(actor), role],
         );
+      if (input.allocation === 'successor') {
+        const content = {
+          title: 'Synthetic allocation predecessor',
+          description: 'Owned restart fixture only.',
+          purpose: 'rent',
+          propertyType: 'apartment',
+          currency: 'KES',
+          amountMinor: 2000000,
+          rentPeriod: 'month',
+          bedrooms: 1,
+          privateBathrooms: 1,
+          sharedBathrooms: null,
+          country: 'KE',
+          locality: 'Synthetic area',
+          publicPrecision: 'area',
+          latitude: null,
+          longitude: null,
+          privateAddress: 'FICTIONAL ALLOCATION ADDRESS',
+          pricing: { declaration: 'not_declared', charges: [] },
+          location: { county: null, town: null, area: null },
+        };
+        await asActor(db, id(1), id(10), () =>
+          seedGuardedListingDraft(db, {
+            listingId: id(100),
+            slug: 'synthetic-allocation-predecessor',
+            content,
+            actorId: id(10),
+          }),
+        );
+        for (let position = 0; position < 4; position++)
+          await seedSyntheticSealedMedia(db, {
+            tenantId: id(1),
+            listingId: id(100),
+            revision: 1,
+            position,
+            mediaId: id(10000 + position),
+          });
+        await asActor(db, id(1), id(10), () =>
+          db.query('SELECT app_api.submit_revision($1,1,2)', [id(100)]),
+        );
+        await asActor(db, id(1), id(10), () =>
+          db.query(
+            "SELECT app_api.decide_revision($1,1,3,false,'Synthetic restart changes required')",
+            [id(100)],
+          ),
+        );
+      }
       if (input.supportConsent === true) {
         await db.exec(
           await readFile(
@@ -258,7 +312,11 @@ export async function startRecoveryLedgerFixture(input) {
         request.method === 'POST' &&
         (input.supportConsent === true
           ? /^\/v1\/company\/support\/[0-9a-f-]+$/.test(path)
-          : path.startsWith('/v2/staff/company-settings/operations/'));
+          : input.allocation
+            ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                path,
+              )
+            : path.startsWith('/v2/staff/company-settings/operations/'));
       if (isWrite) writeRequests++;
       const response = await (support && path.startsWith('/v1/company/')
         ? support(request)
@@ -386,6 +444,23 @@ export async function startRecoveryLedgerFixture(input) {
       writeRequests: () => writeRequests,
       inspect: async () => {
         await queue;
+        if (input.allocation) {
+          const prefix = input.allocation === 'creation' ? 'listing_creation' : 'listing_successor';
+          // Prefix is an allowlisted fixture constant, never caller SQL.
+          const requests = (
+            await db.query(`SELECT * FROM app_private.${prefix}_requests ORDER BY operation_id`)
+          ).rows;
+          const rows = (
+            await db.query(`SELECT * FROM app_private.${prefix}_results ORDER BY operation_id`)
+          ).rows;
+          return {
+            count: rows.length,
+            requestCount: requests.length,
+            receiptDigest: createHash('sha256')
+              .update(JSON.stringify({ requests, rows }))
+              .digest('hex'),
+          };
+        }
         if (input.supportConsent === true) {
           const rows = (
             await db.query(
