@@ -5,10 +5,12 @@ import type { FirebaseWebConfig } from './config.js';
 import {
   createBrowserSignInClient,
   createOperatorBrowserSignInClient,
+  createOwnerBrowserSignInClient,
   firebaseSignInAdapter,
   SignInError,
   type BrowserSession,
   type OperatorBrowserSession,
+  type OwnerInvitationBinding,
 } from './client.js';
 
 export default function SignInPanel({
@@ -16,12 +18,15 @@ export default function SignInPanel({
   title = 'Sign in',
   continueHref = '/account',
   profile = 'company',
+  ownerInvitation,
 }: {
   config: FirebaseWebConfig;
   title?: string;
   continueHref: '/account' | '/' | '/operator' | '/company/support';
   profile?: 'company' | 'operator';
+  ownerInvitation?: OwnerInvitationBinding;
 }) {
+  if (ownerInvitation && profile === 'operator') throw Error('Invalid sign-in profile.');
   const client = useRef<
     | ReturnType<typeof createBrowserSignInClient>
     | ReturnType<typeof createOperatorBrowserSignInClient>
@@ -88,9 +93,11 @@ export default function SignInPanel({
     }
   }
   useEffect(() => {
-    client.current = (
-      profile === 'operator' ? createOperatorBrowserSignInClient : createBrowserSignInClient
-    )(() => firebaseSignInAdapter(config));
+    client.current = ownerInvitation
+      ? createOwnerBrowserSignInClient(() => firebaseSignInAdapter(config), ownerInvitation)
+      : (profile === 'operator' ? createOperatorBrowserSignInClient : createBrowserSignInClient)(
+          () => firebaseSignInAdapter(config),
+        );
     if (typeof BroadcastChannel !== 'undefined') {
       channel.current = new BroadcastChannel(
         profile === 'operator' ? 'realtor-operator-auth-v1' : 'realtor-hosted-auth-v1',
@@ -116,7 +123,7 @@ export default function SignInPanel({
       channel.current = null;
       document.removeEventListener('visibilitychange', foreground);
     };
-  }, [config, profile]);
+  }, [config, profile, ownerInvitation]);
   useEffect(() => {
     if (!current?.account) return;
     const timer = setTimeout(
@@ -194,7 +201,9 @@ export default function SignInPanel({
       <p>
         {profile === 'operator'
           ? 'Use your platform operator account.'
-          : 'Use the account enabled for your workspace.'}
+          : ownerInvitation
+            ? 'Sign in with the invited account to activate company owner access.'
+            : 'Use the account enabled for your workspace.'}
       </p>
       {message && (
         <p className="message" role="alert">

@@ -149,32 +149,68 @@ export function createBrowserSignInClient(
 ) {
   return createScopedBrowserSignInClient(makeAdapter, transport, session, 'company');
 }
+export interface OwnerInvitationBinding {
+  readonly policy: 'owner-invitation-browser-v1';
+  readonly invitationId: string;
+  readonly tenantId: string;
+}
+/** Server-rendered public binding only. The HTTP handler independently pins the actual invitation. */
+export function createOwnerBrowserSignInClient(
+  makeAdapter: () => FirebaseSignInAdapter,
+  binding: OwnerInvitationBinding,
+  transport: typeof fetch = fetch,
+) {
+  if (
+    !binding ||
+    Object.keys(binding).sort().join(',') !== 'invitationId,policy,tenantId' ||
+    binding.policy !== 'owner-invitation-browser-v1' ||
+    !uuid.test(binding.invitationId) ||
+    !uuid.test(binding.tenantId)
+  )
+    throw new SignInError();
+  const owner = Object.freeze({ ...binding });
+  const decode = (value: unknown) => {
+    const current = session(value);
+    if (current.account && current.account.tenantId !== owner.tenantId) throw new SignInError();
+    return current;
+  };
+  return createScopedBrowserSignInClient(makeAdapter, transport, decode, 'company', owner);
+}
 function createScopedBrowserSignInClient<S extends BrowserSession | OperatorBrowserSession>(
   makeAdapter: () => FirebaseSignInAdapter,
   transport: typeof fetch,
   decode: (value: unknown) => S,
   profile: 'company' | 'operator',
+  owner?: OwnerInvitationBinding,
 ) {
   const base = profile === 'company' ? '/auth/' : '/operator/auth/';
   const policy =
     profile === 'company' ? 'firebase-browser-login-v1' : 'firebase-operator-browser-login-v1';
-  let active = false;
+  let active = false,
+    ownerConfirmed = false;
   const check = (signal?: AbortSignal) => {
     if (signal?.aborted) throw new SignInError('cancelled');
   };
-  async function call(path: string, signal?: AbortSignal, body?: unknown, csrf?: string) {
+  async function call(
+    path: string,
+    signal?: AbortSignal,
+    body?: unknown,
+    csrf?: string,
+    bearer?: string,
+  ) {
     check(signal);
     const timeout = AbortSignal.timeout(15000),
       combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
     const response = await transport(path, {
       method: body === undefined ? 'GET' : 'POST',
-      credentials: 'same-origin',
+      credentials: bearer === undefined ? 'same-origin' : 'omit',
       cache: 'no-store',
       redirect: 'error',
       signal: combined,
       headers: {
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
         ...(csrf ? { 'X-CSRF-Token': csrf } : {}),
+        ...(bearer ? { Authorization: 'Bearer ' + bearer } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });
@@ -210,7 +246,9 @@ function createScopedBrowserSignInClient<S extends BrowserSession | OperatorBrow
     }
   }
   async function getSession(signal?: AbortSignal) {
-    return decode(await call(base + 'session', signal));
+    const current = decode(await call(base + 'session', signal));
+    // An existing company cookie is not evidence that this invitation has been accepted.
+    return owner && !ownerConfirmed ? decode({ account: null, csrf: null }) : current;
   }
   async function signIn(
     kind: 'google' | 'password',
@@ -248,6 +286,35 @@ function createScopedBrowserSignInClient<S extends BrowserSession | OperatorBrow
       )
         throw new SignInError();
       exchanging = true;
+      if (owner) {
+        const response = await call(
+          '/owner-invitation/' + owner.invitationId,
+          signal,
+          {},
+          undefined,
+          idToken,
+        );
+        const receipt =
+          response &&
+          typeof response === 'object' &&
+          !Array.isArray(response) &&
+          Object.keys(response).join(',') === 'receipt'
+            ? (response as { receipt: unknown }).receipt
+            : null;
+        if (
+          !receipt ||
+          typeof receipt !== 'object' ||
+          Array.isArray(receipt) ||
+          Object.keys(receipt).sort().join(',') !== 'invitationId,ownerActivated,policy,tenantId' ||
+          (receipt as Record<string, unknown>).policy !== 'company-owner-http-receipt-v1' ||
+          (receipt as Record<string, unknown>).invitationId !== owner.invitationId ||
+          (receipt as Record<string, unknown>).tenantId !== owner.tenantId ||
+          (receipt as Record<string, unknown>).ownerActivated !== true
+        )
+          throw new SignInError('uncertain');
+        check(signal);
+        ownerConfirmed = true;
+      }
       const result = await call(base + 'firebase', signal, { state: started.state, idToken });
       if (
         !result ||

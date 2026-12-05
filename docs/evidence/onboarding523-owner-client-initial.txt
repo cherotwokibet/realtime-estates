@@ -1,0 +1,48 @@
+✖ owner browser sign-in joins encrypted invitation activation and SQL cookie exchange, recovering a lost activation reply through deliberate reauthentication (1912.86ms)
+✔ owner client requires exact same-origin invitation binding and refuses failed or mismatched receipts before cookie exchange (11.8411ms)
+✔ owner invitation panel explains activation and cannot use the platform operator profile (6.3551ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 2
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2710.543
+
+✖ failing tests:
+
+test at packages\browser-auth\tests\owner-client.test.mjs:26:1
+✖ owner browser sign-in joins encrypted invitation activation and SQL cookie exchange, recovering a lost activation reply through deliberate reauthentication (1912.86ms)
+  error: relation "browser_state" already exists
+      at pe.Ue (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/chunk-2BOC2OMW.js:1:17959)
+      at pe.tt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/chunk-2BOC2OMW.js:1:15347)
+      at pe.parse (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/chunk-2BOC2OMW.js:1:14021)
+      at N.qe (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/index.js:5:1762)
+      at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/index.js:5:1155
+      at wasm://wasm/0267bb86:wasm-function[10930]:0x5a5ccf
+      at wasm://wasm/0267bb86:wasm-function[3585]:0x27eaeb
+      at wasm://wasm/0267bb86:wasm-function[3627]:0x2869d1
+      at wasm://wasm/0267bb86:wasm-function[3637]:0x286c2d
+      at wasm://wasm/0267bb86:wasm-function[9914]:0x54fd4d {
+    length: 107,
+    severity: 'ERROR',
+    code: '42P07',
+    detail: undefined,
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'heap.c',
+    line: '1179',
+    routine: 'heap_create_with_catalog',
+    query: "-- Standalone deployment proposal; NOT included in production migrations or preview bootstrap.\n-- Run as a dedicated migration owner only after staging account/secret/runtime-role review.\n-- The application encrypts every payload with AES-256-GCM and binds it to its scoped key.\n-- Runtime must not own this table or schema. Grant only USAGE on identity and\n-- SELECT, INSERT, UPDATE, DELETE on identity.browser_state to a dedicated identity runtime login.\n-- Never grant these permissions to the ordinary tenant API/browser database login.\n\nCREATE TABLE identity.browser_state (\n  key text PRIMARY KEY CHECK (key ~ '^[0-9a-f]{64}:(login|session):[0-9a-f]{64}$'),\n  kind text NOT NULL CHECK (kind IN ('login', 'session')),\n  sealed text NOT NULL CHECK (length(sealed) BETWEEN 39 AND 32768),\n  expires_at bigint NOT NULL CHECK (expires_at > 0),\n  claimed boolean NOT NULL DEFAULT false,\n  issued_session_key text,\n  state_hash text,\n  CHECK ((kind='login' AND state_hash IS NOT NULL AND state_hash ~ '^[0-9a-f]{64}$') OR (kind='session' AND state_hash IS NULL)),\n  CHECK (issued_session_key IS NULL OR (kind='login' AND claimed AND\n    issued_session_key ~ '^[0-9a-f]{64}:session:[0-9a-f]{64}$' AND\n    split_part(issued_session_key, ':', 1)=split_part(key, ':', 1))),\n  CHECK (split_part(key, ':', 2) = kind)\n);\nCREATE INDEX browser_state_expiry ON identity.browser_state (expires_at);\nCREATE UNIQUE INDEX browser_state_issued_session ON identity.browser_state (issued_session_key)\n  WHERE issued_session_key IS NOT NULL;\nREVOKE ALL ON SCHEMA identity FROM PUBLIC;\nREVOKE ALL ON identity.browser_state FROM PUBLIC;\n",
+    params: undefined,
+    queryOptions: undefined
+  }
