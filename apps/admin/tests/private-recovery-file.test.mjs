@@ -120,6 +120,11 @@ for (const [index, [kind, command]] of variants.entries())
         assert.equal(otherStorage.map.size, 0);
         other.dispose();
       }
+      const competing = JSON.stringify(
+        cipher.seal(scope, kind, { ...command, operationId: id(999) }),
+      );
+      await assert.rejects(next.importRetained(competing));
+      assert.deepEqual([...storage.map], original);
       const swapped = JSON.stringify({
         ...JSON.parse(raw),
         kind: kind === 'report' ? 'settings' : 'report',
@@ -191,4 +196,28 @@ test('disposed or cancelled file read settles without accepting late text or sta
     ),
   );
   assert.equal(reads, 1);
+});
+
+test('an unresponsive file read reaches its own deadline and a late completion is ignored', async () => {
+  let release;
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    await assert.rejects(
+      readRecoveryFile(
+        {
+          size: 2,
+          text: () =>
+            new Promise((resolve) => {
+              release = resolve;
+            }),
+        },
+        new AbortController().signal,
+      ),
+      /cancelled/,
+    );
+    release('{}');
+    await new Promise((resolve) => setImmediate(resolve));
+  } finally {
+    clearInterval(keepAlive);
+  }
 });

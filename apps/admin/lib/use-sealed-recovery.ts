@@ -128,7 +128,9 @@ export function useSealedRecovery(
             r.ready = false;
             setReady(false);
             setError(
-              'Recovery file could not be verified. Keep the file and retry recovery after checking access/configuration.',
+              signal.aborted
+                ? 'File recovery stopped. Keep the file and retry recovery before another change.'
+                : 'Recovery file could not be verified. Keep the file and retry recovery after checking access/configuration.',
             );
           }
           throw error;

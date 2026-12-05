@@ -20,7 +20,7 @@ import {
   markStaffWriteUncertain,
   serializeStaffWrite,
 } from '../apps/admin/lib/staff-write-attempt.ts';
-import { mkdtemp, readFile, access, mkdir, readdir } from 'node:fs/promises';
+import { mkdtemp, readFile, access, mkdir, readdir, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -95,6 +95,8 @@ supportOriginal.expiresAt = supportOriginal.approvedAt + 900000;
 const sealedReceipts = new Map(),
   sealedCancellations = new Map();
 let wireLeaseExpiresAt = null;
+let wireRecoveryAuthority530 = null,
+  wireRecoveryChecks530 = 0;
 let captureWrites = 0,
   capturePosts = 0;
 const captureReceipts = new Map();
@@ -118,11 +120,18 @@ async function sealedFixture(req, res) {
     res.end(JSON.stringify(body));
   };
   if (path === '/v1/company/support-session') {
+    if (wireRecoveryAuthority530) {
+      wireRecoveryChecks530++;
+      if (wireRecoveryAuthority530.role) {
+        reply(403, { error: 'Synthetic support access removed' });
+        return true;
+      }
+    }
     const checkedAt = Date.now();
     reply(200, {
       policy: 'synthetic-company-support-session-v1',
-      tenantId: tenant,
-      actorId: actor,
+      tenantId: wireRecoveryAuthority530?.tenantId ?? tenant,
+      actorId: wireRecoveryAuthority530?.actorId ?? actor,
       checkedAt,
       expiresAt: checkedAt + 15000,
     });
@@ -319,16 +328,19 @@ async function sealedFixture(req, res) {
     return true;
   }
   if (path === '/v2/staff/session-lease') {
+    if (wireRecoveryAuthority530) wireRecoveryChecks530++;
     const now = Date.now();
     reply(200, {
       policy: 'staff-access-lease-v1',
-      tenantId: tenant,
+      tenantId: wireRecoveryAuthority530?.tenantId ?? tenant,
       actorId:
-        req.headers.authorization === 'Bearer synthetic.capture-agent.signature' ? id(14) : actor,
+        wireRecoveryAuthority530?.actorId ??
+        (req.headers.authorization === 'Bearer synthetic.capture-agent.signature' ? id(14) : actor),
       role:
-        req.headers.authorization === 'Bearer synthetic.capture-agent.signature'
+        wireRecoveryAuthority530?.role ??
+        (req.headers.authorization === 'Bearer synthetic.capture-agent.signature'
           ? 'agent'
-          : 'admin',
+          : 'admin'),
       checkedAt: new Date(now).toISOString(),
       expiresAt: new Date(Math.min(now + 30000, wireLeaseExpiresAt ?? now + 30000)).toISOString(),
     });
@@ -791,6 +803,13 @@ async function tab(origin, path, kind, model) {
       return;
     }
 
+    if (/^\/api\/private-workspace\/recovery\/[^/]+\/open$/.test(u.pathname)) {
+      model.fileOpenRequests530 = (model.fileOpenRequests530 ?? 0) + 1;
+      if (model.holdFileOpen530) {
+        model.releaseFileOpen530 = () => cmd('Fetch.continueRequest', { requestId });
+        return;
+      }
+    }
     if (
       model.directPrivate &&
       (u.pathname.startsWith('/api/private-workspace/lease/') ||
@@ -1386,6 +1405,185 @@ async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries,
       label +
       ': logout aborts held File.text and late completion cannot populate storage or repaint recovery',
   );
+
+  // Explicit cancellation belongs to the file operation, outside its disabled fieldset.
+  const cancellation = await tab(origin, path, kind, { ...base });
+  await ready(cancellation);
+  await cancellation.evaljs(
+    '(()=>{const original=File.prototype.text;File.prototype.text=function(){return original.call(this).then(raw=>new Promise(resolve=>{globalThis.__releaseFile530=()=>resolve(raw)}))}})()',
+  );
+  await choose(cancellation);
+  await until(
+    () => cancellation.evaljs("typeof globalThis.__releaseFile530==='function'"),
+    label + ' cancellable file held',
+  );
+  await until(
+    () =>
+      cancellation.evaljs(
+        "!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Stop file recovery'&&!b.disabled)",
+      ),
+    label + ' usable file stop action',
+  );
+  await cancellation.click('Stop file recovery');
+  await until(
+    () =>
+      cancellation.evaljs(
+        "![...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Stop file recovery')",
+      ),
+    label + ' file cancellation settled',
+  );
+  await cancellation.evaljs('globalThis.__releaseFile530()');
+  await pause(100);
+  assert.equal(await snapshot(cancellation), '[]');
+  assert.equal(
+    await cancellation.evaljs(
+      "document.body.innerText.includes('Encrypted original restored for inspection')",
+    ),
+    false,
+  );
+  assert.deepEqual([sealedWrites, captureWrites, capturePosts, supportWrites], before);
+  assert.deepEqual(cancellation.errors, []);
+  await cancellation.close();
+  evidence.tests.push(
+    'admin/' +
+      label +
+      ': explicit file read cancellation stays usable outside disabled controls and rejects late text without storage or mutation',
+  );
+  const exportModel = { ...base, originalEntries: entries };
+  const exporting = await tab(origin, path, kind, exportModel);
+  await until(
+    () =>
+      exporting.evaljs(
+        "!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save encrypted recovery file'&&!b.disabled)",
+      ),
+    label + ' cancel export ready',
+  );
+  const noDownloads = await mkdtemp(resolve(root, '.staging-artifacts/recovery-cancel530-'));
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: noDownloads });
+  exportModel.holdFileOpen530 = true;
+  await exporting.click('Save encrypted recovery file');
+  await until(() => exportModel.releaseFileOpen530, label + ' export authority held');
+  await exporting.click('Stop file recovery');
+  await until(
+    () =>
+      exporting.evaljs(
+        "![...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Stop file recovery')",
+      ),
+    label + ' export cancellation settled',
+  );
+  try {
+    await exportModel.releaseFileOpen530();
+  } catch (error) {
+    assert.deepEqual(JSON.parse(error.message), {
+      code: -32602,
+      message: 'Invalid InterceptionId.',
+    });
+  }
+  exportModel.holdFileOpen530 = false;
+  await pause(100);
+  assert.equal(await snapshot(exporting), JSON.stringify(entries));
+  assert.deepEqual(await readdir(noDownloads), []);
+  assert.deepEqual([sealedWrites, captureWrites, capturePosts, supportWrites], before);
+  evidence.tests.push(
+    'admin/' +
+      label +
+      ': cancelled encrypted export keeps its original and cannot download after a late authority reply',
+  );
+  // A separate valid ciphertext must not replace the pending original even via forced file events.
+  const envelope = JSON.parse(entries[0][1]);
+  async function codec(action, value) {
+    const response = await fetch(
+      origin + '/api/private-workspace/recovery/' + envelope.kind + '/' + action,
+      {
+        method: 'POST',
+        headers: {
+          origin,
+          'x-preview-instance': envelope.scope.instanceId,
+          'content-type': 'application/json',
+        },
+        body: JSON.stringify({
+          scope: envelope.scope,
+          [action === 'open' ? 'envelope' : 'command']: value,
+        }),
+      },
+    );
+    assert.equal(response.status, 200);
+    return response.json();
+  }
+  const command = await codec('open', envelope),
+    competing = await codec('seal', { ...command, operationId: id(99530) });
+  const competingFile = resolve(noDownloads, 'competing-original.json');
+  await writeFile(competingFile, JSON.stringify(competing));
+  const openCount = exportModel.fileOpenRequests530;
+  const dom = await exporting.cmd('DOM.getDocument'),
+    node = await exporting.cmd('DOM.querySelector', {
+      nodeId: dom.root.nodeId,
+      selector: 'input[type=file]',
+    });
+  assert.equal(await exporting.evaljs("document.querySelector('input[type=file]').disabled"), true);
+  await exporting.cmd('DOM.setFileInputFiles', { nodeId: node.nodeId, files: [competingFile] });
+  await pause(100);
+  assert.equal(await snapshot(exporting), JSON.stringify(entries));
+  assert.equal(exportModel.fileOpenRequests530, openCount);
+  assert.deepEqual([sealedWrites, captureWrites, capturePosts, supportWrites], before);
+  assert.deepEqual(exporting.errors, []);
+  await exporting.close();
+  evidence.tests.push(
+    'admin/' +
+      label +
+      ': another valid encrypted original cannot replace a pending original or trigger an authority open or mutation',
+  );
+  for (const field of ['actorId', 'tenantId', 'role']) {
+    const denied = await tab(origin, path, kind, { ...base });
+    await ready(denied);
+    await denied.evaljs(
+      '(()=>{const original=File.prototype.text;File.prototype.text=function(){return original.call(this).then(raw=>new Promise(resolve=>{globalThis.__releaseAuthority530=()=>resolve(raw)}))}})()',
+    );
+    await choose(denied);
+    await until(
+      () => denied.evaljs("typeof globalThis.__releaseAuthority530==='function'"),
+      label + ' authority file held',
+    );
+    const checked = wireRecoveryChecks530;
+    assert.equal(wireRecoveryAuthority530, null);
+    try {
+      wireRecoveryAuthority530 =
+        field === 'role'
+          ? { role: kind === 'capture-agent' ? 'admin' : 'agent' }
+          : { [field]: id(99531) };
+      await denied.evaljs('globalThis.__releaseAuthority530()');
+      await until(
+        () => wireRecoveryChecks530 > checked,
+        label + ' actual BFF rechecks changed ' + field,
+      );
+      await until(
+        () =>
+          denied.evaljs(
+            "!document.querySelector('input[type=file]')||document.querySelector('input[type=file]').disabled",
+          ),
+        label + ' changed authority refusal',
+      );
+      assert.equal(await snapshot(denied), '[]');
+      assert.equal(
+        await denied.evaljs(
+          "document.body.innerText.includes('Encrypted original restored for inspection')",
+        ),
+        false,
+      );
+      assert.deepEqual([sealedWrites, captureWrites, capturePosts, supportWrites], before);
+      assert.equal(await readFile(file, 'utf8'), entries[0][1]);
+    } finally {
+      wireRecoveryAuthority530 = null;
+      await denied.close();
+    }
+    evidence.tests.push(
+      'admin/' +
+        label +
+        ': real BFF current HTTP ' +
+        field +
+        ' change during file reading refuses restoration and preserves the saved ciphertext without mutation',
+    );
+  }
 }
 try {
   await mkdir(resolve(root, '.staging-artifacts'), { recursive: true });

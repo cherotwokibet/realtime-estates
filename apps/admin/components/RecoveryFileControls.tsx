@@ -8,14 +8,15 @@ type Props = {
   label: string;
   recovery: Pick<
     ReturnType<typeof useSealedRecovery>,
-    'ready' | 'busy' | 'pending' | 'exportRetained' | 'importRetained'
+    'ready' | 'busy' | 'pending' | 'exportRetained' | 'importRetained' | 'cancel'
   >;
   busy?: boolean;
 };
 /** Explicit file transfer only; the recovery hook owns authority, cancellation and the write lock. */
 export default function RecoveryFileControls({ kind, label, recovery, busy = false }: Props) {
   const alive = useRef(true),
-    active = useRef(false);
+    active = useRef<{ cancelled: boolean } | null>(null);
+  const [operation, setOperation] = useState<'saving' | 'restoring' | null>(null);
   const [message, setMessage] = useState('');
   useEffect(() => {
     alive.current = true;
@@ -25,10 +26,12 @@ export default function RecoveryFileControls({ kind, label, recovery, busy = fal
   }, []);
   async function save() {
     if (active.current || !recovery.ready || recovery.busy || busy || !recovery.pending) return;
-    active.current = true;
+    const flight = { cancelled: false };
+    active.current = flight;
+    setOperation('saving');
     try {
       const raw = await recovery.exportRetained();
-      if (!alive.current) return;
+      if (!alive.current || flight.cancelled) return;
       const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
       try {
         const link = document.createElement('a');
@@ -45,64 +48,88 @@ export default function RecoveryFileControls({ kind, label, recovery, busy = fal
       }
       setMessage('Encrypted recovery file saved. The retained original has not been removed.');
     } catch {
-      if (alive.current)
+      if (alive.current && !flight.cancelled)
         setMessage('Recovery file could not be saved. Keep the retained original.');
     } finally {
-      active.current = false;
+      if (active.current === flight) {
+        active.current = null;
+        if (alive.current) setOperation(null);
+      }
     }
   }
   async function restore(file: File) {
     if (active.current || !recovery.ready || recovery.busy || busy || recovery.pending) return;
-    active.current = true;
+    const flight = { cancelled: false };
+    active.current = flight;
+    setOperation('restoring');
     try {
       await recovery.importRetained(file);
-      if (alive.current)
+      if (alive.current && !flight.cancelled)
         setMessage('Encrypted original restored for inspection. No change was sent.');
     } catch {
-      if (alive.current)
+      if (alive.current && !flight.cancelled)
         setMessage(
           'Recovery file could not be verified. Keep the file and retry after checking access and configuration.',
         );
     } finally {
-      active.current = false;
+      if (active.current === flight) {
+        active.current = null;
+        if (alive.current) setOperation(null);
+      }
     }
   }
+  function cancel() {
+    const flight = active.current;
+    if (!flight || flight.cancelled) return;
+    flight.cancelled = true;
+    recovery.cancel();
+    setMessage(
+      'Stopped waiting for file recovery. Keep the file and inspect any retained original before another change.',
+    );
+  }
   return (
-    <fieldset
-      aria-label="Encrypted recovery file"
-      disabled={!recovery.ready || recovery.busy || busy}
-    >
-      <legend>Keep an encrypted recovery file</legend>
-      <p>
-        {'To recover after closing this tab, save the encrypted original first. Restoring it requires the same workspace and current ' +
-          (kind === 'capture-agent' ? 'agent' : 'admin') +
-          ' access.'}
-      </p>
-      <label>
-        Restore encrypted {label} recovery file
-        <input
-          type="file"
-          accept=".json,application/json"
-          disabled={!recovery.ready || recovery.busy || busy || recovery.pending !== null}
-          onChange={(event) => {
-            const file = event.currentTarget.files?.[0];
-            event.currentTarget.value = '';
-            if (file) void restore(file);
-          }}
-        />
-      </label>
-      {recovery.pending && (
-        <button
-          type="button"
-          disabled={!recovery.ready || recovery.busy || busy}
-          onClick={() => void save()}
-        >
-          Save encrypted recovery file
+    <>
+      <fieldset
+        aria-label="Encrypted recovery file"
+        disabled={!recovery.ready || recovery.busy || busy}
+      >
+        <legend>Keep an encrypted recovery file</legend>
+        <p>
+          {'To recover after closing this tab, save the encrypted original first. Restoring it requires the same workspace and current ' +
+            (kind === 'capture-agent' ? 'agent' : 'admin') +
+            ' access.'}
+        </p>
+        <label>
+          Restore encrypted {label} recovery file
+          <input
+            type="file"
+            accept=".json,application/json"
+            disabled={!recovery.ready || recovery.busy || busy || recovery.pending !== null}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) void restore(file);
+            }}
+          />
+        </label>
+        {recovery.pending && (
+          <button
+            type="button"
+            disabled={!recovery.ready || recovery.busy || busy}
+            onClick={() => void save()}
+          >
+            Save encrypted recovery file
+          </button>
+        )}
+      </fieldset>
+      {operation && (
+        <button type="button" disabled={active.current?.cancelled === true} onClick={cancel}>
+          Stop file recovery
         </button>
       )}
       <p role="status" aria-live="polite">
         {message}
       </p>
-    </fieldset>
+    </>
   );
 }

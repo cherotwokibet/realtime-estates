@@ -18,6 +18,9 @@ const render = (kind, patch = {}) =>
         importRetained: async () => {
           throw Error('SSR must not write');
         },
+        cancel: () => {
+          throw Error('SSR must not cancel');
+        },
         ...patch,
       },
     }),
