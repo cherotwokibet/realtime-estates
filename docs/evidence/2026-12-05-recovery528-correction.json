@@ -1,0 +1,18 @@
+{
+  "checkpoint": 528,
+  "initialSource": "e1650e3e7c7a837d203f0924abb8f5845d1dd780",
+  "initialCiRun": 47502795611,
+  "observedFailure": "Existing browser lifecycle readiness assertion at line 1998 found the new enabled recovery fieldset before the ordinary edit form.",
+  "correction": "Move the recovery group after the ordinary form and disable its fieldset until recovery readiness; preserve existing browser lifecycle assertions.",
+  "targetedAdminCompilePassed": true,
+  "targetedRenderedUiReportsPassed": 1,
+  "regressionAssertions": [
+    "ordinary edit form precedes recovery file controls",
+    "edit and recovery fieldsets disabled before recovery readiness",
+    "first input remains ordinary settings input"
+  ],
+  "newTargetNavigation": "Wait for matching complete settings document before reading newly created target.",
+  "repositoryFormatCheckPassed": true,
+  "closedTabBrowserPassed": false,
+  "next": "Finish first CI without cancelling, retain terminal logs, push scoped correction, verify exact retry source."
+}

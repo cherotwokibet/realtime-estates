@@ -380,6 +380,17 @@ try {
   await send('Runtime.enable');
   await send('Network.enable');
   await send('Page.navigate', { url: preview.current.origin + '/settings' });
+  await until(async () => {
+    try {
+      return await evaluate(
+        'location.href === ' +
+          JSON.stringify(preview.current.origin + '/settings') +
+          ' && document.readyState === "complete" && !!document.body',
+      );
+    } catch {
+      return false;
+    }
+  }, 'fresh requested document after original target closed');
   await until(
     async () => (await evaluate(visible)).includes('Company content and branding'),
     'fresh tab settings',

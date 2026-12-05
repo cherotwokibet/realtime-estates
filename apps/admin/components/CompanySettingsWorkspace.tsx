@@ -298,35 +298,7 @@ function CompanySettingsContent({ initialState, instanceId, scope }: Props) {
         <p role="status" aria-live="polite">
           {message}
         </p>
-        <fieldset aria-label="Encrypted recovery file">
-          <legend>Keep an encrypted recovery file</legend>
-          <p>
-            To recover after closing this tab, save the encrypted original first. Restoring it
-            requires the same workspace and current admin access.
-          </p>
-          <label>
-            Restore encrypted settings recovery file
-            <input
-              type="file"
-              accept=".json,application/json"
-              disabled={!recovery.ready || recovery.busy || busy || pending !== null}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = '';
-                if (file) void importRecoveryFile(file);
-              }}
-            />
-          </label>
-          {pending && (
-            <button
-              type="button"
-              disabled={!recovery.ready || recovery.busy || busy}
-              onClick={() => void exportRecoveryFile()}
-            >
-              Save encrypted recovery file
-            </button>
-          )}
-        </fieldset>
+
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -411,6 +383,38 @@ function CompanySettingsContent({ initialState, instanceId, scope }: Props) {
             </button>
           </fieldset>
         </form>
+        <fieldset
+          aria-label="Encrypted recovery file"
+          disabled={!recovery.ready || recovery.busy || busy}
+        >
+          <legend>Keep an encrypted recovery file</legend>
+          <p>
+            To recover after closing this tab, save the encrypted original first. Restoring it
+            requires the same workspace and current admin access.
+          </p>
+          <label>
+            Restore encrypted settings recovery file
+            <input
+              type="file"
+              accept=".json,application/json"
+              disabled={!recovery.ready || recovery.busy || busy || pending !== null}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = '';
+                if (file) void importRecoveryFile(file);
+              }}
+            />
+          </label>
+          {pending && (
+            <button
+              type="button"
+              disabled={!recovery.ready || recovery.busy || busy}
+              onClick={() => void exportRecoveryFile()}
+            >
+              Save encrypted recovery file
+            </button>
+          )}
+        </fieldset>
         <button
           type="button"
           disabled={!recovery.ready || recovery.busy || busy}

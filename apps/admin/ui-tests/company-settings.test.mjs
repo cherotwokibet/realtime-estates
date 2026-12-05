@@ -23,6 +23,12 @@ test('settings SSR labels approval, version, bounded history and recovery limits
     }),
   );
   assert.match(html, /Company name/);
+  // Before the recovery lease is ready, both the ordinary edit controls and file
+  // controls must stay disabled. Keep the ordinary form first for keyboard use.
+  assert.match(html, /<form[^>]*><fieldset disabled=""/);
+  assert.match(html, /<fieldset aria-label="Encrypted recovery file" disabled=""/);
+  assert.ok(html.indexOf('</form>') < html.indexOf('aria-label="Encrypted recovery file"'));
+  assert.doesNotMatch(html.match(/<input[^>]*>/)?.[0] ?? '', /type="file"/);
   assert.match(html, /Restore encrypted settings recovery file/);
   assert.match(html, /same workspace and current admin access/);
   assert.match(html, /I have reviewed the preview/);
