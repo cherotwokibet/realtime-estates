@@ -1559,7 +1559,7 @@ async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries,
       await until(
         () =>
           denied.evaljs(
-            "!document.querySelector('input[type=file]')||document.querySelector('input[type=file]').disabled",
+            "![...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Stop file recovery') && (!document.querySelector('input[type=file]')||document.querySelector('input[type=file]').disabled)",
           ),
         label + ' changed authority refusal',
       );
