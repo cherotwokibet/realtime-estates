@@ -8,6 +8,7 @@ import {
 import { RestrictedProvisioningDatabase } from '../apps/api/dist/provisioning-database.js';
 import { openCompanyNamespaceRoot } from '../apps/api/dist/company-namespace.js';
 import path from 'node:path';
+import { validateCompanyOwnerIssuer } from '../apps/api/dist/company-owner-issuer.js';
 
 let pool;
 try {
@@ -52,8 +53,8 @@ try {
   )
     throw Error('Synthetic owner entry required.');
   const command = validateCompanyOwnerCommand(value.command);
-  const url = new URL(value.databaseUrl),
-    issuer = new URL(value.issuer);
+  const url = new URL(value.databaseUrl);
+  validateCompanyOwnerIssuer(value.issuer);
   if (
     url.protocol !== 'postgresql:' ||
     url.hostname !== '127.0.0.1' ||
@@ -62,14 +63,7 @@ try {
     !url.password ||
     url.search ||
     url.hash ||
-    !['/realtor_synthetic_ci', '/realtor_synthetic_owner'].includes(url.pathname) ||
-    issuer.protocol !== 'https:' ||
-    !issuer.hostname.endsWith('.invalid') ||
-    issuer.username ||
-    issuer.password ||
-    issuer.search ||
-    issuer.hash ||
-    issuer.href.replace(/\/$/, '') !== value.issuer
+    !['/realtor_synthetic_ci', '/realtor_synthetic_owner'].includes(url.pathname)
   )
     throw Error('Owned local synthetic resources required.');
   const namespace = await openCompanyNamespaceRoot(value.namespaceDirectory, value.namespaceRootId);
@@ -85,6 +79,7 @@ try {
     encryptionKeyHex: value.encryptionKeyHex,
     issuer: value.issuer,
     namespace,
+    namespaceDirectory: value.namespaceDirectory,
   });
   process.stdout.write(
     JSON.stringify({

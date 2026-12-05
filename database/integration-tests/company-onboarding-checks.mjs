@@ -652,7 +652,7 @@ export async function verifyCompanyOnboardingPostgres(t, owner, ownerUrl) {
       },
     );
     await verifyFirebaseOwnerBootstrapPostgres(t, owner, provision, company);
-    await verifyCompanyOwnerRecipientPostgres(t, owner, provision, company);
+    await verifyCompanyOwnerRecipientPostgres(t, owner, provision, company, provisionUrl.href);
   } finally {
     await Promise.allSettled([provisionPool.end(), companyPool.end()]);
     await owner.query('ALTER ROLE staging_ci_provisioner NOLOGIN');

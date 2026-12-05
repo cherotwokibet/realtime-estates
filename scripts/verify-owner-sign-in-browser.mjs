@@ -2,12 +2,12 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { mkdtemp, readFile, access, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, access, realpath, rm, writeFile, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { createServer } from 'node:net';
+import { reserveLoopbackPort } from './loopback-port.mjs';
 import { createDevelopmentServer } from '../apps/api/dist/http.js';
 import { createCompanyOwnerRecipientHttp } from '../apps/api/dist/company-owner-recipient-http.js';
 import { createFirebaseBrowserIdentity } from '../apps/api/dist/firebase-browser-identity.js';
@@ -25,6 +25,7 @@ const baseTemp = await realpath(tmpdir()),
 const journalKey = randomBytes(32).toString('hex'),
   f = await firebaseOwnerFixture({ journalKey, companyNumber: 24 });
 let backend,
+  reservation,
   next,
   chrome,
   socket,
@@ -37,14 +38,6 @@ const pending = new Map(),
   providerRequests = [],
   wire = [],
   checks = [];
-async function port() {
-  const s = createServer();
-  s.listen(0, '127.0.0.1');
-  await once(s, 'listening');
-  const p = s.address().port;
-  await new Promise((r) => s.close(r));
-  return p;
-}
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(fn, label, ms = 45000) {
   const end = Date.now() + ms;
@@ -107,7 +100,8 @@ async function stop(child) {
 }
 try {
   assert.notEqual(process.env.NODE_ENV, 'production');
-  const appPort = await port(),
+  reservation = await reserveLoopbackPort();
+  const appPort = reservation.port,
     origin = 'http://127.0.0.1:' + appPort;
   const signer = ownedFirebaseSigner(f.request.ownerEmail),
     token = await signer.token('owner524');
@@ -176,6 +170,8 @@ try {
         ),
     ),
   );
+  await reservation.release();
+  reservation = undefined;
   next = spawn(
     process.execPath,
     [
@@ -424,9 +420,13 @@ try {
     'Session is HttpOnly; activation secrets, private hop configuration and provider token are absent from public HTML or browser storage.',
   );
   const capture = await send('Page.captureScreenshot', { format: 'png' });
-  const screenshot = join(
+  const screenshotDirectory = join(
     root,
-    'docs/evidence',
+    process.env.GITHUB_ACTIONS === 'true' ? '.staging-artifacts/owner-browser' : 'docs/evidence',
+  );
+  await mkdir(screenshotDirectory, { recursive: true });
+  const screenshot = join(
+    screenshotDirectory,
     'onboarding524-owner-browser-' + Date.now() + '.png',
   );
   await writeFile(screenshot, Buffer.from(capture.data, 'base64'), { flag: 'wx' });
@@ -561,6 +561,7 @@ try {
   pending.clear();
   await stop(chrome);
   await stop(next);
+  await reservation?.release();
   if (backend) {
     backend.closeAllConnections();
     await new Promise((r) => backend.close(r));

@@ -1,6 +1,7 @@
+import { invokeCompanyOwnerEntry } from '../../apps/api/tests/company-owner-command-process.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, realpath, rm } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createServer } from 'node:http';
@@ -18,10 +19,16 @@ import {
 } from '../../apps/api/tests/company-owner-firebase-fixture.mjs';
 import { onboarding, id } from '../../apps/api/tests/company-onboarding-fixture.mjs';
 /** Actual isolated CI profiles + owned signatures/injected SDK policy, not real Google enrollment. */
-export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, company) {
+export async function verifyCompanyOwnerRecipientPostgres(
+  t,
+  owner,
+  provision,
+  company,
+  provisionUrl,
+) {
   assert.equal(process.env.GITHUB_ACTIONS, 'true');
   assert.equal(process.env.REALTOR_POSTGRES_TEST_POLICY, 'owned-disposable-ci-v1');
-  const prepare = async (n) => {
+  const prepare = async (n, useCli = false) => {
     const parent = await realpath(
       await mkdtemp(path.join(tmpdir(), 'realtor-owner-recipient-test-')),
     );
@@ -41,13 +48,39 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
           `realtor-platform-verification=${request.tenantId}:${request.operationId}:${challenge}`,
         ],
       });
-      challenge = (await flow.register(request)).challenge;
+      const envelope = {
+        policy: 'synthetic-company-owner-entry-v1',
+        databaseUrl: provisionUrl,
+        encryptionKeyHex,
+        issuer,
+        namespaceDirectory: owned.rootDirectory,
+        namespaceRootId: owned.rootId,
+      };
+      const cli = async (action, runtime, patch = {}) =>
+        invokeCompanyOwnerEntry({
+          ...envelope,
+          ...patch,
+          command: {
+            policy: 'synthetic-company-owner-command-v1',
+            action,
+            request,
+            decision: null,
+            ...(runtime ? { runtime } : {}),
+          },
+        });
+      if (useCli) {
+        const registered = await cli('register');
+        assert.equal(registered.code, 0, registered.stderr);
+        challenge = JSON.parse(registered.stdout).receipt.challenge;
+        assert.equal((await flow.register(request)).challenge, challenge);
+      } else challenge = (await flow.register(request)).challenge;
       await flow.prepareNamespace(request);
       await flow.verifyHostname(request);
       const signer = ownedFirebaseSigner(request.ownerEmail);
       return {
         request,
         encryptionKeyHex,
+        cli,
         signer,
         rootDirectory: owned.rootDirectory,
         makeHttp: (origin) =>
@@ -430,6 +463,91 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
           receipt.ownerClaimedBy,
         ])
           assert.equal(JSON.stringify(plan).includes(original), false);
+      } finally {
+        entry.close();
+        await f.close();
+      }
+    },
+  );
+
+  await t.test(
+    'actual maintained private-stdin commands register a Firebase owner and recover project-pinned runtime and media across fresh PostgreSQL processes',
+    async () => {
+      await owner.query(
+        await readFile(
+          new URL('../proposals/company-owner-runtime-binding.sql', import.meta.url),
+          'utf8',
+        ),
+      );
+      const f = await prepare(17, true),
+        entry = f.make();
+      const settings = {
+        projectId,
+        privacyNoticeVersion: 'synthetic-notice-v1',
+        apiOrigin: 'https://private-api.example.invalid',
+        adminOrigin: 'https://staff.example.invalid',
+        features: { advisorProfiles: false, contactActions: true },
+      };
+      const success = async (action, runtime) => {
+        const output = await f.cli(action, runtime);
+        assert.equal(output.code, 0, output.stderr);
+        assert.equal(output.stderr, '');
+        for (const hidden of [f.encryptionKeyHex, provisionUrl, f.request.ownerEmail])
+          assert.equal(output.stdout.includes(hidden), false);
+        return JSON.parse(output.stdout).receipt;
+      };
+      const refused = async (action, runtime, patch) => {
+        const output = await f.cli(action, runtime, patch);
+        assert.equal(output.code, 1);
+        assert.equal(output.stdout, '');
+        assert.equal(
+          output.stderr,
+          'Synthetic company owner command failed. No secret output was produced.\n',
+        );
+      };
+      try {
+        await refused('runtime-plan', settings);
+        await entry.claim(await f.signer.token('network-command-owner-17'));
+        const plan = await success('runtime-plan', settings);
+        assert.equal(JSON.parse(plan.serverEnvironment.api.HOSTED_API_CONFIG).projectId, projectId);
+        assert.equal(
+          plan.ownerNamespaceBinding.rootId,
+          (
+            await owner.query(
+              'SELECT storage_root_id FROM app_private.company_onboarding WHERE operation_id=$1',
+              [f.request.operationId],
+            )
+          ).rows[0].storage_root_id,
+        );
+        assert.deepEqual(await success('runtime-plan', settings), plan);
+        const media = await success('prepare-media');
+        assert.deepEqual(await success('prepare-media'), media);
+        await refused('runtime-plan', { ...settings, projectId: 'other-synthetic-project' });
+        await refused(
+          'runtime-plan',
+          { ...settings, projectId: 'other-synthetic-project' },
+          { issuer: 'https://securetoken.google.com/other-synthetic-project' },
+        );
+        await assert.rejects(
+          company.transaction(
+            {
+              tenantId: f.request.tenantId,
+              actorId: null,
+              correlationId: 'owner-runtime525-permission',
+            },
+            (q) =>
+              q.query('SELECT app_provision.read_company_owner_runtime_binding($1)', [
+                f.request.operationId,
+              ]),
+          ),
+          (e) => e.code === '42501',
+        );
+        await owner.query(
+          'UPDATE app_private.memberships SET active=false,revoked_at=now() WHERE tenant_id=$1',
+          [f.request.tenantId],
+        );
+        await refused('runtime-plan', settings);
+        await refused('prepare-media');
       } finally {
         entry.close();
         await f.close();

@@ -2,12 +2,25 @@ import {
   supportFields,
   validateCompanyOnboarding,
   validateOwnerInvitationDecision,
+  validateDeploymentBrandCore,
 } from '@realtor/domain';
 import { createDurableCompanyOnboarding } from './durable-company-onboarding.js';
+import { validateCompanyOwnerIssuer } from './company-owner-issuer.js';
+import { validateHostedApiConfig } from './hosted-api.js';
+import { createCompanyRuntimePlan } from './company-runtime-plan.js';
+import { openCompanyMediaRuntime } from './company-media-runtime.js';
+import path from 'node:path';
 
 /** Validate before opening a database or namespace. This entry is deliberately synthetic-only. */
 export function validateCompanyOwnerCommand(input: unknown) {
-  const value = supportFields(input, ['policy', 'action', 'request', 'decision']);
+  const hasRuntime = !!input && typeof input === 'object' && Object.hasOwn(input, 'runtime');
+  const value = supportFields(input, [
+    'policy',
+    'action',
+    'request',
+    'decision',
+    ...(hasRuntime ? ['runtime'] : []),
+  ]);
   const actions = [
     'register',
     'read',
@@ -15,6 +28,8 @@ export function validateCompanyOwnerCommand(input: unknown) {
     'verify-hostname',
     'read-invitation',
     'change-invitation',
+    'runtime-plan',
+    'prepare-media',
   ];
   if (
     value.policy !== 'synthetic-company-owner-command-v1' ||
@@ -28,21 +43,106 @@ export function validateCompanyOwnerCommand(input: unknown) {
     value.action === 'change-invitation' ? validateOwnerInvitationDecision(value.decision) : null;
   if (decision ? decision.operationId !== request.operationId : value.decision !== null)
     throw Error('Owner command scope mismatch.');
+  if (hasRuntime !== (value.action === 'runtime-plan'))
+    throw Error('Explicit runtime settings required.');
+  let runtime;
+  if (hasRuntime) {
+    const r = supportFields(value.runtime, [
+      'projectId',
+      'privacyNoticeVersion',
+      'apiOrigin',
+      'adminOrigin',
+      'features',
+    ]);
+    const api = validateHostedApiConfig({
+      policy: 'realtor-staging-api-v1',
+      tenantId: request.tenantId,
+      projectId: r.projectId,
+      applicationOrigin: r.apiOrigin,
+      privacyNoticeVersion: r.privacyNoticeVersion,
+    });
+    if (typeof r.adminOrigin !== 'string') throw Error('Canonical admin origin required.');
+    const admin = new URL(r.adminOrigin),
+      apiUrl = new URL(api.applicationOrigin);
+    if (
+      admin.protocol !== 'https:' ||
+      admin.origin !== r.adminOrigin ||
+      admin.port ||
+      apiUrl.port ||
+      !admin.hostname.endsWith('.invalid') ||
+      !apiUrl.hostname.endsWith('.invalid') ||
+      new Set([admin.origin, api.applicationOrigin, 'https://' + request.hostname]).size !== 3
+    )
+      throw Error('Separate synthetic origins required.');
+    const core = validateDeploymentBrandCore(
+      {
+        policy: 'realtor-tenant-manifest-v1',
+        slug: request.brand.slug,
+        brand: request.brand,
+        features: r.features,
+      },
+      request.brand.slug,
+    );
+    runtime = Object.freeze({
+      projectId: api.projectId,
+      privacyNoticeVersion: api.privacyNoticeVersion,
+      apiOrigin: api.applicationOrigin,
+      adminOrigin: admin.origin,
+      features: core.features,
+    });
+  }
   return Object.freeze({
     policy: 'synthetic-company-owner-command-v1' as const,
     action: value.action as string,
     request,
     decision,
+    ...(runtime ? { runtime } : {}),
   });
 }
 
 /** One explicit command per invocation. No account creation, delivery or activation side effect. */
 export async function runCompanyOwnerCommand(
   input: unknown,
-  options: Parameters<typeof createDurableCompanyOnboarding>[0],
+  options: Parameters<typeof createDurableCompanyOnboarding>[0] & { namespaceDirectory?: string },
 ) {
   const command = validateCompanyOwnerCommand(input);
+  const issuer = validateCompanyOwnerIssuer(options.issuer);
+  if (
+    ['runtime-plan', 'prepare-media'].includes(command.action) &&
+    (!issuer.firebaseProjectId ||
+      (command.runtime && command.runtime.projectId !== issuer.firebaseProjectId))
+  )
+    throw Error('Matching Firebase owner project required.');
+  if (
+    command.action === 'prepare-media' &&
+    (typeof options.namespaceDirectory !== 'string' || !path.isAbsolute(options.namespaceDirectory))
+  )
+    throw Error('Pinned namespace directory required.');
   const flow = createDurableCompanyOnboarding(options);
+  const binding = async () =>
+    options.database.transaction(async (q) => {
+      const result = await q.query(
+        'SELECT app_provision.read_company_owner_runtime_binding($1) AS value',
+        [command.request.operationId],
+      );
+      if (result.rows.length !== 1) throw Error('Active owner binding required.');
+      const b = supportFields(result.rows[0]!.value, [
+        'policy',
+        'operationId',
+        'tenantId',
+        'projectId',
+        'authTenantId',
+      ]);
+      if (
+        b.policy !== 'company-owner-runtime-binding-v1' ||
+        b.operationId !== command.request.operationId ||
+        b.tenantId !== command.request.tenantId ||
+        b.projectId !== issuer.firebaseProjectId ||
+        b.authTenantId !== ''
+      )
+        throw Error('Active matching default Firebase owner project required.');
+      return b;
+    });
   try {
     switch (command.action) {
       case 'register':
@@ -57,6 +157,40 @@ export async function runCompanyOwnerCommand(
         return await flow.readInvitation(command.request);
       case 'change-invitation':
         return await flow.changeInvitation(command.request, command.decision);
+      case 'runtime-plan': {
+        const receipt = await flow.read(command.request);
+        await binding();
+        const result = createCompanyRuntimePlan({
+          policy: 'synthetic-company-runtime-plan-v1',
+          request: command.request,
+          receipt,
+          ...command.runtime,
+        });
+        await binding();
+        return result;
+      }
+      case 'prepare-media': {
+        const receipt = await flow.read(command.request);
+        await binding();
+        const runtime = await openCompanyMediaRuntime({
+          mode: 'synthetic-company-media-runtime-v1',
+          request: command.request,
+          receipt,
+          rootDirectory: options.namespaceDirectory!,
+        });
+        try {
+          await binding();
+          return Object.freeze({
+            policy: 'company-owner-media-receipt-v1',
+            operationId: command.request.operationId,
+            tenantId: command.request.tenantId,
+            storageRootId: receipt.storageRootId,
+            storeId: runtime.store.storeId,
+          });
+        } finally {
+          await runtime.store.close();
+        }
+      }
       default:
         throw Error('Owner command unavailable.');
     }
