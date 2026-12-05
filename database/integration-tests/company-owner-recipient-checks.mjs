@@ -10,6 +10,7 @@ import { createCompanyNamespaceRoot } from '../../apps/api/dist/company-namespac
 import { createCompanyOwnerRecipientEntry } from '../../apps/api/dist/company-owner-recipient-entry.js';
 import { createCompanyOwnerRecipientHttp } from '../../apps/api/dist/company-owner-recipient-http.js';
 import { openCompanyMediaRuntime } from '../../apps/api/dist/company-media-runtime.js';
+import { createCompanyRuntimePlan } from '../../apps/api/dist/company-runtime-plan.js';
 import {
   ownedFirebaseSigner,
   projectId,
@@ -378,6 +379,59 @@ export async function verifyCompanyOwnerRecipientPostgres(t, owner, provision, c
         entry.close();
         await one?.store.close();
         await two?.store.close();
+        await f.close();
+      }
+    },
+  );
+  await t.test(
+    'actual activated PostgreSQL company produces matching web/admin/private API and native gateway deployment bindings',
+    async () => {
+      const f = await prepare(16),
+        entry = f.make();
+      try {
+        const receipt = await entry.claim(await f.signer.token('network-plan-owner-16'));
+        const plan = createCompanyRuntimePlan({
+          policy: 'synthetic-company-runtime-plan-v1',
+          request: f.request,
+          receipt,
+          projectId,
+          privacyNoticeVersion: 'synthetic-notice-v1',
+          apiOrigin: 'https://private-api.example.invalid',
+          adminOrigin: 'https://staff.example.invalid',
+          features: { advisorProfiles: false, contactActions: true },
+        });
+        const api = JSON.parse(plan.serverEnvironment.api.HOSTED_API_CONFIG);
+        const gateway = JSON.parse(plan.serverEnvironment.web.NATIVE_CUSTOMER_GATEWAY_CONFIG);
+        const web = JSON.parse(plan.serverEnvironment.web.FIREBASE_BROWSER_CONFIG);
+        const admin = JSON.parse(plan.serverEnvironment.admin.FIREBASE_BROWSER_CONFIG);
+        for (const config of [api, gateway, web, admin]) {
+          assert.equal(config.tenantId, f.request.tenantId);
+          assert.equal(config.projectId, projectId);
+        }
+        assert.equal(api.applicationOrigin, gateway.apiOrigin);
+        assert.equal(web.applicationOrigin, gateway.applicationOrigin);
+        assert.equal(plan.mobilePublicBinding.gatewayOrigin, web.applicationOrigin);
+        assert.equal(
+          JSON.parse(plan.presentationEnvironment.TENANT_MANIFEST_JSON).brand.tenantId,
+          api.tenantId,
+        );
+        const stored = (
+          await owner.query(
+            'SELECT request, storage_root_id FROM app_private.company_onboarding WHERE operation_id=$1',
+            [f.request.operationId],
+          )
+        ).rows[0];
+        assert.equal(plan.ownerNamespaceBinding.rootId, stored.storage_root_id);
+        assert.deepEqual(plan.ownerNamespaceBinding.quotas, stored.request.quotas);
+        for (const original of [
+          f.encryptionKeyHex,
+          receipt.challenge,
+          f.request.ownerEmail,
+          receipt.ownerClaimedBy,
+        ])
+          assert.equal(JSON.stringify(plan).includes(original), false);
+      } finally {
+        entry.close();
         await f.close();
       }
     },
