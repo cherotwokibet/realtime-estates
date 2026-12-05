@@ -1,4 +1,5 @@
 'use client';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import { useEffect, useRef, useState } from 'react';
 import {
   validateCustomerDeletionReviewReceipt,
@@ -383,6 +384,12 @@ function DeletionTriageContent({ instanceId, scope, followUp }: Props) {
           {'disposition' in pending.command ? 'Retry the same decision' : 'Retry the same return'}
         </button>
       )}
+      <RecoveryFileControls
+        kind={'deletion-triage'}
+        label="deletion review"
+        recovery={recovery}
+        busy={busy}
+      />
     </section>
   );
 }

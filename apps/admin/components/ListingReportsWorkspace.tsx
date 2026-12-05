@@ -1,4 +1,5 @@
 'use client';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import { useEffect, useRef, useState } from 'react';
 import {
   validatePrivateOperationResolution,
@@ -352,6 +353,7 @@ function ReportsContent({ instanceId, scope }: Props) {
           </button>
         </div>
       )}
+      <RecoveryFileControls kind={'report'} label="report" recovery={recovery} busy={busy} />
     </section>
   );
 }

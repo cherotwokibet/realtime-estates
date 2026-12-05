@@ -7,6 +7,7 @@ import {
   type RecoveryKind,
   type RecoveryCommand,
 } from './private-recovery-contract.ts';
+import { readRecoveryFile } from './private-recovery-file.ts';
 import { createPrivateRecoveryClient } from './private-recovery-client.ts';
 import { createSealedRecoveryStore } from './private-recovery-store.ts';
 import { createPrivateWorkspaceGuard } from './private-workspace-guard.ts';
@@ -108,11 +109,13 @@ export function useSealedRecovery(
     [read],
   );
   const importRetained = useCallback(
-    (raw: string) =>
+    (input: string | File) =>
       read(async (signal) => {
         const r = current.current;
         if (!r || r.command) throw Error('Inspect the retained original first.');
         try {
+          const raw = typeof input === 'string' ? input : await readRecoveryFile(input, signal);
+          if (current.current !== r || signal.aborted) throw Error('Recovery cancelled.');
           const command = await r.store.importRetained(raw, signal);
           if (current.current !== r || signal.aborted) throw Error('Recovery cancelled.');
           r.command = command;

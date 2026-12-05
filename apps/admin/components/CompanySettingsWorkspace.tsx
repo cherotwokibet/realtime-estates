@@ -1,4 +1,5 @@
 'use client';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   validatePrivateOperationResolution,
@@ -13,7 +14,7 @@ import {
 } from '@realtor/domain';
 import PrivateWorkspaceBoundary from './PrivateWorkspaceBoundary.tsx';
 import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
-import { RECOVERY_MAX_WIRE_BYTES, type RecoveryScope } from '../lib/private-recovery-contract.ts';
+import { type RecoveryScope } from '../lib/private-recovery-contract.ts';
 import { readBrowserDecodedJson } from '../lib/browser-decoded-json.ts';
 const initial: CompanySettingsContent = {
   companyName: 'Synthetic agency',
@@ -238,37 +239,6 @@ function CompanySettingsContent({ initialState, instanceId, scope }: Props) {
       abort.current = null;
     }
   }
-  async function exportRecoveryFile() {
-    try {
-      const raw = await recovery.exportRetained();
-      const url = URL.createObjectURL(new Blob([raw], { type: 'application/json' }));
-      try {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'realtor-settings-recovery.json';
-        link.click();
-      } finally {
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-      }
-      setMessage(
-        'Encrypted recovery file saved. Keep it if you close this tab; the retained original has not been removed.',
-      );
-    } catch {
-      setMessage('Recovery file could not be saved. The retained original has not been removed.');
-    }
-  }
-  async function importRecoveryFile(file: File) {
-    try {
-      if (!Number.isSafeInteger(file.size) || file.size < 1 || file.size > RECOVERY_MAX_WIRE_BYTES)
-        throw Error('Bounded encrypted file required.');
-      await recovery.importRetained(await file.text());
-      setMessage('Encrypted original restored for inspection. No settings change was sent.');
-    } catch {
-      setMessage(
-        'Recovery file unavailable or different from this workspace. Keep the original file; no settings change was sent.',
-      );
-    }
-  }
   if (denied)
     return (
       <section role="alert">
@@ -383,38 +353,7 @@ function CompanySettingsContent({ initialState, instanceId, scope }: Props) {
             </button>
           </fieldset>
         </form>
-        <fieldset
-          aria-label="Encrypted recovery file"
-          disabled={!recovery.ready || recovery.busy || busy}
-        >
-          <legend>Keep an encrypted recovery file</legend>
-          <p>
-            To recover after closing this tab, save the encrypted original first. Restoring it
-            requires the same workspace and current admin access.
-          </p>
-          <label>
-            Restore encrypted settings recovery file
-            <input
-              type="file"
-              accept=".json,application/json"
-              disabled={!recovery.ready || recovery.busy || busy || pending !== null}
-              onChange={(event) => {
-                const file = event.currentTarget.files?.[0];
-                event.currentTarget.value = '';
-                if (file) void importRecoveryFile(file);
-              }}
-            />
-          </label>
-          {pending && (
-            <button
-              type="button"
-              disabled={!recovery.ready || recovery.busy || busy}
-              onClick={() => void exportRecoveryFile()}
-            >
-              Save encrypted recovery file
-            </button>
-          )}
-        </fieldset>
+        <RecoveryFileControls kind="settings" label="settings" recovery={recovery} busy={busy} />
         <button
           type="button"
           disabled={!recovery.ready || recovery.busy || busy}

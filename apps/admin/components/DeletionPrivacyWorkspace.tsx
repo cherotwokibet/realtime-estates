@@ -1,4 +1,5 @@
 'use client';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -413,6 +414,12 @@ function DeletionPrivacyContent({ instanceId, scope, processingPlanEnabled }: Pr
           )}
         </div>
       )}
+      <RecoveryFileControls
+        kind={'deletion-privacy'}
+        label="privacy decision"
+        recovery={recovery}
+        busy={busy}
+      />
     </section>
   );
 }

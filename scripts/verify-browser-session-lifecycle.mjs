@@ -20,7 +20,7 @@ import {
   markStaffWriteUncertain,
   serializeStaffWrite,
 } from '../apps/admin/lib/staff-write-attempt.ts';
-import { mkdtemp, readFile, access, mkdir } from 'node:fs/promises';
+import { mkdtemp, readFile, access, mkdir, readdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -1270,6 +1270,123 @@ async function tab(origin, path, kind, model) {
     close: () => send('Target.closeTarget', { targetId }),
   };
 }
+async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries, label = kind) {
+  const before = [sealedWrites, captureWrites, capturePosts, supportWrites];
+  const base = {
+    ...model,
+    originalEntries: undefined,
+    holdLease: false,
+    holdSealed: false,
+    holdCapture: false,
+    holdSupport: false,
+    allowChecking: true,
+    logouts: [],
+  };
+  const seeded = await tab(origin, path, kind, { ...base, originalEntries: entries });
+  const snapshot = (page) =>
+    page.evaljs(
+      'JSON.stringify(Object.entries(sessionStorage).filter(([k])=>k.startsWith("realtor.sealed-recovery.v1:")).sort())',
+    );
+  const ready = (page) =>
+    until(
+      () => page.evaljs("!!document.querySelector('input[type=file]:not(:disabled)')"),
+      label + ' file chooser ready',
+    );
+  const downloads = await mkdtemp(resolve(root, '.staging-artifacts/recovery-file529-'));
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
+  await until(
+    () =>
+      seeded.evaljs(
+        "!![...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save encrypted recovery file'&&!b.disabled)",
+      ),
+    label + ' export ready',
+  );
+  await seeded.cmd('Runtime.evaluate', {
+    expression:
+      "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Save encrypted recovery file').click()",
+    userGesture: true,
+  });
+  let file;
+  await until(async () => {
+    const files = (await readdir(downloads)).filter((n) => n.endsWith('.json'));
+    if (files.length !== 1) return false;
+    file = resolve(downloads, files[0]);
+    try {
+      return (await readFile(file, 'utf8')) === entries[0][1];
+    } catch {
+      return false;
+    }
+  }, label + ' actual encrypted file download');
+  assert.equal(await snapshot(seeded), JSON.stringify(entries));
+  await seeded.close();
+  const fresh = await tab(origin, path, kind, { ...base });
+  await ready(fresh);
+  assert.equal(await snapshot(fresh), '[]');
+  async function choose(page) {
+    const dom = await page.cmd('DOM.getDocument');
+    const input = await page.cmd('DOM.querySelector', {
+      nodeId: dom.root.nodeId,
+      selector: 'input[type=file]',
+    });
+    assert.ok(input.nodeId);
+    await page.cmd('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [file] });
+  }
+  await choose(fresh);
+  await until(
+    async () => (await snapshot(fresh)) === JSON.stringify(entries),
+    label + ' explicit same ciphertext import',
+  );
+  await until(
+    () =>
+      fresh.evaljs(
+        "document.body.innerText.includes('Encrypted original restored for inspection. No change was sent.')",
+      ),
+    label + ' import settled',
+  );
+  assert.equal(await fresh.evaljs("document.querySelector('input[type=file]').disabled"), true);
+  assert.deepEqual([sealedWrites, captureWrites, capturePosts, supportWrites], before);
+  assert.deepEqual(fresh.errors, []);
+  await fresh.close();
+  evidence.tests.push(
+    'admin/' +
+      label +
+      ': actual ciphertext download survives target closure and explicit new-target file import with no mutation or replacement',
+  );
+  const late = await tab(origin, path, kind, { ...base });
+  await ready(late);
+  await late.evaljs(
+    '(()=>{const original=File.prototype.text;File.prototype.text=function(){return original.call(this).then(raw=>new Promise(resolve=>{globalThis.__releaseFile529=()=>resolve(raw)}))}})()',
+  );
+  await choose(late);
+  await until(
+    () => late.evaljs("typeof globalThis.__releaseFile529==='function'"),
+    label + ' file text held',
+  );
+  await late.evaljs(
+    "(()=>{const c=new BroadcastChannel('realtor-hosted-auth-v1');c.postMessage({type:'auth-changed',reason:'signing-out'});c.close()})()",
+  );
+  await until(
+    () => late.evaljs("!document.querySelector('input[type=file]')"),
+    label + ' file reader unmounted on logout',
+  );
+  await late.evaljs('globalThis.__releaseFile529()');
+  await pause(100);
+  assert.equal(await snapshot(late), '[]');
+  assert.equal(
+    await late.evaljs(
+      "document.body.innerText.includes('Encrypted original restored for inspection')",
+    ),
+    false,
+  );
+  assert.deepEqual([sealedWrites, captureWrites, capturePosts, supportWrites], before);
+  assert.deepEqual(late.errors, []);
+  await late.close();
+  evidence.tests.push(
+    'admin/' +
+      label +
+      ': logout aborts held File.text and late completion cannot populate storage or repaint recovery',
+  );
+}
 try {
   await mkdir(resolve(root, '.staging-artifacts'), { recursive: true });
   const profile = await mkdtemp(resolve(root, '.staging-artifacts/session-browser470-'));
@@ -2084,6 +2201,7 @@ try {
     assert.equal(sealedWrites, writesBefore + 1);
     assert.deepEqual(t.errors, []);
     await t.close();
+    await verifyRecoveryFileTransfer529(sealedOrigin, path, kind, model, entries);
     evidence.tests.push(
       'admin/' +
         kind +
@@ -2384,6 +2502,7 @@ try {
     assert.equal(sealedWrites, before + 1);
     assert.deepEqual(t.errors, []);
     await t.close();
+    await verifyRecoveryFileTransfer529(sealedOrigin, path, kind, model, entries, variant);
     evidence.tests.push(
       'admin/' +
         variant +
@@ -2681,7 +2800,7 @@ try {
       kind + ' form ready',
     );
     await page.evaljs(
-      `(()=>{const values=['Synthetic Capture','synthetic@example.test'];document.querySelectorAll('section.intake-card input:not([type=checkbox])').forEach((e,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,values[i]);e.dispatchEvent(new Event('input',{bubbles:true}));});const e=document.querySelector('section.intake-card textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'PRIVATE_CAPTURE_CANARY');e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('section.intake-card input[type=checkbox]').click();})()`,
+      `(()=>{const values=['Synthetic Capture','synthetic@example.test'];document.querySelectorAll('section.intake-card input:not([type=checkbox]):not([type=file])').forEach((e,i)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,values[i]);e.dispatchEvent(new Event('input',{bubbles:true}));});const e=document.querySelector('section.intake-card textarea');Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,'PRIVATE_CAPTURE_CANARY');e.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('section.intake-card input[type=checkbox]').click();})()`,
     );
     await waitButton(page, 'Save synthetic enquiry →');
     const before = captureWrites,
@@ -2720,6 +2839,7 @@ try {
     assert.equal(captureWrites, before + 1);
     assert.deepEqual(page.errors, []);
     await page.close();
+    await verifyRecoveryFileTransfer529(sealedOrigin, path, kind, base, entries);
     evidence.tests.push(
       'admin/' +
         kind +
@@ -3103,6 +3223,7 @@ try {
     await until(first.visible, 'support authorized retained original');
     assert.equal(await snap(first), bytes);
     await first.close();
+    await verifyRecoveryFileTransfer529(sealedOrigin, '/support', 'support', base, entries);
     evidence.tests.push(
       'admin/support: held initial current-admin observation prevents private form and original mounting',
     );

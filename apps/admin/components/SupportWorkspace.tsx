@@ -1,4 +1,5 @@
 'use client';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   PLATFORM_SUPPORT_UUID,
@@ -466,6 +467,12 @@ function SupportWorkspaceBody({
             </ol>
           </article>
         )}
+        <RecoveryFileControls
+          kind="support-consent"
+          label="support approval"
+          recovery={recovery}
+          busy={busy}
+        />
       </section>
       <section aria-label="Separate operator view">
         <h2>Separate operator view</h2>

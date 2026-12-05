@@ -1,4 +1,5 @@
 'use client';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import { useState } from 'react';
 import { validateStaffCaptureCommand, type StaffCaptureCommand } from '@realtor/api-client';
 import PrivateWorkspaceBoundary from './PrivateWorkspaceBoundary.tsx';
@@ -241,6 +242,12 @@ function CaptureContent({ scope, actor }: Props) {
         Restarting the preview or closing the tab can make recovery unavailable; do not replace an
         unresolved original.
       </p>
+      <RecoveryFileControls
+        kind={actor === 'admin' ? 'capture-admin' : 'capture-agent'}
+        label="enquiry"
+        recovery={recovery}
+        busy={status === 'sending'}
+      />
     </section>
   );
 }
