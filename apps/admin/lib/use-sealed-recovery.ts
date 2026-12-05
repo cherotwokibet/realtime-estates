@@ -96,6 +96,43 @@ export function useSealedRecovery(
       if (current.current === r) setBusy(false);
     }
   }, []);
+  const exportRetained = useCallback(
+    () =>
+      read(async (signal) => {
+        const r = current.current;
+        if (!r) throw Error('Recovery is not ready.');
+        const raw = await r.store.exportRetained(signal);
+        if (current.current !== r || signal.aborted) throw Error('Recovery cancelled.');
+        return raw;
+      }),
+    [read],
+  );
+  const importRetained = useCallback(
+    (raw: string) =>
+      read(async (signal) => {
+        const r = current.current;
+        if (!r || r.command) throw Error('Inspect the retained original first.');
+        try {
+          const command = await r.store.importRetained(raw, signal);
+          if (current.current !== r || signal.aborted) throw Error('Recovery cancelled.');
+          r.command = command;
+          setPending(command);
+          setError(
+            'The encrypted original was restored. Inspect its saved outcome before another change.',
+          );
+        } catch (error) {
+          if (current.current === r) {
+            r.ready = false;
+            setReady(false);
+            setError(
+              'Recovery file could not be verified. Keep the file and retry recovery after checking access/configuration.',
+            );
+          }
+          throw error;
+        }
+      }),
+    [read],
+  );
   const execute = useCallback(
     async (
       input: unknown,
@@ -159,6 +196,8 @@ export function useSealedRecovery(
     error,
     read,
     execute,
+    exportRetained,
+    importRetained,
     resolve: (input: unknown) =>
       execute(input, (command, signal) =>
         createPrivateRecoveryClient(scope, kind).resolve(command, signal),

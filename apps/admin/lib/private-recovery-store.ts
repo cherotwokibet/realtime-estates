@@ -104,6 +104,47 @@ export function createSealedRecoveryStore(
         return record;
       });
     },
+    exportRetained(caller?: AbortSignal) {
+      return active(caller, async (signal) => {
+        const raw = storage.getItem(key),
+          record = decode(raw);
+        if (!record) throw Error('Retained original unavailable.');
+        const command = recoveryCommand(kind, await codec.open(record, signal));
+        if (
+          signal.aborted ||
+          guard.cleared ||
+          storage.getItem(key) !== raw ||
+          command.operationId !== record.operationId
+        )
+          throw Error('Recovery cancelled.');
+        // Export the exact sealed original only. No key, command, release or write dispatch.
+        return JSON.stringify(record);
+      });
+    },
+    importRetained(raw: string, caller?: AbortSignal) {
+      return active(caller, async (signal) => {
+        const record = decode(raw);
+        if (!record) throw Error('Encrypted recovery file required.');
+        const before = storage.getItem(key),
+          existing = decode(before);
+        if (existing && JSON.stringify(existing) !== JSON.stringify(record))
+          throw Error('A different original is already retained.');
+        const command = recoveryCommand(kind, await codec.open(record, signal));
+        if (
+          signal.aborted ||
+          guard.cleared ||
+          storage.getItem(key) !== before ||
+          command.operationId !== record.operationId
+        )
+          throw Error('Recovery cancelled.');
+        if (before === null) {
+          const canonical = JSON.stringify(record);
+          storage.setItem(key, canonical);
+          if (storage.getItem(key) !== canonical) throw Error('Recovery readback unavailable.');
+        }
+        return command;
+      });
+    },
     releaseConfirmed(input: unknown, receipt: unknown, caller?: AbortSignal) {
       const command = recoveryCommand(kind, input),
         confirmed = recoveryReceipt(scope, kind, command, receipt);

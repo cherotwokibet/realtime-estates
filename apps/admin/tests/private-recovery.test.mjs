@@ -616,3 +616,130 @@ for (const [kind, command] of [
     },
   );
 }
+
+test('encrypted recovery file crosses destroyed tab storage through the real BFF codec only after current admin authorization, without resealing or dispatching a mutation', async () => {
+  let role = 'admin',
+    seals = 0;
+  const transport = async (url, init) => {
+    const action = url.split('/').at(-1);
+    if (action === 'seal') seals++;
+    return privateRecoveryRequest(
+      request('settings', action, JSON.parse(init.body)),
+      'settings',
+      action,
+      env,
+      async (apiUrl) => {
+        assert.equal(new URL(apiUrl).pathname, '/v2/staff/session-lease');
+        return Response.json(lease({ role }));
+      },
+    );
+  };
+  const codec = createPrivateRecoveryClient(scope, 'settings', transport),
+    firstMemory = memory(),
+    first = createSealedRecoveryStore(firstMemory, scope, 'settings', codec);
+  await first.retain(settings);
+  const raw = await first.exportRetained(),
+    envelope = JSON.parse(raw);
+  assert.doesNotMatch(raw, /PRIVATE_RECOVERY_CANARY|companyName|signature|storageKey/);
+  assert.equal(raw.includes(key), false);
+  const saved = [...firstMemory.map];
+  assert.deepEqual([...firstMemory.map], saved);
+  first.dispose();
+  firstMemory.map.clear();
+  const deniedMemory = memory();
+  role = 'agent';
+  const denied = createSealedRecoveryStore(deniedMemory, scope, 'settings', codec);
+  await assert.rejects(denied.importRetained(raw));
+  assert.equal(deniedMemory.map.size, 0);
+  denied.dispose();
+  role = 'admin';
+  const nextMemory = memory(),
+    next = createSealedRecoveryStore(nextMemory, scope, 'settings', codec);
+  assert.deepEqual(await next.importRetained(raw), recoveryCommand('settings', settings));
+  assert.equal(seals, 1);
+  assert.equal(JSON.parse([...nextMemory.map.values()][0]).sealed, envelope.sealed);
+  assert.deepEqual(await next.load(), recoveryCommand('settings', settings));
+  assert.deepEqual(await next.importRetained(raw), recoveryCommand('settings', settings));
+  next.dispose();
+});
+
+test('recovery file import rejects scope/key/tamper/duplicate/size and competing originals while preserving retained bytes', async () => {
+  const cipher = createPrivateRecoveryCipher(key),
+    codec = {
+      seal: async (c) => cipher.seal(scope, 'settings', c),
+      open: async (e) => cipher.open(scope, 'settings', e),
+    };
+  const raw = JSON.stringify(cipher.seal(scope, 'settings', settings));
+  for (const bad of [
+    'x'.repeat(180001),
+    raw.replace('"policy":', '"policy":"duplicate","policy":'),
+    JSON.stringify({ ...JSON.parse(raw), scope: { ...scope, actorId: id(12) } }),
+    JSON.stringify({ ...JSON.parse(raw), sealed: 'x'.repeat(48) }),
+    JSON.stringify({ ...JSON.parse(raw), command: settings }),
+  ]) {
+    const slot = memory(),
+      store = createSealedRecoveryStore(slot, scope, 'settings', codec);
+    await assert.rejects(store.importRetained(bad));
+    assert.equal(slot.map.size, 0);
+    store.dispose();
+  }
+  const wrong = memory(),
+    wrongStore = createSealedRecoveryStore(wrong, scope, 'settings', {
+      ...codec,
+      open: async (e) => createPrivateRecoveryCipher('0d'.repeat(32)).open(scope, 'settings', e),
+    });
+  await assert.rejects(wrongStore.importRetained(raw));
+  assert.equal(wrong.map.size, 0);
+  wrongStore.dispose();
+  const slot = memory(),
+    store = createSealedRecoveryStore(slot, scope, 'settings', codec);
+  await store.retain({ ...settings, operationId: id(528102) });
+  const before = [...slot.map];
+  await assert.rejects(store.importRetained(raw));
+  assert.deepEqual([...slot.map], before);
+  store.dispose();
+});
+
+test('recovery transfer refuses late open after disposal or competing storage changes and refuses failed import readback', async () => {
+  const cipher = createPrivateRecoveryCipher(key),
+    raw = JSON.stringify(cipher.seal(scope, 'settings', settings));
+  for (const mode of ['dispose', 'change']) {
+    const slot = memory();
+    let release, entered;
+    const started = new Promise((r) => (entered = r)),
+      blocked = new Promise((r) => (release = r));
+    const store = createSealedRecoveryStore(slot, scope, 'settings', {
+      seal: async (c) => cipher.seal(scope, 'settings', c),
+      open: async (e) => {
+        entered();
+        await blocked;
+        return cipher.open(scope, 'settings', e);
+      },
+    });
+    const work = store.importRetained(raw);
+    await started;
+    if (mode === 'dispose') store.dispose();
+    else
+      slot.setItem(
+        'realtor.sealed-recovery.v1:settings:' +
+          scope.instanceId +
+          ':' +
+          scope.tenantId +
+          ':' +
+          scope.actorId,
+        'foreign',
+      );
+    const rejected = assert.rejects(work);
+    release();
+    await rejected;
+    assert.equal([...slot.map.values()].includes(raw), false);
+    store.dispose();
+  }
+  const slot = { getItem: () => null, setItem: () => {}, removeItem: () => {} };
+  const store = createSealedRecoveryStore(slot, scope, 'settings', {
+    seal: async (c) => cipher.seal(scope, 'settings', c),
+    open: async (e) => cipher.open(scope, 'settings', e),
+  });
+  await assert.rejects(store.importRetained(raw));
+  store.dispose();
+});

@@ -23,6 +23,8 @@ test('settings SSR labels approval, version, bounded history and recovery limits
     }),
   );
   assert.match(html, /Company name/);
+  assert.match(html, /Restore encrypted settings recovery file/);
+  assert.match(html, /same workspace and current admin access/);
   assert.match(html, /I have reviewed the preview/);
   assert.match(html, /UNSAVED BRAND PREVIEW/);
   assert.match(html, /Latest20 records/);

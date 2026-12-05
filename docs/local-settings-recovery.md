@@ -30,3 +30,9 @@ Same-tab sessionStorage can survive reload and server process restart at the sam
 ## Verified browser path
 
 `node scripts/verify-settings-recovery-browser.mjs` creates its own marked synthetic directory and fresh Chromium profile, uses the maintained launcher through owned child-process IPC, and never intercepts network responses. It deliberately corrupts one successful settings reply after commit, verifies ciphertext-only sessionStorage, gracefully replaces the entire API launcher and Next processes, reloads the same browser tab, refuses current SQL-role loss, restores current admin authority, inspects the exact original receipt and verifies release with one ledger record and no recovery POST. The failed first harness attempt is retained; exact current proof is in the dated restart491 evidence. This is not a closed-tab, crash or production/provider acceptance claim.
+
+## Explicit recovery file candidate528
+
+The settings workspace can explicitly download its retained encrypted original before closing a tab. In a new tab under the same current actor/company/instance, choose Restore encrypted settings recovery file, then inspect the original outcome before another write. Import is bounded and rechecks current BFF authority/key/scope; it cannot replace a competing original, reseal it or send a settings mutation. Export keeps the session original until exact receipt confirmation. No plaintext command or server key is downloaded, and no localStorage copy or legacy migration is introduced. Keep the file and server custody; loss of either is not silently repaired. See settings-recovery-file.md.
+
+Checkpoint528 has local compilation,20 focused recovery reports,717 full admin reports and54 UI reports passed. Actual new browser target-close/file restore is authored for the existing CI rehearsal but not yet run. No Windows closed-tab, hosted, provider, crash, device or whole05-7 acceptance is inferred from these local tests.

@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
-import { access, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
+import { access, mkdir, readFile, writeFile, rm, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { initializeOwnedSettingsRecovery } from './settings-recovery-preview.mjs';
 import { ownedLedgerRoot } from '../apps/api/dev/recovery-ledger-preview.mjs';
 import { ledgerTestProtection } from '../apps/admin/tests/helpers/recovery-ledger-protection.mjs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 const arguments491 = process.argv.slice(2);
 assert.ok(
   arguments491.length === 0 || (arguments491.length === 1 && arguments491[0] === '--stdout-only'),
@@ -248,8 +248,8 @@ try {
         wire.push({ path: u.pathname, status: m.params.response.status });
     }
   });
-  const browser = (await send('Browser.getVersion', {}, undefined)).product,
-    target = (await send('Target.createTarget', { url: 'about:blank' }, undefined)).targetId;
+  const browser = (await send('Browser.getVersion', {}, undefined)).product;
+  let target = (await send('Target.createTarget', { url: 'about:blank' }, undefined)).targetId;
   session = (await send('Target.attachToTarget', { targetId: target, flatten: true }, undefined))
     .sessionId;
   await send('Page.enable');
@@ -257,6 +257,17 @@ try {
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
   await send('Page.navigate', { url: preview.current.origin + '/settings' });
+  await until(async () => {
+    try {
+      return await evaluate(
+        'location.href === ' +
+          JSON.stringify(preview.current.origin + '/settings') +
+          ' && document.readyState === "complete" && !!document.body',
+      );
+    } catch {
+      return false;
+    }
+  }, 'fresh requested document in new target');
   await until(
     () =>
       evaluate(
@@ -298,6 +309,30 @@ try {
   checks.push(
     'Committed malformed reply502 retains ciphertext-only original in actual sessionStorage.',
   );
+  const downloads = join(bundle.root, 'recovery-file-downloads');
+  await mkdir(downloads);
+  await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads }, null);
+  await click('Save encrypted recovery file');
+  let exportedFile, exportedRaw;
+  await until(async () => {
+    const files = (await readdir(downloads)).filter((x) => x.endsWith('.json'));
+    if (files.length !== 1) return false;
+    exportedFile = join(downloads, files[0]);
+    try {
+      exportedRaw = await readFile(exportedFile, 'utf8');
+      return JSON.parse(exportedRaw).sealed === envelope.sealed;
+    } catch {
+      return false;
+    }
+  }, 'actual encrypted recovery file download');
+  assert.ok(!exportedRaw.includes(canary));
+  assert.equal(JSON.stringify(JSON.parse(exportedRaw)), JSON.stringify(envelope));
+  assert.deepEqual(await evaluate(storage), retained);
+  assert.equal(await preview.writes(), 1);
+  const exportedFileSha256 = createHash('sha256').update(exportedRaw).digest('hex');
+  checks.push(
+    'Explicit UI download contains only the exact encrypted original and leaves the uncertain tab original retained.',
+  );
   const before = preview.current;
   assert.equal((await rpc('refuse-control', { root: bundle.root })).refused, true);
   assert.equal(preview.current.nextPid, before.nextPid);
@@ -336,6 +371,53 @@ try {
   assert.equal(await preview.writes(), 0);
   checks.push(
     'Restored current admin explicitly reopens the same original without changing its operation or key namespace.',
+  );
+  await send('Target.closeTarget', { targetId: target }, null);
+  target = (await send('Target.createTarget', { url: 'about:blank' }, null)).targetId;
+  session = (await send('Target.attachToTarget', { targetId: target, flatten: true }, null))
+    .sessionId;
+  await send('Page.enable');
+  await send('Runtime.enable');
+  await send('Network.enable');
+  await send('Page.navigate', { url: preview.current.origin + '/settings' });
+  await until(
+    async () => (await evaluate(visible)).includes('Company content and branding'),
+    'fresh tab settings',
+  );
+  assert.equal(Object.keys(await evaluate(storage)).length, 0);
+  assert.equal(await evaluate(pendingVisible), false);
+  assert.equal(await preview.writes(), 0);
+  checks.push(
+    'Closing the original browser target removes its session slot; a genuinely new target does not invent or automatically restore an original.',
+  );
+  await preview.restart({ membershipRole: 'agent' });
+  await reload();
+  await until(
+    async () => (await evaluate(visible)).includes('Company settings unavailable'),
+    'new tab current role denial',
+  );
+  assert.ok(!(await evaluate(visible)).includes(canary));
+  assert.equal(await readFile(exportedFile, 'utf8'), exportedRaw);
+  await preview.restart({ membershipRole: 'admin' });
+  await reload();
+  await until(
+    () => evaluate("!!document.querySelector('input[type=file]:not(:disabled)')"),
+    'authorized recovery file input',
+  );
+  assert.equal(Object.keys(await evaluate(storage)).length, 0);
+  const dom = await send('DOM.getDocument'),
+    input = await send('DOM.querySelector', {
+      nodeId: dom.root.nodeId,
+      selector: 'input[type=file]',
+    });
+  assert.ok(input.nodeId);
+  await send('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [exportedFile] });
+  await until(() => evaluate(pendingVisible), 'explicit file restoration after closed tab');
+  assert.deepEqual(await evaluate(storage), retained);
+  assert.equal(await preview.writes(), 0);
+  assert.equal((await preview.inspect()).count, 1);
+  checks.push(
+    'Fresh current SQL admin authority and explicit file selection restore the exact encrypted original in the new tab, with one ledger record and no mutation POST.',
   );
   await click('Inspect original result');
   await until(
@@ -379,14 +461,16 @@ try {
     actualNextProcessRestartVerified: true,
     freshDocumentAfterEachReloadVerified: true,
     powerLossOrCrashVerified: false,
-    closedTabRestoreVerified: false,
+    closedTabRestoreVerified: true,
+    explicitEncryptedFileExportImportVerified: true,
+    exportedFileSha256,
     managedProviderVerified: false,
     nativeDeviceVerified: false,
     plaintextMigrationVerified: false,
   };
   if (!stdoutOnly491)
     await writeFile(
-      new URL('../docs/evidence/2026-11-22-restart491-browser.json', import.meta.url),
+      new URL('../docs/evidence/2026-12-05-recovery528-browser.json', import.meta.url),
       JSON.stringify(evidence, null, 2) + '\n',
     );
   console.log(JSON.stringify(evidence));
