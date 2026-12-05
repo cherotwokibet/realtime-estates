@@ -1,3 +1,7 @@
+## 5 December2026 runtime command update
+
+The current entry accepts canonical https://securetoken.google.com/<projectId> issuers in addition to legacy HTTPS .invalid issuers. runtime-plan and prepare-media are also supported; runtime-plan has one additional exact runtime field. See company-owner-runtime-commands.md for the current contract, active-original SQL binding checks, explicit proposal installation and recovery limitations. The historical515 contract/results below remain dated evidence. New525 fresh-process PostgreSQL CI47478690214 is pending; local eleven-report and owned-browser checks passed. Whole10-2 remains open pending full CI and integration review.
+
 # Maintained synthetic company owner command
 
 4 December 2026. Candidate continuation of task 10-2. No account enrollment, real invitation delivery, paid provisioning or production activation is performed. Billing stays disabled.

@@ -1,3 +1,5 @@
+import { launchOwnerBrowserBackend } from '../../apps/api/tests/owner-browser-backend-process.mjs';
+import { reserveLoopbackPort } from '../../scripts/loopback-port.mjs';
 import { invokeCompanyOwnerEntry } from '../../apps/api/tests/company-owner-command-process.mjs';
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
@@ -550,6 +552,115 @@ export async function verifyCompanyOwnerRecipientPostgres(
         await refused('prepare-media');
       } finally {
         entry.close();
+        await f.close();
+      }
+    },
+  );
+  await t.test(
+    'actual private-stdin owner backend starts with three isolated PostgreSQL logins and preserves opaque login state across a fresh process restart without owner activation',
+    async () => {
+      const f = await prepare(18),
+        app = await reserveLoopbackPort(),
+        listener = await reserveLoopbackPort();
+      let one, two;
+      const apiUrl = new URL(provisionUrl),
+        identityUrl = new URL(provisionUrl);
+      apiUrl.username = 'staging_ci_runtime';
+      apiUrl.password = 'synthetic-ci-runtime-only';
+      identityUrl.username = 'staging_ci_identity_auth';
+      identityUrl.password = 'synthetic-ci-browser-only';
+      const envelope = {
+        policy: 'synthetic-owner-browser-backend-entry-v1',
+        applicationOrigin: 'http://127.0.0.1:' + app.port,
+        backendOrigin: 'http://127.0.0.1:' + listener.port,
+        transportToken: randomBytes(32).toString('hex'),
+        projectId,
+        request: f.request,
+        invitationDecision: null,
+        encryptionKeyHex: f.encryptionKeyHex,
+        browserEncryptionKeyHex: randomBytes(32).toString('hex'),
+        provisioningDatabaseUrl: provisionUrl,
+        apiDatabaseUrl: apiUrl.href,
+        identityDatabaseUrl: identityUrl.href,
+      };
+      const headers = {
+        origin: envelope.applicationOrigin,
+        'x-owner-application-origin': envelope.applicationOrigin,
+        'x-owner-preview-token': envelope.transportToken,
+        'content-type': 'application/json',
+      };
+      try {
+        await listener.release();
+        one = await launchOwnerBrowserBackend(envelope);
+        assert.equal(one.receipt.policy, 'synthetic-owner-browser-backend-ready-v1');
+        assert.equal(one.receipt.tenantId, f.request.tenantId);
+        assert.equal(
+          (
+            await fetch(envelope.backendOrigin + '/auth/login', {
+              method: 'POST',
+              headers: { ...headers, 'x-owner-preview-token': '0'.repeat(64) },
+              body: '{}',
+            })
+          ).status,
+          503,
+        );
+        const login = await fetch(envelope.backendOrigin + '/auth/login', {
+          method: 'POST',
+          headers,
+          body: '{}',
+        });
+        assert.equal(login.status, 200);
+        assert.equal((await login.json()).policy, 'firebase-browser-login-v1');
+        assert.ok(login.headers.getSetCookie().some((x) => x.includes('HttpOnly')));
+        const saved = (
+          await owner.query(
+            "SELECT key,sealed,state_hash,expires_at FROM identity.browser_state WHERE kind='login' ORDER BY key",
+          )
+        ).rows;
+        assert.ok(saved.length > 0);
+        await one.stop();
+        two = await launchOwnerBrowserBackend(envelope);
+        assert.deepEqual(two.receipt, one.receipt);
+        assert.deepEqual(
+          (
+            await owner.query(
+              "SELECT key,sealed,state_hash,expires_at FROM identity.browser_state WHERE kind='login' ORDER BY key",
+            )
+          ).rows,
+          saved,
+        );
+        assert.equal(
+          (await fetch(envelope.backendOrigin + '/auth/session', { headers })).status,
+          200,
+        );
+        assert.equal(
+          (
+            await owner.query(
+              'SELECT owner_claimed_by FROM app_private.company_onboarding WHERE operation_id=$1',
+              [f.request.operationId],
+            )
+          ).rows[0].owner_claimed_by,
+          null,
+        );
+        for (const child of [one, two]) {
+          const output = child.output();
+          assert.equal(output.stderr, '');
+          for (const secret of [
+            envelope.encryptionKeyHex,
+            envelope.browserEncryptionKeyHex,
+            envelope.transportToken,
+            provisionUrl,
+            apiUrl.href,
+            identityUrl.href,
+            f.request.ownerEmail,
+          ])
+            assert.equal(output.stdout.includes(secret), false);
+        }
+      } finally {
+        await one?.stop();
+        await two?.stop();
+        await listener.release();
+        await app.release();
         await f.close();
       }
     },

@@ -1,3 +1,7 @@
+## Final525 verification - 5 December2026 EAT
+
+Sourcecf47427a0f7050c762f08f10b4b150ca27dd6fee passed all seven CI47478690214 jobs,74 actual PostgreSQL reports including the new private-stdin runtime/media recovery case, Linux owner-browser checks and clean-source container verification. Full proof: evidence/2026-12-05-onboarding525.json. The local/pending text below is the dated pre-CI record published in private dashboard428; the new backend launcher526 is separately under verification. Whole10-2 remains open pending complete maintained handoff/recovery review and that launcher verification.
+
 # Maintained owner runtime and media commands
 
 5 December 2026. Synthetic-only follow-on to the private-stdin owner automation. Billing remains disabled. This is an owned local rehearsal, not managed deployment or Google enrollment evidence.

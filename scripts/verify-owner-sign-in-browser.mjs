@@ -6,14 +6,11 @@ import { mkdtemp, readFile, access, realpath, rm, writeFile, mkdir } from 'node:
 import { tmpdir } from 'node:os';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomBytes, timingSafeEqual } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { reserveLoopbackPort } from './loopback-port.mjs';
 import { createDevelopmentServer } from '../apps/api/dist/http.js';
-import { createCompanyOwnerRecipientHttp } from '../apps/api/dist/company-owner-recipient-http.js';
-import { createFirebaseBrowserIdentity } from '../apps/api/dist/firebase-browser-identity.js';
+import { createOwnerBrowserBackend } from '../apps/api/dist/owner-browser-backend.js';
 import { createPostgresBrowserIdentityStore } from '../apps/api/dist/browser-identity-store.js';
-import { createFirebaseTokenVerifier } from '../apps/api/dist/firebase-identity.js';
-import { createFirebaseApiActorResolver } from '../apps/api/dist/hosted-api.js';
 import {
   firebaseOwnerFixture,
   ownedFirebaseSigner,
@@ -108,9 +105,18 @@ try {
   await f.db.exec(
     await readFile(join(root, 'database/proposals/firebase-api-binding-lookup.sql'), 'utf8'),
   );
-  owner = createCompanyOwnerRecipientHttp({
-    mode: 'synthetic-owner-recipient-http-v1',
-    origin,
+  const hopKey = randomBytes(32).toString('hex');
+  backend = createDevelopmentServer(async (request) =>
+    owner ? owner.handle(request) : Response.json({ error: 'UNAVAILABLE' }, { status: 503 }),
+  );
+  backend.listen(0, '127.0.0.1');
+  await once(backend, 'listening');
+  const upstreamOrigin = 'http://127.0.0.1:' + backend.address().port;
+  owner = createOwnerBrowserBackend({
+    mode: 'synthetic-owner-browser-backend-v1',
+    applicationOrigin: origin,
+    backendOrigin: upstreamOrigin,
+    transportToken: hopKey,
     recipient: {
       mode: 'synthetic-owner-recipient-original-v1',
       request: f.request,
@@ -120,48 +126,8 @@ try {
       provisioningDatabase: f.provisioningDatabase,
       companyDatabase: f.companyDatabase,
     },
+    store: createPostgresBrowserIdentityStore(f.db, randomBytes(32).toString('hex')),
   });
-  const bridge = createFirebaseBrowserIdentity(
-    {
-      projectId,
-      tenantId: f.request.tenantId,
-      applicationOrigin: origin,
-      allowLoopbackHttpForTests: true,
-    },
-    createPostgresBrowserIdentityStore(f.db, randomBytes(32).toString('hex')),
-    createFirebaseTokenVerifier(
-      { projectId },
-      createFirebaseApiActorResolver(f.companyDatabase, f.request.tenantId),
-      signer.identityOptions,
-    ),
-  );
-  const hopKey = randomBytes(32).toString('hex');
-  backend = createDevelopmentServer(async (request) => {
-    const supplied = request.headers.get('x-owner-preview-token') ?? '';
-    if (
-      supplied.length !== hopKey.length ||
-      !timingSafeEqual(Buffer.from(supplied), Buffer.from(hopKey)) ||
-      request.headers.get('x-owner-application-origin') !== origin
-    )
-      return Response.json({ error: 'UNAVAILABLE' }, { status: 403 });
-    const pathname = new URL(request.url).pathname,
-      headers = new Headers({ origin });
-    for (const name of ['content-type', 'authorization', 'cookie', 'x-csrf-token']) {
-      const value = request.headers.get(name);
-      if (value !== null) headers.set(name, value);
-    }
-    const normalized = new Request(origin + pathname, {
-      method: request.method,
-      headers,
-      ...(request.method === 'POST' ? { body: await request.text() } : {}),
-    });
-    return pathname.startsWith('/owner-invitation/')
-      ? owner.handle(normalized)
-      : bridge.handle(normalized);
-  });
-  backend.listen(0, '127.0.0.1');
-  await once(backend, 'listening');
-  const upstreamOrigin = 'http://127.0.0.1:' + backend.address().port;
   const inherited = Object.fromEntries(
     Object.entries(process.env).filter(
       ([key]) =>
