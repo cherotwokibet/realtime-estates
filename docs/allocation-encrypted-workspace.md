@@ -1,0 +1,13 @@
+# Encrypted allocation screens and explicit migration532
+
+The ordinary local admin allocation screens now use the shared encrypted recovery store. New writes retain and read back a complete encrypted command before dispatch. Restoring or importing an original never allocates new IDs, sends a mutation or substitutes current draft facts. Successor originals must match the listing workspace even after the latest revision has become a nonterminal draft.
+
+A known canonical legacy original locks new allocation. The explicit Encrypt retained legacy original action checks current authority, retains the full command as ciphertext, opens and compares it, and only then calls the existing exact legacy verify/clear operation. Unknown, corrupt, foreign-scope, other-listing and competing records are preserved. Cancellation, changed raw originals, denied access, quota and readback failure refuse migration. The action can be stopped while pending. Partial migration can leave both copies; retry recovery and inspect them instead of guessing an outcome.
+
+Send exact original is explicit. An uncertain result keeps the encrypted original and offers GET recovery or deliberate identical replay. Only a receipt matching the complete command, actor and listing releases ciphertext. Only that confirmed receipt enables a fresh current-draft navigation. Unsaved prepared facts can be discarded; restoring, importing and reloading do not generate identifiers. A newly appearing known legacy original is rechecked before preparation and dispatch.
+
+The shared file controls export ciphertext without removing the original and import only under current authority into an empty compatible slot. The workspace navigation guard permits its own Blob download while retaining protection against leaving an uncertain operation. It must not block the encrypted export itself.
+
+This remains the explicit owned synthetic local admin mode introduced in531. Billing is disabled. Agent-role loss denies this admin recovery surface; role parity for other allocation surfaces, hosted/provider sessions, native storage, abrupt crash/power-loss and complete private-cache acceptance are separate checks. No vendor or live records are migrated. Whole05-7 and all14 launch gates remain open.
+
+Verification in progress: focused migration/recovery12 reports, full Windows admin741 and UI56 passed before the download fix; four actual Windows DPAPI signed SQL-backed browser profiles exercise creation/successor with new or migrated originals. Initial input-event, frozen-fixture and role-boundary harness failures are retained, as is the actual blocked-download failure. Final exact-source CI and strict lifecycle proof are still required; this document does not assert a new full acceptance gate.

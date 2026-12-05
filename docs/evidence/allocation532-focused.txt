@@ -1,0 +1,44 @@
+✔ allocation-creation: explicit migration preserves full supported Unicode original and other slots, verifies encrypted readback before clearing legacy (24.4171ms)
+✖ allocation-creation: authority, cancellation, quota, corrupt legacy and competing ciphertext never erase the known original (4.5667ms)
+✔ allocation-creation: changed legacy bytes during encrypted readback preserve both originals and refuse migration (2.0761ms)
+✔ allocation-creation: foreign scope, wrong target and missing explicit policy do not touch retained bytes (0.9653ms)
+✔ allocation-successor: explicit migration preserves full supported Unicode original and other slots, verifies encrypted readback before clearing legacy (15.4507ms)
+✖ allocation-successor: authority, cancellation, quota, corrupt legacy and competing ciphertext never erase the known original (2.3836ms)
+✔ allocation-successor: changed legacy bytes during encrypted readback preserve both originals and refuse migration (1.2918ms)
+✔ allocation-successor: foreign scope, wrong target and missing explicit policy do not touch retained bytes (0.3925ms)
+✔ allocation-creation: ciphertext roundtrip, isolated bounds, tamper refusal and exact receipt retirement (42.106ms)
+✔ allocation-creation: opt-in, bounded parsing and current authority; recovery never writes (33.5518ms)
+✔ allocation-successor: ciphertext roundtrip, isolated bounds, tamper refusal and exact receipt retirement (22.9375ms)
+✔ allocation-successor: opt-in, bounded parsing and current authority; recovery never writes (9.7239ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 10
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 396.274
+
+✖ failing tests:
+
+test at apps\admin\tests\allocation-sealed-migration.test.mjs:75:3
+✖ allocation-creation: authority, cancellation, quota, corrupt legacy and competing ciphertext never erase the known original (4.5667ms)
+  TypeError [ERR_AMBIGUOUS_ARGUMENT]: The "error/message" argument is ambiguous. The error message "quota" is identical to the message.
+      at expectsError (node:assert:662:15)
+      at strict.rejects (node:assert:769:3)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/allocation-sealed-migration.test.mjs:114:7)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    code: 'ERR_AMBIGUOUS_ARGUMENT'
+  }
+
+test at apps\admin\tests\allocation-sealed-migration.test.mjs:75:3
+✖ allocation-successor: authority, cancellation, quota, corrupt legacy and competing ciphertext never erase the known original (2.3836ms)
+  TypeError [ERR_AMBIGUOUS_ARGUMENT]: The "error/message" argument is ambiguous. The error message "quota" is identical to the message.
+      at expectsError (node:assert:662:15)
+      at strict.rejects (node:assert:769:3)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/allocation-sealed-migration.test.mjs:114:7)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    code: 'ERR_AMBIGUOUS_ARGUMENT'
+  }

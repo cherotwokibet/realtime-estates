@@ -129,6 +129,12 @@ jobs:
         run: node scripts/verify-browser-session-lifecycle.mjs
       - name: Verify owned settings SQL and Next browser restart recovery
         run: node scripts/verify-settings-recovery-browser.mjs --stdout-only
+      - name: Verify allocation encrypted migration and fresh-process browser recovery
+        run: |
+          node scripts/verify-allocation-recovery-browser.mjs creation new
+          node scripts/verify-allocation-recovery-browser.mjs creation legacy
+          node scripts/verify-allocation-recovery-browser.mjs successor new
+          node scripts/verify-allocation-recovery-browser.mjs successor legacy
       - name: Verify separate operator sign-in and directory through compiled Next
         run: node scripts/verify-operator-sign-in-browser.mjs
       - name: Verify owner invitation activation and cookie recovery through compiled Next

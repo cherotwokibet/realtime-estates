@@ -1,19 +1,30 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { normalizeStaffDraftContentV2, type StaffListingSummary } from '@realtor/domain';
-import {
-  openCreationAllocation,
-  openSuccessorAllocation,
-  type AllocationIdentity,
-} from '../lib/allocation-recovery.ts';
+import { type AllocationIdentity } from '../lib/allocation-recovery.ts';
 import { createPrivateAllocationClients } from '../lib/private-allocation-client.ts';
 import PrivateWorkspaceBoundary, { usePrivateWorkspaceClear } from './PrivateWorkspaceBoundary.tsx';
 import AllocationOriginal from './AllocationOriginal.tsx';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
+import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
+import { createPrivateRecoveryClient } from '../lib/private-recovery-client.ts';
+import {
+  allocationRecoveryCommand,
+  legacyAllocationSession,
+  migrateLegacyAllocationOriginal,
+} from '../lib/allocation-sealed-migration.ts';
+import {
+  validateListingCreationCommand,
+  validateListingSuccessorCommand,
+  validateListingCreationReceipt,
+  validateListingSuccessorReceipt,
+  type ListingCreationCommand,
+  type ListingSuccessorCommand,
+} from '@realtor/api-client';
+
 type Props = { scope: AllocationIdentity } & (
   { kind: 'creation' } | { kind: 'revision'; listing: StaffListingSummary }
 );
-type Entry = ReturnType<typeof openCreationAllocation> | ReturnType<typeof openSuccessorAllocation>;
-type Attempt = NonNullable<Entry['restored']>;
 export default function AllocationWorkspace(props: Props) {
   return (
     <PrivateWorkspaceBoundary
@@ -31,77 +42,88 @@ export default function AllocationWorkspace(props: Props) {
   );
 }
 function AllocationContent(props: Props) {
-  const clearPrivate = usePrivateWorkspaceClear();
+  const clearPrivate = usePrivateWorkspaceClear(),
+    kind = props.kind === 'creation' ? 'allocation-creation' : 'allocation-successor',
+    listing = props.kind === 'revision' ? props.listing : null,
+    target = listing?.listingId,
+    recovery = useSealedRecovery(props.scope, kind);
   const [slug, setSlug] = useState(''),
     [title, setTitle] = useState(''),
-    [status, setStatus] = useState('restoring'),
+    [legacyState, setLegacyState] = useState<'checking' | 'empty' | 'present' | 'blocked'>(
+      'checking',
+    ),
+    [prepared, setPrepared] = useState<ListingCreationCommand | ListingSuccessorCommand | null>(
+      null,
+    ),
+    [confirmed, setConfirmed] = useState<
+      { listingId: string; revision: number } | 'no-draft' | null
+    >(null),
     [message, setMessage] = useState(
       'Checking for a retained original before enabling allocation…',
     ),
-    [retry, setRetry] = useState(0);
-  const entry = useRef<Entry | null>(null),
-    active = useRef<Attempt | null>(null),
-    flight = useRef(true),
-    generation = useRef(0),
-    safeToLeave = useRef(false),
-    controller = useRef<AbortController | null>(null);
-  const listing = props.kind === 'revision' ? props.listing : null;
+    [working, setWorking] = useState(false);
+  const clients = useRef<ReturnType<typeof createPrivateAllocationClients> | null>(null),
+    alive = useRef(true),
+    flight = useRef(false),
+    safeToLeave = useRef(false);
   useEffect(() => {
-    const gen = ++generation.current,
-      abort = new AbortController();
-    controller.current = abort;
-    flight.current = true;
-    safeToLeave.current = false;
-    entry.current = null;
-    active.current = null;
-    setStatus('restoring');
-    const protectedClients = createPrivateAllocationClients(props.scope, clearPrivate);
-    try {
-      const scope = props.scope;
-      const opened =
-        props.kind === 'creation'
-          ? openCreationAllocation(protectedClients.creation, window.sessionStorage, scope)
-          : openSuccessorAllocation(
-              protectedClients.successor,
-              window.sessionStorage,
-              scope,
-              props.listing.listingId,
-              props.listing,
-            );
-      if (gen !== generation.current) return;
-      entry.current = opened;
-      active.current = opened.restored;
-      safeToLeave.current = opened.restored === null;
-      const eligible = props.kind === 'creation' || ('eligible' in opened && opened.eligible);
-      setStatus(opened.restored ? 'uncertain' : eligible ? 'ready' : 'ineligible');
-      setMessage(
-        opened.restored
-          ? 'A retained original needs explicit recovery. No new IDs or requests were generated.'
-          : eligible
-            ? 'Enter initial facts, then review the original before sending.'
-            : 'The latest revision is not terminal. There is no retained original to recover here.',
-      );
-    } catch {
-      setStatus('blocked');
-      setMessage(
-        'The retained original could not be checked. Keep this tab and retry loading; new allocation is locked.',
-      );
-    } finally {
-      if (gen === generation.current) flight.current = false;
-    }
+    alive.current = true;
+    const owned = createPrivateAllocationClients(props.scope, clearPrivate);
+    clients.current = owned;
     return () => {
-      generation.current++;
-      protectedClients.dispose();
-      abort.abort();
+      alive.current = false;
+      clients.current = null;
+      owned.dispose();
+    };
+  }, [props.scope.instanceId, props.scope.tenantId, props.scope.actorId, clearPrivate]);
+  useEffect(() => {
+    let current = true;
+    setLegacyState('checking');
+    if (recovery.ready)
+      void recovery
+        .read(async (signal) => {
+          if (signal.aborted) throw Error();
+          const legacy = legacyAllocationSession(window.sessionStorage, props.scope, kind, target);
+          const original = legacy.load();
+          if (signal.aborted) throw Error();
+          return original !== null;
+        })
+        .then((present) => {
+          if (current) setLegacyState(present ? 'present' : 'empty');
+        })
+        .catch(() => {
+          if (current) setLegacyState('blocked');
+        });
+    return () => {
+      current = false;
     };
   }, [
+    recovery.ready,
+    recovery.read,
     props.scope.instanceId,
     props.scope.tenantId,
     props.scope.actorId,
-    props.kind,
-    listing,
-    retry,
+    kind,
+    target,
   ]);
+  let pending: ListingCreationCommand | ListingSuccessorCommand | null = null,
+    conflict = false;
+  try {
+    if (recovery.pending) pending = allocationRecoveryCommand(kind, recovery.pending, target);
+  } catch {
+    conflict = true;
+  }
+  const original = pending ?? prepared,
+    eligible =
+      !listing || listing.latest?.state === 'approved' || listing.latest?.state === 'rejected',
+    locked = !recovery.ready || recovery.busy || working || legacyState !== 'empty' || conflict,
+    canPrepare = !locked && !original && !confirmed && eligible;
+  safeToLeave.current =
+    !recovery.busy &&
+    !working &&
+    legacyState === 'empty' &&
+    !conflict &&
+    (!original || confirmed !== null);
   useEffect(() => {
     const unload = (e: BeforeUnloadEvent) => {
       if (!safeToLeave.current) {
@@ -110,10 +132,20 @@ function AllocationContent(props: Props) {
       }
     };
     const click = (e: MouseEvent) => {
+      const anchor = e.target instanceof Element ? e.target.closest('a[href]') : null;
+      // An owned Blob download retains the workspace; it is not navigation away.
+      if (
+        anchor instanceof HTMLAnchorElement &&
+        anchor.hasAttribute('download') &&
+        anchor.href.startsWith('blob:')
+      )
+        return;
       if (!safeToLeave.current && e.target instanceof Element && e.target.closest('a[href]')) {
         e.preventDefault();
         e.stopPropagation();
-        setMessage('Recover the retained original before leaving this workspace.');
+        setMessage(
+          'Keep an encrypted recovery file or recover the original before leaving this workspace.',
+        );
       }
     };
     window.addEventListener('beforeunload', unload);
@@ -124,111 +156,164 @@ function AllocationContent(props: Props) {
     };
   }, []);
   function prepare() {
-    if (flight.current || active.current || !entry.current || status !== 'ready') return;
+    if (flight.current || !canPrepare) return;
     try {
+      if (
+        legacyAllocationSession(window.sessionStorage, props.scope, kind, target).load() !== null
+      ) {
+        setLegacyState('present');
+        throw Error('A legacy original appeared.');
+      }
       const content = normalizeStaffDraftContentV2({
         title,
         pricing: { declaration: 'not_declared', charges: [] },
         location: { county: null, town: null, area: null },
       });
-      // Each entry owns its allocation eligibility and restores before these UUID callbacks.
-      active.current =
+      const command =
         props.kind === 'creation'
-          ? (entry.current as ReturnType<typeof openCreationAllocation>).prepare(
-              { slug, content },
-              () => crypto.randomUUID(),
-              () => crypto.randomUUID(),
-            )
-          : (entry.current as ReturnType<typeof openSuccessorAllocation>).prepare(content, () =>
-              crypto.randomUUID(),
-            );
-      setStatus('reviewing');
+          ? validateListingCreationCommand({
+              listingId: crypto.randomUUID(),
+              operationId: crypto.randomUUID(),
+              slug,
+              content,
+            })
+          : validateListingSuccessorCommand({
+              listingId: props.listing.listingId,
+              operationId: crypto.randomUUID(),
+              expectedListingVersion: props.listing.version,
+              predecessor: {
+                revision: props.listing.latest!.revision,
+                version: props.listing.latest!.version,
+                state: props.listing.latest!.state,
+              },
+              content,
+            });
+      setPrepared(command);
       setMessage('Review the full original and send explicitly. No request has been sent.');
-    } catch {
-      setStatus('blocked');
       safeToLeave.current = false;
-      setMessage(
-        'Review the initial facts and retained storage. Retry loading before preparing another original.',
+    } catch {
+      setMessage('Review the initial facts. No allocation was sent.');
+    }
+  }
+  async function migrate() {
+    if (flight.current || working || !recovery.ready || recovery.busy || legacyState !== 'present')
+      return;
+    flight.current = true;
+    setWorking(true);
+    try {
+      await recovery.read((signal) =>
+        migrateLegacyAllocationOriginal({
+          policy: 'owned-synthetic-allocation-migration-v1',
+          storage: window.sessionStorage,
+          scope: props.scope,
+          kind,
+          target,
+          codec: createPrivateRecoveryClient(props.scope, kind),
+          signal,
+        }),
       );
+      if (!alive.current) return;
+      setMessage(
+        'The original was encrypted and read back before its known legacy copy was cleared. No allocation was sent.',
+      );
+      setPrepared(null);
+      recovery.retry();
+    } catch {
+      if (alive.current) {
+        setLegacyState('blocked');
+        setMessage(
+          'Migration could not be confirmed. Keep this tab; retained records were not replaced. Retry recovery after checking access and storage.',
+        );
+      }
+    } finally {
+      flight.current = false;
+      if (alive.current) setWorking(false);
     }
   }
   async function run(mode: 'send' | 'recover' | 'replay') {
-    const original = active.current;
-    if (flight.current || !original || !entry.current) return;
-    if ((mode === 'send' && status !== 'reviewing') || (mode !== 'send' && status !== 'uncertain'))
+    if (
+      flight.current ||
+      locked ||
+      !original ||
+      !clients.current ||
+      confirmed ||
+      (mode === 'send' ? pending !== null : pending === null)
+    )
       return;
-    const gen = generation.current;
     flight.current = true;
+    setWorking(true);
     safeToLeave.current = false;
-    setStatus('sending');
-    setMessage(
-      mode === 'recover'
-        ? 'Reading the exact retained original…'
-        : 'Sending the exact retained original…',
-    );
+    const command = original,
+      owned = clients.current;
     try {
-      await (mode === 'send'
-        ? original.submit(controller.current?.signal)
-        : mode === 'recover'
-          ? original.recoverOriginal(controller.current?.signal)
-          : original.replayOriginal(controller.current?.signal));
-      if (gen !== generation.current) return;
-      safeToLeave.current = original.canLeave;
-      setStatus(original.status);
+      const receipt = await recovery.execute(command, async (input, signal) => {
+        const exact = allocationRecoveryCommand(kind, input, target);
+        if (
+          legacyAllocationSession(window.sessionStorage, props.scope, kind, target).load() !== null
+        )
+          throw Error('Retain the legacy original before another write.');
+        return kind === 'allocation-creation'
+          ? owned.creation[mode === 'recover' ? 'recover' : 'create'](
+              validateListingCreationCommand(exact),
+              signal,
+            )
+          : owned.successor[mode === 'recover' ? 'recover' : 'create'](
+              validateListingSuccessorCommand(exact),
+              signal,
+            );
+      });
+      if (!alive.current) return;
+      const next =
+        kind === 'allocation-creation'
+          ? (() => {
+              const r = validateListingCreationReceipt(
+                receipt,
+                validateListingCreationCommand(command),
+                props.scope.actorId,
+              );
+              return r.outcome === 'created'
+                ? { listingId: r.listingId, revision: r.result!.revision }
+                : null;
+            })()
+          : (() => {
+              const r = validateListingSuccessorReceipt(
+                receipt,
+                validateListingSuccessorCommand(command),
+                props.scope.actorId,
+              );
+              return r.decision.outcome === 'applied'
+                ? { listingId: r.listingId, revision: r.decision.result!.revision }
+                : null;
+            })();
+      setPrepared(command);
+      setConfirmed(next ?? 'no-draft');
       setMessage(
-        original.freshDraftTarget
+        next
           ? 'Allocation confirmed. Open the current draft for a fresh read before editing.'
-          : 'The original result allocated no draft. Review current listing context before a separate attempt.',
+          : 'The exact original allocated no draft. Review current context before a separate attempt.',
       );
     } catch {
-      if (gen !== generation.current) return;
-      const state = original.status;
-      safeToLeave.current = state !== 'ready' && original.canLeave;
-      setStatus(state === 'ready' ? 'blocked' : state);
-      setMessage(
-        state === 'uncertain'
-          ? 'Result uncertain. Keep the original and recover it, or deliberately replay the identical operation.'
-          : state === 'ready'
-            ? 'The original could not be retained and read back. No request was sent; keep this tab and retry loading.'
-            : 'Allocation was refused. Review retained facts and current access before continuing.',
-      );
+      if (alive.current)
+        setMessage(
+          'The result could not be confirmed. Keep the encrypted original and inspect its saved outcome before another change.',
+        );
     } finally {
-      if (gen === generation.current) flight.current = false;
-    }
-  }
-  function reloadOriginal() {
-    if (flight.current || !active.current) return;
-    try {
-      active.current.verifyReload();
-      safeToLeave.current = true;
-      window.location.reload();
-    } catch {
-      safeToLeave.current = false;
-      setStatus('blocked');
-      setMessage('The complete original could not be verified in storage. Keep this tab.');
+      flight.current = false;
+      if (alive.current) setWorking(false);
     }
   }
   function finish(openDraft: boolean) {
-    const original = active.current;
-    if (flight.current || !original?.canDiscard) return;
-    const target = openDraft ? original.freshDraftTarget : null;
-    if (openDraft && !target) return;
-    try {
-      original.discard();
-      active.current = null;
-      safeToLeave.current = true;
-      if (target) window.location.assign(`/drafts/${target.listingId}/${target.revision}`);
-      else if (props.kind === 'revision') window.location.reload();
-      else setRetry((n) => n + 1);
-    } catch {
-      safeToLeave.current = false;
-      setStatus('blocked');
-      setMessage(
-        'The matching retained original could not be cleared. Keep this tab and retry loading.',
-      );
+    if (flight.current || locked || !confirmed) return;
+    safeToLeave.current = true;
+    if (openDraft && confirmed !== 'no-draft')
+      window.location.assign(`/drafts/${confirmed.listingId}/${confirmed.revision}`);
+    else if (props.kind === 'revision') window.location.reload();
+    else {
+      setPrepared(null);
+      setConfirmed(null);
+      setMessage('Enter initial facts for a separate allocation.');
     }
   }
-  const original = active.current;
   return (
     <section className="draft-panel" aria-label="Retained listing allocation workspace">
       <nav aria-label="Allocation navigation">
@@ -236,9 +321,9 @@ function AllocationContent(props: Props) {
       </nav>
       <h1>{props.kind === 'creation' ? 'Create a listing' : 'Start a new draft'}</h1>
       <p>
-        Local synthetic preview. The complete sent original is retained in this browser tab for
-        recovery after reload. Closing the tab can remove it. Saved draft editing, photos and
-        publication are separate steps.
+        Local synthetic preview. The complete sent original is encrypted and retained in this
+        browser tab. Closing the tab can remove it. Save an encrypted recovery file before closing.
+        Draft editing, photos and publication are separate steps.
       </p>
       {listing && (
         <p>
@@ -247,7 +332,28 @@ function AllocationContent(props: Props) {
           original is checked before new-revision eligibility.
         </p>
       )}
-      <fieldset disabled={status !== 'ready'}>
+      {legacyState === 'present' && (
+        <section aria-label="Legacy allocation recovery">
+          <p>
+            A known legacy allocation original is present. New allocation is locked until you
+            explicitly encrypt and verify that original. Other records are preserved.
+          </p>
+          <button
+            type="button"
+            disabled={!recovery.ready || recovery.busy || working}
+            onClick={() => void migrate()}
+          >
+            Encrypt retained legacy original
+          </button>
+        </section>
+      )}
+      {conflict && (
+        <p role="alert">
+          The retained encrypted original belongs to another listing. Keep it and open its original
+          workspace; it cannot be replaced here.
+        </p>
+      )}
+      <fieldset disabled={!canPrepare}>
         <legend>Initial listing facts</legend>
         {props.kind === 'creation' && (
           <label>
@@ -277,55 +383,72 @@ function AllocationContent(props: Props) {
           Prepare original {props.kind === 'creation' ? 'creation' : 'revision'}
         </button>
       </fieldset>
-      {original && (
+      {!eligible && !original && (
+        <p>The latest revision is not terminal. There is no new revision to allocate here.</p>
+      )}
+      {original && legacyState === 'empty' && !conflict && (
         <section aria-label="Retained allocation original">
-          <AllocationOriginal command={original.original} />
-          <p>Attempt: {status === 'reviewing' ? 'ready for review' : original.status}</p>
-          {status === 'reviewing' && (
-            <button className="enq-primary" type="button" onClick={() => void run('send')}>
-              Send exact original
-            </button>
-          )}
-          {status === 'uncertain' && (
+          <AllocationOriginal command={original} />
+          {!pending && !confirmed && (
             <>
-              <button className="enq-primary" type="button" onClick={() => void run('recover')}>
-                Recover exact original with GET
+              <button type="button" disabled={locked} onClick={() => void run('send')}>
+                Send exact original
               </button>
-              <button className="enq-secondary" type="button" onClick={() => void run('replay')}>
-                Replay same original
-              </button>
-              <button className="enq-secondary" type="button" onClick={reloadOriginal}>
-                Verify original and reload
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => {
+                  setPrepared(null);
+                  setMessage('Prepared facts discarded. No allocation was sent.');
+                }}
+              >
+                Discard prepared original
               </button>
             </>
           )}
-          {original.canDiscard && status !== 'blocked' && (
-            <button className="enq-secondary" type="button" onClick={() => finish(false)}>
-              {status === 'reviewing' ? 'Discard prepared original' : 'Clear confirmed original'}
+          {pending && (
+            <>
+              <button type="button" disabled={locked} onClick={() => void run('recover')}>
+                Recover exact original with GET
+              </button>
+              <button type="button" disabled={locked} onClick={() => void run('replay')}>
+                Replay same original
+              </button>
+            </>
+          )}
+          {confirmed && (
+            <button type="button" disabled={locked} onClick={() => finish(false)}>
+              Start a separate allocation
             </button>
           )}
-          {original.freshDraftTarget && (
-            <button className="enq-primary" type="button" onClick={() => finish(true)}>
+          {confirmed && confirmed !== 'no-draft' && (
+            <button type="button" disabled={locked} onClick={() => finish(true)}>
               Open current draft for a fresh read
             </button>
           )}
         </section>
       )}
-      {status === 'blocked' && (
-        <button
-          className="enq-secondary"
-          type="button"
-          disabled={flight.current}
-          onClick={() => setRetry((n) => n + 1)}
-        >
+      {working && legacyState === 'present' && (
+        <button type="button" onClick={() => recovery.cancel()}>
+          Stop migration
+        </button>
+      )}
+      <RecoveryFileControls
+        kind={kind}
+        label="allocation"
+        recovery={recovery}
+        busy={working || (prepared !== null && !pending) || legacyState !== 'empty' || conflict}
+      />
+      {(!recovery.ready || legacyState === 'blocked') && (
+        <button type="button" disabled={recovery.busy || working} onClick={() => recovery.retry()}>
           Retry loading retained original
         </button>
       )}
-      <p
-        role={['blocked', 'uncertain', 'rejected'].includes(status) ? 'alert' : 'status'}
-        aria-live="polite"
-      >
+      <p role="status" aria-live="polite">
         {message}
+      </p>
+      <p role="status" aria-live="polite">
+        {recovery.error}
       </p>
     </section>
   );

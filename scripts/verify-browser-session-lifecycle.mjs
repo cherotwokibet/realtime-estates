@@ -554,6 +554,12 @@ async function start(app, review = false) {
       STAFF_PREVIEW_API_ORIGIN: 'http://127.0.0.1:' + referenceServer.address().port,
       STAFF_PREVIEW_TOKEN: 'synthetic.fixture.signature',
       STAFF_PREVIEW_INSTANCE: id(900),
+      ...(review === 'ordinary'
+        ? {
+            ...syntheticRecoveryEnvironment({}),
+            PRIVATE_RECOVERY_ALLOCATION_MODE: 'synthetic-allocation-original-v1',
+          }
+        : {}),
       ...(review === 'references'
         ? {
             STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
@@ -1268,6 +1274,34 @@ async function tab(origin, path, kind, model) {
             `document.querySelector(${JSON.stringify(selector + ' pre')})?.textContent.includes(${JSON.stringify(privateText)}) || false`,
           )
         : (await text()).includes(privateText);
+  if (
+    !model.allowChecking &&
+    kind.startsWith('allocation-') &&
+    model.originalEntries?.some(([key]) => key.startsWith('staff-allocation-original-v2:'))
+  ) {
+    await until(
+      () =>
+        evaljs(
+          "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Encrypt retained legacy original'&&!b.disabled)",
+        ),
+      kind + ' explicit migration ready',
+    );
+    await evaljs(
+      "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Encrypt retained legacy original').click()",
+    );
+    await until(
+      () =>
+        evaljs(
+          "!Object.keys(sessionStorage).some(k=>k.startsWith('staff-allocation-original-v2:')) && Object.keys(sessionStorage).some(k=>k.startsWith('realtor.sealed-recovery.v1:'))",
+        ),
+      kind + ' encrypted migration readback',
+    );
+    assert.doesNotMatch(
+      await evaljs('JSON.stringify(Object.entries(sessionStorage))'),
+      /PRIVATE_STAFF_ORIGINAL_CANARY/,
+    );
+    model.migratedLegacyOriginal = true;
+  }
   if (!model.allowChecking) await until(visible, kind + ' private initial render');
   return {
     cmd,
@@ -2226,6 +2260,14 @@ try {
     const model = seed(),
       tabbed = await tab(ordinaryOrigin, path, kind, model),
       before = await snapshot(tabbed);
+    if (kind.startsWith('allocation-')) {
+      assert.equal(model.migratedLegacyOriginal, true);
+      evidence.tests.push(
+        'admin/' +
+          kind +
+          ': explicit legacy migration verifies ciphertext readback before known plaintext removal; no allocation request is sent',
+      );
+    }
     model.holdOrdinary = true;
     await tabbed.click(label);
     await until(() => tabbed.held(), kind + ' held recovery');
@@ -2249,6 +2291,15 @@ try {
         kind +
         ': logout clears private fields/original, cancels held recovery and suppresses late success without changing retained bytes',
     );
+    if (kind.startsWith('allocation-'))
+      await verifyRecoveryFileTransfer529(
+        ordinaryOrigin,
+        path,
+        kind,
+        seed(),
+        JSON.parse(before),
+        kind,
+      );
     for (const status of [401, 403]) {
       const denied = seed(),
         t = await tab(ordinaryOrigin, path, kind, denied),
@@ -3383,6 +3434,11 @@ try {
     );
   }
   {
+    // Start this independent synthetic grant when its own cases begin, not at whole-suite startup.
+    // Its 900-second grant and short current-session/expiry checks keep their original limits.
+    supportOriginal.approvedAt = Date.now();
+    supportOriginal.expiresAt =
+      supportOriginal.approvedAt + supportOriginal.request.durationSeconds * 1000;
     console.log('support499: beginning explicit bounded support browser cases');
     const scope = { instanceId: id(900), tenantId: tenant, actorId: actor },
       command = { operationId: id(7880), ...supportOriginal.request };
