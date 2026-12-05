@@ -1,3 +1,7 @@
+## Final maintained workflow verification - 5 December2026 EAT
+
+Source d1a168087d14ae249aebc81e1e98a5020d4937ac passed all seven CI47496854823 jobs/75 actual PostgreSQL reports and current Linux owner-browser/container checks. Task10-2 implementation accepted after the complete review in company-onboarding-workflow-review.md; final proof evidence/2026-12-05-onboarding527.json. All14 launch gates remain open, no real provider/domain/managed/device/UAT/cutover pass, billing disabled. The pending statements below are the dated pre-CI record; the operator contract remains unchanged.
+
 # Maintained owned owner-sign-in backend
 
 5 December2026, checkpoint526. Local synthetic implementation; full CI is pending. No managed deployment, real Google verification, mail delivery or billing action occurs. Keep the old live system available.
