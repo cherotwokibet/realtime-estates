@@ -1,0 +1,122 @@
+{
+  "policy": "owned-next-settings-restart-browser-v1",
+  "browser": "Chrome/158.0.8127.88",
+  "tests": [
+    "Actual unproxied Next settings form waits for signed current authority.",
+    "Committed malformed reply502 retains ciphertext-only original in actual sessionStorage.",
+    "Explicit UI download contains only the exact encrypted original and leaves the uncertain tab original retained.",
+    "Fresh Next/API authority and same persistent ledger restore the exact tab capsule without automatic mutation.",
+    "Current role denial after restart hides private original and preserves ciphertext without writes.",
+    "Restored current admin explicitly reopens the same original without changing its operation or key namespace.",
+    "Closing the original browser target removes its session slot; a genuinely new target does not invent or automatically restore an original.",
+    "Fresh current SQL admin authority and explicit file selection restore the exact encrypted original in the new tab, with one ledger record and no mutation POST.",
+    "Original result GET confirms the immutable receipt, releases matching capsule and leaves one ledger record with no replay POST.",
+    "Confirmed release remains clear after reload and does not generate another operation."
+  ],
+  "protection": "owned-disposable-test-v1",
+  "networkInterceptionUsed": false,
+  "actualFileBackedPGlite": true,
+  "actualNextAndSignedApi": true,
+  "settingsLedgerRows": 1,
+  "wire": [
+    {
+      "path": "/api/private-workspace/lease/staff",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/check",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/seal",
+      "status": 200
+    },
+    {
+      "path": "/api/company-settings/operations/121ae544-58b8-4201-a007-6082384383ec",
+      "status": 502
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/open",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/lease/staff",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/check",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/open",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/lease/staff",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/check",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/open",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/lease/staff",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/check",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/lease/staff",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/check",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/open",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/open",
+      "status": 200
+    },
+    {
+      "path": "/api/company-settings/operations/121ae544-58b8-4201-a007-6082384383ec",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/open",
+      "status": 200
+    },
+    {
+      "path": "/api/company-settings",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/lease/staff",
+      "status": 200
+    },
+    {
+      "path": "/api/private-workspace/recovery/settings/check",
+      "status": 200
+    }
+  ],
+  "gracefulSqlApiRestartVerified": true,
+  "actualApiLauncherProcessRestartVerified": true,
+  "actualNextProcessRestartVerified": true,
+  "freshDocumentAfterEachReloadVerified": true,
+  "powerLossOrCrashVerified": false,
+  "closedTabRestoreVerified": true,
+  "explicitEncryptedFileExportImportVerified": true,
+  "exportedFileSha256": "879b39f8dac60b157d8fa58bdaa98cbbf6eb5f29baef332dccc6b68ec2cfee8f",
+  "managedProviderVerified": false,
+  "nativeDeviceVerified": false,
+  "plaintextMigrationVerified": false
+}
