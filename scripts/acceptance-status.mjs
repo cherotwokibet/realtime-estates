@@ -83,6 +83,22 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateBrowser533: {
+    path: 'docs/evidence/2026-12-05-recovery533-browser.json',
+    counts: null,
+    commit: '64c7ff521ab9a1582d1fc6afbbb7998675c6223d',
+    observedDate: '2026-12-05',
+    environment:
+      '236 controlled compiled-browser cases preserve227 prior cases and add9 cross-listing and competing-original recovery cases. Current BFF authority, cancellation, logout and ciphertext replacement are covered; no provider/native or full private-cache acceptance.',
+  },
+  privateAllocation533: {
+    path: 'docs/evidence/2026-12-05-recovery533.json',
+    counts: null,
+    commit: '64c7ff521ab9a1582d1fc6afbbb7998675c6223d',
+    observedDate: '2026-12-05',
+    environment:
+      'All seven CI jobs47563783798 passed. Windows741admin/0skip/56UI; Linux737admin with4 Windows-only skips/56UI. Two modified Windows DPAPI successor profiles19 assertions; four Linux unproxied signed SQL-backed profiles32 assertions. Separate settings browser10/PostgreSQL75. Initial fixture timing failure retained; production lease bound unchanged. Whole05-7 and all14 gates remain open.',
+  },
   privateBrowser532: {
     path: 'docs/evidence/2026-12-05-recovery532-browser.json',
     counts: null,
@@ -1808,6 +1824,8 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateBrowser533',
+      'privateAllocation533',
       'privateBrowser532',
       'privateMigration532',
       'privateBrowser530',
@@ -1817,7 +1835,7 @@ const reviewed = [
       'operations212',
       'api212',
     ],
-    'Published532 covers227 controlled browser cases and explicit ordinary creation/successor legacy migration after full encrypted readback. Four unproxied SQL-backed allocation UI profiles verify fresh-process recovery and role denial per platform; Windows DPAPI and Linux disposable wrapping are distinguished. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
+    'Verified533 adds current-authorized cross-listing return/export and same-listing competing-original GET recovery with236 controlled browser cases preserving227. All-seven final-source CI passed; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers227 controlled browser cases and explicit ordinary creation/successor legacy migration after full encrypted readback. Four unproxied SQL-backed allocation UI profiles verify fresh-process recovery and role denial per platform; Windows DPAPI and Linux disposable wrapping are distinguished. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
     'Reference creation/successor/draft/moderation and other remaining consumers, complete SSR/RSC/router/history behavior, provider/native sessions and storage, abrupt crash/power-loss and complete subscription teardown remain unverified. Ordinary owned synthetic migration and bounded file/target recovery do not establish complete AC-004 acceptance.',
     'Finish remaining consumer read/write lifetimes and private server-payload removal; then verify actual cache/history, provider-backed logout/expiry, native storage and subscriptions.',
   ],
