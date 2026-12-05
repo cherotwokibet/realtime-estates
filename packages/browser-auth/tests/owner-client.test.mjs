@@ -215,6 +215,27 @@ test('owner client requires exact same-origin invitation binding and refuses fai
     await assert.rejects(client.signIn('google'), (e) => e.kind === 'uncertain');
     assert.equal(paths.includes('/auth/firebase'), false);
   }
+  const cancellation = new AbortController(),
+    cancelledPaths = [];
+  const cancelled = createOwnerBrowserSignInClient(adapter, binding, async (pathname) => {
+    cancelledPaths.push(pathname);
+    if (pathname === '/auth/login')
+      return Response.json({ policy: 'firebase-browser-login-v1', state: 's'.repeat(43) });
+    cancellation.abort();
+    return Response.json({
+      receipt: {
+        policy: 'company-owner-http-receipt-v1',
+        invitationId: binding.invitationId,
+        tenantId: binding.tenantId,
+        ownerActivated: true,
+      },
+    });
+  });
+  await assert.rejects(
+    cancelled.signIn('google', '', '', cancellation.signal),
+    (e) => e.kind === 'cancelled',
+  );
+  assert.equal(cancelledPaths.includes('/auth/firebase'), false);
 });
 
 test('owner invitation panel explains activation and cannot use the platform operator profile', () => {
