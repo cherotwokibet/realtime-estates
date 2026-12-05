@@ -72,7 +72,7 @@ export async function launchOwnerBrowserBackend(value) {
   try {
     const receipt = await ready;
     clearTimeout(timer);
-    return { receipt, stop, output: () => ({ stdout, stderr }) };
+    return { receipt, stop, exited, output: () => ({ stdout, stderr }) };
   } catch (error) {
     await stop();
     throw error;

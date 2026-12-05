@@ -141,15 +141,23 @@ try {
     new Set(urls.map((u) => u.username)).size !== 3
   )
     throw Error('Separate profiles in one owned database required.');
-  for (const u of urls)
-    pools.push(
-      new Pool({
-        connectionString: u.href,
-        max: 2,
-        connectionTimeoutMillis: 5000,
-        statement_timeout: 10000,
-      }),
-    );
+  for (const u of urls) {
+    const pool = new Pool({
+      connectionString: u.href,
+      max: 2,
+      connectionTimeoutMillis: 5000,
+      statement_timeout: 10000,
+    });
+    pool.on('error', () => {
+      process.stderr.write(
+        'Synthetic owner browser backend unavailable. No secret output was produced.\n',
+      );
+      process.exitCode = 1;
+      void close().catch(() => {});
+    });
+    pools.push(pool);
+  }
+
   const provisioningDatabase = new RestrictedProvisioningDatabase(pools[0]),
     companyDatabase = new PostgresTransactionDatabase(pools[1]);
   const identityDatabase = {

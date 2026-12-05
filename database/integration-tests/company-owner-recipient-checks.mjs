@@ -58,7 +58,7 @@ export async function verifyCompanyOwnerRecipientPostgres(
         namespaceDirectory: owned.rootDirectory,
         namespaceRootId: owned.rootId,
       };
-      const cli = async (action, runtime, patch = {}) =>
+      const cli = async (action, runtime, patch = {}, dnsEvidence) =>
         invokeCompanyOwnerEntry({
           ...envelope,
           ...patch,
@@ -68,6 +68,7 @@ export async function verifyCompanyOwnerRecipientPostgres(
             request,
             decision: null,
             ...(runtime ? { runtime } : {}),
+            ...(dnsEvidence ? { dnsEvidence } : {}),
           },
         });
       if (useCli) {
@@ -76,8 +77,27 @@ export async function verifyCompanyOwnerRecipientPostgres(
         challenge = JSON.parse(registered.stdout).receipt.challenge;
         assert.equal((await flow.register(request)).challenge, challenge);
       } else challenge = (await flow.register(request)).challenge;
-      await flow.prepareNamespace(request);
-      await flow.verifyHostname(request);
+      if (useCli) {
+        const prepared = await cli('prepare-namespace');
+        assert.equal(prepared.code, 0, prepared.stderr);
+        const verified = await cli(
+          'verify-hostname-owned-rehearsal',
+          undefined,
+          {},
+          {
+            policy: 'owned-synthetic-txt-rehearsal-v1',
+            queryName: '_realtor-platform.' + request.hostname,
+            records: [
+              `realtor-platform-verification=${request.tenantId}:${request.operationId}:${challenge}`,
+            ],
+          },
+        );
+        assert.equal(verified.code, 0, verified.stderr);
+        assert.equal(JSON.parse(verified.stdout).receipt.realDnsOwnershipVerified, false);
+      } else {
+        await flow.prepareNamespace(request);
+        await flow.verifyHostname(request);
+      }
       const signer = ownedFirebaseSigner(request.ownerEmail);
       return {
         request,
@@ -656,6 +676,32 @@ export async function verifyCompanyOwnerRecipientPostgres(
           ])
             assert.equal(output.stdout.includes(secret), false);
         }
+        const activeIdentity = await owner.query(
+          "SELECT pid FROM pg_stat_activity WHERE usename='staging_ci_identity_auth' AND pid<>pg_backend_pid()",
+        );
+        assert.equal(activeIdentity.rows.length, 1);
+        await owner.query('SELECT pg_terminate_backend($1)', [activeIdentity.rows[0].pid]);
+        let timeout;
+        try {
+          assert.equal(
+            await Promise.race([
+              two.exited,
+              new Promise((_resolve, reject) => {
+                timeout = setTimeout(
+                  () => reject(Error('Owned backend failure shutdown deadline')),
+                  15000,
+                );
+              }),
+            ]),
+            1,
+          );
+        } finally {
+          clearTimeout(timeout);
+        }
+        assert.equal(
+          two.output().stderr,
+          'Synthetic owner browser backend unavailable. No secret output was produced.\n',
+        );
       } finally {
         await one?.stop();
         await two?.stop();

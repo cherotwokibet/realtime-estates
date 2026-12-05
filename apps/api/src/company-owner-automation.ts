@@ -13,6 +13,7 @@ import path from 'node:path';
 
 /** Validate before opening a database or namespace. This entry is deliberately synthetic-only. */
 export function validateCompanyOwnerCommand(input: unknown) {
+  const hasDns = !!input && typeof input === 'object' && Object.hasOwn(input, 'dnsEvidence');
   const hasRuntime = !!input && typeof input === 'object' && Object.hasOwn(input, 'runtime');
   const value = supportFields(input, [
     'policy',
@@ -20,12 +21,14 @@ export function validateCompanyOwnerCommand(input: unknown) {
     'request',
     'decision',
     ...(hasRuntime ? ['runtime'] : []),
+    ...(hasDns ? ['dnsEvidence'] : []),
   ]);
   const actions = [
     'register',
     'read',
     'prepare-namespace',
     'verify-hostname',
+    'verify-hostname-owned-rehearsal',
     'read-invitation',
     'change-invitation',
     'runtime-plan',
@@ -45,6 +48,27 @@ export function validateCompanyOwnerCommand(input: unknown) {
     throw Error('Owner command scope mismatch.');
   if (hasRuntime !== (value.action === 'runtime-plan'))
     throw Error('Explicit runtime settings required.');
+  if (hasDns !== (value.action === 'verify-hostname-owned-rehearsal'))
+    throw Error('Explicit owned TXT rehearsal evidence required.');
+  let dnsEvidence;
+  if (hasDns) {
+    const d = supportFields(value.dnsEvidence, ['policy', 'queryName', 'records']);
+    if (
+      d.policy !== 'owned-synthetic-txt-rehearsal-v1' ||
+      d.queryName !== '_realtor-platform.' + request.hostname ||
+      !Array.isArray(d.records) ||
+      d.records.length !== 1 ||
+      typeof d.records[0] !== 'string' ||
+      d.records[0].length > 512 ||
+      !/^realtor-platform-verification=[a-z0-9-]+:[a-z0-9-]+:[A-Za-z0-9_-]{43}$/.test(d.records[0])
+    )
+      throw Error('Bounded pinned synthetic TXT record required.');
+    dnsEvidence = Object.freeze({
+      policy: 'owned-synthetic-txt-rehearsal-v1' as const,
+      queryName: d.queryName as string,
+      records: Object.freeze([...d.records] as string[]),
+    });
+  }
   let runtime;
   if (hasRuntime) {
     const r = supportFields(value.runtime, [
@@ -97,6 +121,7 @@ export function validateCompanyOwnerCommand(input: unknown) {
     request,
     decision,
     ...(runtime ? { runtime } : {}),
+    ...(dnsEvidence ? { dnsEvidence } : {}),
   });
 }
 
@@ -118,7 +143,18 @@ export async function runCompanyOwnerCommand(
     (typeof options.namespaceDirectory !== 'string' || !path.isAbsolute(options.namespaceDirectory))
   )
     throw Error('Pinned namespace directory required.');
-  const flow = createDurableCompanyOnboarding(options);
+  const dns = command.dnsEvidence;
+  const flow = createDurableCompanyOnboarding({
+    ...options,
+    ...(dns
+      ? {
+          lookupTxt: async (name: string) => {
+            if (name !== dns.queryName) throw Error('Pinned synthetic TXT query required.');
+            return dns.records;
+          },
+        }
+      : {}),
+  });
   const binding = async () =>
     options.database.transaction(async (q) => {
       const result = await q.query(
@@ -153,6 +189,12 @@ export async function runCompanyOwnerCommand(
         return await flow.prepareNamespace(command.request);
       case 'verify-hostname':
         return await flow.verifyHostname(command.request);
+      case 'verify-hostname-owned-rehearsal':
+        return Object.freeze({
+          policy: 'owned-synthetic-hostname-receipt-v1',
+          realDnsOwnershipVerified: false,
+          onboarding: await flow.verifyHostname(command.request),
+        });
       case 'read-invitation':
         return await flow.readInvitation(command.request);
       case 'change-invitation':
