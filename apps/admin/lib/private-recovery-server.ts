@@ -5,6 +5,8 @@ import {
   deletionPrivacyConfiguration,
 } from './deletion-triage-server.ts';
 import { recoveryCommand, resolutionKind } from './private-recovery-contract.ts';
+import { referenceSuccessorRecoveryOriginal } from './reference-successor-sealed-original.ts';
+import { selectedSuccessorCatalogue } from './reference-successor-workspace.ts';
 import { validatePrivateOperationResolution } from '@realtor/domain';
 import 'server-only';
 import { ApiClientError, RealtorApiClient } from '@realtor/api-client';
@@ -55,6 +57,14 @@ export async function privateRecoveryRequest(
     });
   const captureRole =
     kind === 'capture-admin' ? 'admin' : kind === 'capture-agent' ? 'agent' : undefined;
+  if (
+    kind === 'reference-successor' &&
+    (env.PRIVATE_RECOVERY_REFERENCE_MODE !== 'synthetic-reference-original-v1' ||
+      env.STAFF_PREVIEW_REFERENCE !== 'synthetic-reference-draft-v1' ||
+      env.STAFF_PREVIEW_REFERENCE_MODERATION !== 'synthetic-reference-transition-v1' ||
+      env.STAFF_PREVIEW_REFERENCE_SUCCESSOR !== 'synthetic-reference-successor-v1')
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   if (
     (kind === 'allocation-creation' || kind === 'allocation-successor') &&
     env.PRIVATE_RECOVERY_ALLOCATION_MODE !== 'synthetic-allocation-original-v1'
@@ -175,9 +185,25 @@ export async function privateRecoveryRequest(
                 },
               )
             : cipher.open(trusted, kind, input.envelope);
-    if (kind === 'allocation-successor' && action !== 'check') {
+    if ((kind === 'allocation-successor' || kind === 'reference-successor') && action !== 'check') {
       const command = recoveryCommand(kind, action === 'seal' ? input.command : value);
       if (!('listingId' in command)) throw Error();
+      if (kind === 'reference-successor') {
+        const original = referenceSuccessorRecoveryOriginal(command);
+        const referenceSession = await client.getSyntheticReferenceSessionV3(options);
+        if (
+          referenceSession.actorId !== current.actorId ||
+          referenceSession.tenantId !== current.tenantId
+        )
+          return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
+        const historical = await client.getSyntheticReferenceCatalogueV3(
+          original.command.selection.catalogueVersion,
+          options,
+        );
+        const selected = selectedSuccessorCatalogue(original.command, historical);
+        if (JSON.stringify(selected) !== JSON.stringify(original.catalogue))
+          return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
+      }
       await client.getStaffListingV2(command.listingId, options);
       const final = await client.getCurrentStaffAccessLeaseV2(options);
       if (
