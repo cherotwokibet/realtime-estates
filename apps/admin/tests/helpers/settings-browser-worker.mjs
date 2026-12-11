@@ -3,6 +3,7 @@ import {
   startSettingsRecoveryPreview,
   startSupportRecoveryPreview,
   startAllocationRecoveryPreview,
+  startReferenceRecoveryPreview,
 } from '../../../../scripts/settings-recovery-preview.mjs';
 import { ledgerTestProtection } from './recovery-ledger-protection.mjs';
 let preview,
@@ -15,11 +16,13 @@ process.on('message', (message) => {
       if (action === 'start' && !preview) {
         const { testWrappingKey, ...options } = message.options;
         const start =
-          options.policy === 'owned-support-rehearsal-v1'
-            ? startSupportRecoveryPreview
-            : options.policy === 'owned-allocation-rehearsal-v1'
-              ? startAllocationRecoveryPreview
-              : startSettingsRecoveryPreview;
+          options.policy === 'owned-reference-rehearsal-v1'
+            ? startReferenceRecoveryPreview
+            : options.policy === 'owned-support-rehearsal-v1'
+              ? startSupportRecoveryPreview
+              : options.policy === 'owned-allocation-rehearsal-v1'
+                ? startAllocationRecoveryPreview
+                : startSettingsRecoveryPreview;
         preview = await start({
           ...options,
           custodyOptions: ledgerTestProtection(testWrappingKey),
@@ -27,6 +30,12 @@ process.on('message', (message) => {
         value = { ...preview.current, launcherPid: process.pid };
       } else if (action === 'inspect' && preview)
         value = { ...(await preview.inspect()), writes: preview.writes() };
+      else if (action === 'resource-usage' && preview)
+        value = {
+          launcherRssBytes: process.memoryUsage().rss,
+          launcherMaxRssKiB: process.resourceUsage().maxRSS,
+          excludesNextAndBrowser: true,
+        };
       else if (action === 'authority-diagnostics' && preview) value = preview.diagnostics();
       else if (action === 'support-reply-held' && preview)
         value = { held: preview.heldSupportReply() };

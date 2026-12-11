@@ -1,0 +1,203 @@
+/** Explicit owned disposable reference history; never a deployment migration runner. */
+import { randomUUID, createHash } from 'node:crypto';
+import { applyReferenceCandidate } from '../../../database/test-helpers/reference-activation-candidate.mjs';
+import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
+import { seedGuardedListingDraft } from '../../../database/test-helpers/guarded-listing-fixture.mjs';
+import { seedSyntheticSealedMedia } from '../../../database/test-helpers/synthetic-sealed-media.mjs';
+import {
+  catalogue,
+  command,
+  id,
+} from '../../../packages/api-client/tests/fixtures/reference-creation.mjs';
+
+export function referenceRecoveryCatalogue(version) {
+  if (!['1', '2', '3'].includes(version)) throw Error('Unsupported owned catalogue.');
+  const original = catalogue();
+  return version === '1'
+    ? original
+    : {
+        ...original,
+        version,
+        locations: original.locations.map((x) => ({
+          ...x,
+          label: version === '2' ? 'Synthetic current county' : 'Synthetic later county',
+        })),
+      };
+}
+export async function advanceReferenceRecoveryCatalogue(db) {
+  await db.query('SELECT app_private.install_synthetic_reference_catalogue(2,$1::jsonb)', [
+    JSON.stringify(referenceRecoveryCatalogue('3')),
+  ]);
+}
+export async function initializeReferenceRecoveryFixture(db) {
+  await applyReferenceCandidate(db);
+  const historical = catalogue();
+  await db.query('SELECT app_private.install_synthetic_reference_catalogue(0,$1::jsonb)', [
+    JSON.stringify(historical),
+  ]);
+  for (const n of [100, 101]) {
+    const c = command(n);
+    await asActor(db, id(1), id(11), () =>
+      seedGuardedListingDraft(db, {
+        listingId: c.listingId,
+        slug: c.slug,
+        content: c.content,
+        actorId: id(11),
+      }),
+    );
+    for (let position = 0; position < 4; position++)
+      await seedSyntheticSealedMedia(db, {
+        tenantId: id(1),
+        listingId: c.listingId,
+        revision: 1,
+        position,
+        mediaId: id(n * 100 + position),
+      });
+    const version = (
+      await db.query(
+        'SELECT version FROM app_private.listing_revisions WHERE tenant_id=$1 AND listing_id=$2 AND revision_no=1',
+        [id(1), c.listingId],
+      )
+    ).rows[0]?.version;
+    if (!version) throw Error('Owned reference predecessor missing.');
+    const saved = await asActor(db, id(1), id(11), () =>
+      db.query(
+        'SELECT app_api.save_synthetic_reference_draft($1,1,$2,$3,$4::jsonb,$5::jsonb) AS receipt',
+        [
+          c.listingId,
+          version,
+          randomUUID(),
+          JSON.stringify(c.content),
+          JSON.stringify(c.selection),
+        ],
+      ),
+    );
+    let revisionVersion = saved.rows[0].receipt.revisionVersion;
+    for (const [actor, action, reason] of [
+      [11, 'submit', null],
+      [10, 'reject', 'Synthetic reference restart changes required'],
+    ]) {
+      const result = await asActor(db, id(1), id(actor), async () => {
+        const review = (
+          await db.query('SELECT app_api.read_synthetic_reference_revision($1,1,$2) AS review', [
+            c.listingId,
+            revisionVersion,
+          ])
+        ).rows[0].review;
+        return db.query(
+          'SELECT app_api.execute_synthetic_reference_transition($1,1,$2,$3,$4::jsonb,$5) AS receipt',
+          [c.listingId, randomUUID(), action, JSON.stringify(review), reason],
+        );
+      });
+      revisionVersion = result.rows[0].receipt.revisionVersion;
+    }
+  }
+  const current = referenceRecoveryCatalogue('2');
+  await db.query('SELECT app_private.install_synthetic_reference_catalogue(1,$1::jsonb)', [
+    JSON.stringify(current),
+  ]);
+}
+
+/** Resume only verifies; missing/partially installed candidate state is never repaired. */
+export async function verifyReferenceRecoveryFixture(db) {
+  const row = (
+    await db.query(
+      "SELECT to_regclass('app_private.synthetic_reference_successor_receipts') IS NOT NULL AS successor, to_regclass('app_private.synthetic_reference_draft_receipts') IS NOT NULL AS draft, to_regclass('app_private.synthetic_reference_transitions') IS NOT NULL AS transitions, to_regprocedure('app_api.start_synthetic_reference_successor(uuid,uuid,bigint,integer,bigint,text,jsonb,jsonb)') IS NOT NULL AS command, to_regprocedure('app_private.install_synthetic_reference_catalogue(bigint,jsonb)') IS NOT NULL AS installer, to_regprocedure('app_api.create_synthetic_reference_listing(uuid,uuid,text,jsonb,jsonb)') IS NOT NULL AS creation, to_regclass('app_api.public_listings_reference_v3') IS NOT NULL AS projection, EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='app_private' AND table_name='listing_revisions' AND column_name='synthetic_reference_attributes') AS attributes",
+    )
+  ).rows[0];
+  if (!row || !Object.values(row).every((x) => x === true))
+    throw Error('Owned reference ledger unavailable.');
+  const catalogues = (
+    await db.query(
+      'SELECT version::text,payload FROM app_private.synthetic_reference_catalogues ORDER BY version',
+    )
+  ).rows;
+  const current = (
+    await db.query('SELECT version::text FROM app_private.synthetic_reference_catalogue_current')
+  ).rows;
+  const committed =
+    (
+      await db.query(
+        'SELECT count(*)::int AS count FROM app_private.synthetic_reference_successor_receipts',
+      )
+    ).rows[0].count > 0;
+  if (
+    catalogues.length !== (committed ? 3 : 2) ||
+    catalogues[0].version !== '1' ||
+    catalogues[1].version !== '2' ||
+    current.length !== 1 ||
+    current[0].version !== (committed ? '3' : '2') ||
+    (committed && catalogues[2].version !== '3')
+  )
+    throw Error('Owned reference catalogue history unavailable.');
+  return { historical: catalogues[0].payload, current: catalogues.at(-1).payload };
+}
+
+export async function inspectReferenceRecoveryFixture(db) {
+  const catalogues = (
+    await db.query(
+      'SELECT version::text,payload FROM app_private.synthetic_reference_catalogues ORDER BY version',
+    )
+  ).rows;
+  const current = (
+    await db.query('SELECT version::text FROM app_private.synthetic_reference_catalogue_current')
+  ).rows[0].version;
+  const requests = (
+    await db.query('SELECT * FROM app_private.listing_successor_requests ORDER BY operation_id')
+  ).rows;
+  const results = (
+    await db.query('SELECT * FROM app_private.listing_successor_results ORDER BY operation_id')
+  ).rows;
+  const references = (
+    await db.query(
+      'SELECT * FROM app_private.synthetic_reference_successor_receipts ORDER BY operation_id',
+    )
+  ).rows;
+  const drafts = (
+    await db.query(
+      'SELECT * FROM app_private.synthetic_reference_draft_receipts ORDER BY operation_id',
+    )
+  ).rows;
+  const revisions = (
+    await db.query(
+      'SELECT tenant_id,listing_id,revision_no,version::text,state,synthetic_reference_attributes,synthetic_reference_operation FROM app_private.listing_revisions ORDER BY listing_id,revision_no',
+    )
+  ).rows;
+  const listings = (
+    await db.query(
+      'SELECT id,version::text,published_revision_no,publication_status FROM app_private.listings ORDER BY id',
+    )
+  ).rows;
+  return {
+    count: references.length,
+    requestCount: requests.length,
+    resultCount: results.length,
+    draftCount: drafts.length,
+    revisionCount: revisions.length,
+    catalogueVersions: catalogues.map((c) => c.version),
+    currentCatalogueVersion: current,
+    predecessors: revisions.map((r) => ({
+      listingId: r.listing_id,
+      revision: r.revision_no,
+      version: r.version,
+      state: r.state,
+      listingVersion: listings.find((l) => l.id === r.listing_id)?.version,
+    })),
+    receiptDigest: createHash('sha256')
+      .update(
+        JSON.stringify({
+          requests,
+          results,
+          references,
+          drafts,
+          revisions,
+          catalogues,
+          current,
+          // Guarded reassignment legitimately advances listing.version; current versions are
+          // reported above while immutable receipts/revisions and publication facts stay hashed.
+          listings: listings.map(({ version, ...pointer }) => pointer),
+        }),
+      )
+      .digest('hex'),
+  };
+}

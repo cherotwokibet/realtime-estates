@@ -135,6 +135,12 @@ jobs:
           node scripts/verify-allocation-recovery-browser.mjs creation legacy
           node scripts/verify-allocation-recovery-browser.mjs successor new
           node scripts/verify-allocation-recovery-browser.mjs successor legacy
+      - name: Verify historical reference encrypted files and full-process browser recovery
+        run: |
+          node scripts/verify-reference-recovery-browser.mjs admin new
+          node scripts/verify-reference-recovery-browser.mjs admin legacy
+          node scripts/verify-reference-recovery-browser.mjs agent new
+          node scripts/verify-reference-recovery-browser.mjs agent legacy
       - name: Verify separate operator sign-in and directory through compiled Next
         run: node scripts/verify-operator-sign-in-browser.mjs
       - name: Verify owner invitation activation and cookie recovery through compiled Next

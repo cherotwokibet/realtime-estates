@@ -15,6 +15,12 @@ import { createCompanySupportService } from '../dist/company-support-service.js'
 import { createPlatformOperationsService } from '../dist/platform-service.js';
 import { seedGuardedListingDraft } from '../../../database/test-helpers/guarded-listing-fixture.mjs';
 import { seedSyntheticSealedMedia } from '../../../database/test-helpers/synthetic-sealed-media.mjs';
+import {
+  initializeReferenceRecoveryFixture,
+  verifyReferenceRecoveryFixture,
+  inspectReferenceRecoveryFixture,
+  advanceReferenceRecoveryCatalogue,
+} from './reference-recovery-fixture.mjs';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const marker = 'owned-disposable-recovery-ledger-v1\n';
 export async function ownedLedgerRoot(root) {
@@ -42,6 +48,26 @@ const closeServer = (s) =>
     s.close(resolve);
   });
 export async function startRecoveryLedgerFixture(input) {
+  if (
+    input.reference !== undefined &&
+    (input.reference !== 'successor' ||
+      input.supportConsent === true ||
+      input.allocation !== undefined)
+  )
+    throw Error('Unsupported owned reference profile.');
+  if (
+    input.reference === 'successor'
+      ? !['admin', 'agent'].includes(input.referenceAuthor)
+      : input.referenceAuthor !== undefined
+  )
+    throw Error('Unsupported owned reference author.');
+  if (
+    input.referenceAssignment !== undefined &&
+    (input.reference !== 'successor' ||
+      input.referenceAuthor !== 'agent' ||
+      !['author', 'other-agent'].includes(input.referenceAssignment))
+  )
+    throw Error('Unsupported owned reference assignment.');
   if (
     input.allocation !== undefined &&
     (!['creation', 'successor'].includes(input.allocation) || input.supportConsent === true)
@@ -110,6 +136,7 @@ export async function startRecoveryLedgerFixture(input) {
           'INSERT INTO app_private.memberships(tenant_id,user_id,role) VALUES($1,$2,$3)',
           [id(1), id(actor), role],
         );
+      if (input.reference === 'successor') await initializeReferenceRecoveryFixture(db);
       if (input.allocation === 'successor') {
         const content = {
           title: 'Synthetic allocation predecessor',
@@ -175,11 +202,34 @@ export async function startRecoveryLedgerFixture(input) {
       );
       if (exists.rows[0]?.installed !== true) throw Error('Owned support ledger unavailable.');
     }
+    if (input.reference === 'successor') await verifyReferenceRecoveryFixture(db);
+    const selectedSubject = input.referenceAuthor === 'agent' ? 11 : (input.subject ?? 10);
+    if (input.referenceAssignment !== undefined) {
+      const row = (
+        await db.query('SELECT version FROM app_private.listings WHERE tenant_id=$1 AND id=$2', [
+          id(1),
+          id(100),
+        ])
+      ).rows[0];
+      if (!row) throw Error('Owned reference listing unavailable.');
+      await asActor(db, id(1), id(10), () =>
+        db.query('SELECT app_api.reassign_listing($1,$2,$3)', [
+          id(100),
+          row.version,
+          id(input.referenceAssignment === 'author' ? 11 : 15),
+        ]),
+      );
+    }
     if (input.membershipRole !== undefined) {
-      if (!['admin', 'agent'].includes(input.membershipRole)) throw Error('Invalid fixture role');
+      if (
+        !(
+          input.reference === 'successor' ? ['admin', 'agent', 'customer'] : ['admin', 'agent']
+        ).includes(input.membershipRole)
+      )
+        throw Error('Invalid fixture role');
       await db.query(
         'UPDATE app_private.memberships SET role=$1 WHERE tenant_id=$2 AND user_id=$3',
-        [input.membershipRole, id(1), id(10)],
+        [input.membershipRole, id(1), id(selectedSubject)],
       );
     }
     const keys = await generateKeyPair('RS256'),
@@ -205,7 +255,7 @@ export async function startRecoveryLedgerFixture(input) {
     });
     const companyCredentialExpiresAt =
       (Math.floor(Date.now() / 1000) + (input.companyCredentialLifetimeSeconds ?? 300)) * 1000;
-    const subject = id(input.subject ?? 10),
+    const subject = id(selectedSubject),
       bearerToken = await new SignJWT({})
         .setProtectedHeader({ alg: 'RS256', kid })
         .setIssuer(issuer)
@@ -288,6 +338,13 @@ export async function startRecoveryLedgerFixture(input) {
           })
         : null;
     const service = createApiService({
+      ...(input.reference === 'successor'
+        ? {
+            referenceDraftMode: 'synthetic-reference-draft-v1',
+            referenceModerationMode: 'synthetic-reference-transition-v1',
+            referenceSuccessorMode: 'synthetic-reference-successor-v1',
+          }
+        : {}),
       tenantId: id(1),
       privacyNoticeVersion: audience,
       privateOperationResolutionMode: 'synthetic-serialized-original-v1',
@@ -314,17 +371,28 @@ export async function startRecoveryLedgerFixture(input) {
         request.method === 'POST' &&
         (input.supportConsent === true
           ? /^\/v1\/company\/support\/[0-9a-f-]+$/.test(path)
-          : input.allocation
-            ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+          : input.reference === 'successor'
+            ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-successor-operations\/[0-9a-f-]+$/.test(
                 path,
               )
-            : path.startsWith('/v2/staff/company-settings/operations/'));
+            : input.allocation
+              ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                  path,
+                )
+              : path.startsWith('/v2/staff/company-settings/operations/'));
       if (isWrite) writeRequests++;
       const response = await (support && path.startsWith('/v1/company/')
         ? support(request)
         : operator && path.startsWith('/v1/platform/')
           ? operator(request)
           : service(request, source));
+      if (input.reference === 'successor' && isWrite && response.status === 200) {
+        // Owned fixture transition only: make the committed original historical before its
+        // deliberately lost reply. Runtime callers cannot install a catalogue.
+        const advance = queue.then(() => advanceReferenceRecoveryCatalogue(db));
+        queue = advance.catch(() => {});
+        await advance;
+      }
       if (
         holdNextOperatorReply &&
         request.method === 'GET' &&
@@ -446,6 +514,7 @@ export async function startRecoveryLedgerFixture(input) {
       writeRequests: () => writeRequests,
       inspect: async () => {
         await queue;
+        if (input.reference === 'successor') return inspectReferenceRecoveryFixture(db);
         if (input.allocation) {
           const prefix = input.allocation === 'creation' ? 'listing_creation' : 'listing_successor';
           // Prefix is an allowlisted fixture constant, never caller SQL.

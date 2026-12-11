@@ -59,18 +59,41 @@ export async function startSupportRecoveryPreview(options) {
 export async function startAllocationRecoveryPreview(options) {
   return startOwnedRecoveryPreview(options, false, true);
 }
-async function startOwnedRecoveryPreview(options, supportConsent, allocation = false) {
+export async function startReferenceRecoveryPreview(options) {
+  return startOwnedRecoveryPreview(options, false, false, true);
+}
+async function startOwnedRecoveryPreview(
+  options,
+  supportConsent,
+  allocation = false,
+  reference = false,
+) {
   if (
     process.env.NODE_ENV === 'production' ||
     options?.policy !==
-      (allocation
-        ? 'owned-allocation-rehearsal-v1'
-        : supportConsent
-          ? 'owned-support-rehearsal-v1'
-          : 'owned-settings-rehearsal-v1') ||
+      (reference
+        ? 'owned-reference-rehearsal-v1'
+        : allocation
+          ? 'owned-allocation-rehearsal-v1'
+          : supportConsent
+            ? 'owned-support-rehearsal-v1'
+            : 'owned-settings-rehearsal-v1') ||
     !Number.isInteger(options.port) ||
     options.port < 1024 ||
     options.port > 65535
+  )
+    fail();
+  if (
+    reference
+      ? !['admin', 'agent'].includes(options.referenceAuthor)
+      : options.referenceAuthor !== undefined
+  )
+    fail();
+  if (
+    options.referenceAssignment !== undefined &&
+    (!reference ||
+      options.referenceAuthor !== 'agent' ||
+      !['author', 'other-agent'].includes(options.referenceAssignment))
   )
     fail();
   if (
@@ -129,6 +152,15 @@ async function startOwnedRecoveryPreview(options, supportConsent, allocation = f
       corruptFirstReply: initialize && options.loseFirstReply === true,
       supportConsent,
       ...(allocation ? { allocation: options.allocation } : {}),
+      ...(reference
+        ? {
+            reference: 'successor',
+            referenceAuthor: options.referenceAuthor,
+            ...(options.referenceAssignment === undefined
+              ? {}
+              : { referenceAssignment: options.referenceAssignment }),
+          }
+        : {}),
       ...(supportConsent
         ? {
             holdFirstSupportReply: initialize && options.holdFirstSupportReply === true,
@@ -171,6 +203,14 @@ async function startOwnedRecoveryPreview(options, supportConsent, allocation = f
           ...custody.environment,
           ...(allocation
             ? { PRIVATE_RECOVERY_ALLOCATION_MODE: 'synthetic-allocation-original-v1' }
+            : {}),
+          ...(reference
+            ? {
+                STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
+                STAFF_PREVIEW_REFERENCE_MODERATION: 'synthetic-reference-transition-v1',
+                STAFF_PREVIEW_REFERENCE_SUCCESSOR: 'synthetic-reference-successor-v1',
+                PRIVATE_RECOVERY_REFERENCE_MODE: 'synthetic-reference-original-v1',
+              }
             : {}),
           ...(supportConsent
             ? {
@@ -273,7 +313,9 @@ async function startOwnedRecoveryPreview(options, supportConsent, allocation = f
       if (
         !controls ||
         ![Object.prototype, null].includes(Object.getPrototypeOf(controls)) ||
-        Reflect.ownKeys(controls).some((k) => k !== 'membershipRole')
+        Reflect.ownKeys(controls).some(
+          (k) => k !== 'membershipRole' && (!reference || k !== 'referenceAssignment'),
+        )
       )
         return Promise.reject(Error('Unsupported owned rehearsal control.'));
       const role = Object.getOwnPropertyDescriptor(controls, 'membershipRole');
@@ -281,10 +323,23 @@ async function startOwnedRecoveryPreview(options, supportConsent, allocation = f
         role &&
         (!Object.hasOwn(role, 'value') ||
           !role.enumerable ||
-          !['admin', 'agent'].includes(role.value))
+          !(reference ? ['admin', 'agent', 'customer'] : ['admin', 'agent']).includes(role.value))
       )
         return Promise.reject(Error('Unsupported owned rehearsal control.'));
-      controls = role ? { membershipRole: role.value } : {};
+      const assignment = Object.getOwnPropertyDescriptor(controls, 'referenceAssignment');
+      if (
+        assignment &&
+        (!reference ||
+          options.referenceAuthor !== 'agent' ||
+          !Object.hasOwn(assignment, 'value') ||
+          !assignment.enumerable ||
+          !['author', 'other-agent'].includes(assignment.value))
+      )
+        return Promise.reject(Error('Unsupported owned rehearsal control.'));
+      controls = {
+        ...(role ? { membershipRole: role.value } : {}),
+        ...(assignment ? { referenceAssignment: assignment.value } : {}),
+      };
       if (closed) return Promise.reject(Error('Rehearsal closed.'));
       queue = queue.then(async () => {
         if (closed) fail();
@@ -319,6 +374,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
           '--port',
           '--initialize',
           '--allocation',
+          '--reference-author',
         ].includes(args[i]) ||
         flags.has(args[i]) ||
         typeof args[i + 1] !== 'string'
@@ -332,7 +388,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         'owned-settings-rehearsal-v1',
         'owned-support-rehearsal-v1',
         'owned-allocation-rehearsal-v1',
+        'owned-reference-rehearsal-v1',
       ].includes(selectedMode)
+    )
+      fail();
+    if (
+      selectedMode === 'owned-reference-rehearsal-v1'
+        ? !['admin', 'agent'].includes(flags.get('--reference-author'))
+        : flags.has('--reference-author')
     )
       fail();
     const initialize = flags.get('--initialize');
@@ -354,15 +417,20 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         custodyId: flags.get('--custody-id'),
       };
     const start =
-      selectedMode === 'owned-support-rehearsal-v1'
-        ? startSupportRecoveryPreview
-        : selectedMode === 'owned-allocation-rehearsal-v1'
-          ? startAllocationRecoveryPreview
-          : startSettingsRecoveryPreview;
+      selectedMode === 'owned-reference-rehearsal-v1'
+        ? startReferenceRecoveryPreview
+        : selectedMode === 'owned-support-rehearsal-v1'
+          ? startSupportRecoveryPreview
+          : selectedMode === 'owned-allocation-rehearsal-v1'
+            ? startAllocationRecoveryPreview
+            : startSettingsRecoveryPreview;
     preview = await start({
       ...bundle,
       policy: selectedMode,
       ...(flags.has('--allocation') ? { allocation: flags.get('--allocation') } : {}),
+      ...(flags.has('--reference-author')
+        ? { referenceAuthor: flags.get('--reference-author') }
+        : {}),
       port: Number(flags.get('--port') ?? '3001'),
       initialize: !!initialize,
     });
@@ -372,6 +440,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
       JSON.stringify({
         policy: selectedMode,
         ...(flags.has('--allocation') ? { allocation: flags.get('--allocation') } : {}),
+        ...(flags.has('--reference-author')
+          ? { referenceAuthor: flags.get('--reference-author') }
+          : {}),
         ...bundle,
         origin: preview.current.origin,
       }),
