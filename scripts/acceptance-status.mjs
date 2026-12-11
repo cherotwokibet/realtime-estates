@@ -83,6 +83,22 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceCreationCleanup538: {
+    path: 'docs/evidence/2026-12-11-reference538.json',
+    counts: null,
+    commit: 'f3aa40d003b2ec3e696083f4b5c304d0b5c338e1',
+    observedDate: '2026-12-11',
+    environment:
+      'All seven CI48839053908 jobs passed; Windows764 core reports/zero skips/58 UI; Linux760 core reports plus4 Windows-only skips/58 UI. A red browser assertion reproduced the prior compiled target-only cleanup window. The verified callback now retires only matching target metadata after an exact composite receipt and before ciphertext release. Competing metadata leaves both records recoverable. No persistent creation process, current resource reassignment or provider/native acceptance.',
+  },
+  referenceCreationCleanupBrowser538: {
+    path: 'docs/evidence/2026-12-11-reference538-browser.json',
+    counts: null,
+    commit: 'f3aa40d003b2ec3e696083f4b5c304d0b5c338e1',
+    observedDate: '2026-12-11',
+    environment:
+      '261 controlled compiled-Next browser cases preserve all259 prior plus2 cleanup cases. Reload and review after exact confirmation send no duplicate; an explicit next send uses fresh listing and operation IDs. Competing target metadata inserted during a held success preserves ciphertext plus the competing record. Final reload waits for a new complete document; initial fixture timing failure remains preserved. Existing signed admin/agent SQL journeys and successor/ordinary/settings/PostgreSQL regressions passed in exact-source CI. Not complete private-cache or launch acceptance.',
+  },
   referenceCreationScreen537: {
     path: 'docs/evidence/2026-12-11-reference537.json',
     counts: null,
@@ -1888,6 +1904,8 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceCreationCleanup538',
+      'referenceCreationCleanupBrowser538',
       'referenceCreationScreen537',
       'referenceCreationBrowser537',
       'referenceRestart536',
@@ -1907,7 +1925,7 @@ const reviewed = [
       'operations212',
       'api212',
     ],
-    'Verified537 converts the maintained creation screen to a distinct complete encrypted original, non-allocating canonical migration, memory-only review and full readback before sending.259 controlled cases preserve249 prior plus10 creation cases, and two signed admin/agent HTTP/SQL creation journeys verify committed lost-reply exact GET recovery without another POST. All seven exact-source CI jobs passed; persistent creation process and post-creation resource eligibility remain open. Verified536 adds four real reference browser profiles for admin/agent and new/legacy originals, each platform30 assertion groups. Full graceful launcher/Next replacement, exact encrypted file recovery after tab closure, historical2 while current3, current membership and agent assignment refusals, immutable SQL inspection and GET-only composite release passed. Windows CurrentUser DPAPI and Linux disposable wrapping remain distinct; all seven exact-source CI jobs passed. Verified535 wires the reference revision screen to complete encrypted readback before dispatch, explicit migration, encrypted files/cancellation, cross-listing return and exact composite GET release. All seven exact-source CI jobs passed;249 controlled Next browser cases preserve236 prior and add13 reference cases, with two signed HTTP/SQL admin and agent journeys. Reference creation persistent SQL browser/process restart remains open. Verified534 introduced the distinct complete command/historical catalogue sealed foundation. Verified533 adds current-authorized cross-listing return/export and competing-original GET recovery; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers explicit ordinary legacy migration. Ordinary SQL-backed UI fresh-process recovery and role denial distinguish Windows DPAPI from Linux disposable wrapping. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
+    'Verified538 closes the confirmed target-only metadata reload window: exact composite receipt cleanup precedes ciphertext release; reload/review send no duplicate, explicit next send uses fresh target/operation IDs, and competing metadata preserves both records.261 controlled cases preserve259 prior plus2 cleanup checks; all seven exact-source CI jobs passed. Verified537 converts the maintained creation screen to a distinct complete encrypted original, non-allocating canonical migration, memory-only review and full readback before sending.259 controlled cases preserve249 prior plus10 creation cases, and two signed admin/agent HTTP/SQL creation journeys verify committed lost-reply exact GET recovery without another POST. All seven exact-source CI jobs passed; persistent creation process and post-creation resource eligibility remain open. Verified536 adds four real reference browser profiles for admin/agent and new/legacy originals, each platform30 assertion groups. Full graceful launcher/Next replacement, exact encrypted file recovery after tab closure, historical2 while current3, current membership and agent assignment refusals, immutable SQL inspection and GET-only composite release passed. Windows CurrentUser DPAPI and Linux disposable wrapping remain distinct; all seven exact-source CI jobs passed. Verified535 wires the reference revision screen to complete encrypted readback before dispatch, explicit migration, encrypted files/cancellation, cross-listing return and exact composite GET release. All seven exact-source CI jobs passed;249 controlled Next browser cases preserve236 prior and add13 reference cases, with two signed HTTP/SQL admin and agent journeys. Reference creation persistent SQL browser/process restart remains open. Verified534 introduced the distinct complete command/historical catalogue sealed foundation. Verified533 adds current-authorized cross-listing return/export and competing-original GET recovery; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers explicit ordinary legacy migration. Ordinary SQL-backed UI fresh-process recovery and role denial distinguish Windows DPAPI from Linux disposable wrapping. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
     'Creation post-commit resource eligibility and persistent process recovery, reference draft/moderation and other remaining consumers, complete SSR/RSC/router/history behavior, provider/native sessions and storage, abrupt crash/power-loss and complete subscription teardown remain unverified. Ordinary owned synthetic migration and bounded file/target recovery do not establish complete AC-004 acceptance.',
     'Finish remaining consumer read/write lifetimes and private server-payload removal; then verify actual cache/history, provider-backed logout/expiry, native storage and subscriptions.',
   ],
