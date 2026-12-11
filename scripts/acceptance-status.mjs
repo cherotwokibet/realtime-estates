@@ -83,6 +83,22 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceCreationAccess539: {
+    path: 'docs/evidence/2026-12-12-reference539.json',
+    counts: null,
+    commit: '7a5e4da1909c23e3c18e22da14cc359fa8c4dc30',
+    observedDate: '2026-12-12',
+    environment:
+      'All seven CI48885180007 jobs passed. Windows764 core reports/zero skips/58 UI; Linux760 core reports plus4 Windows-only skips/58 UI. Candidate-only authoritative GET access decision checks current SQL membership/role, operation requester/target and existing assignment while supporting absent targets. No generic404 fallback, existence flag, reservation or write permission. SQL matrix, signed GET-only/default-off/no-write route, strict SDK/domain scope/accessor/canonical-ID checks and two signed admin/agent creation BFF/HTTP/SQL journeys passed. Persistent creation and SQL-backed reassignment browser proof remain open.',
+  },
+  referenceCreationAccessBrowser539: {
+    path: 'docs/evidence/2026-12-12-reference539-browser.json',
+    counts: null,
+    commit: '7a5e4da1909c23e3c18e22da14cc359fa8c4dc30',
+    observedDate: '2026-12-12',
+    environment:
+      '262 controlled compiled-Next browser cases preserve all261 prior plus1 actual-BFF resource-refusal/explicit-retry case. A controlled current-access refusal prevents original rendering and preserves exact ciphertext; a fresh allowed decision restores the same original without a creation/replay request. Existing successor four SQL profiles30 groups, ordinary four profiles32 groups, settings10 and PostgreSQL75 reran in exact-source CI. This controlled refusal is separate from an actual SQL reassignment/process creation profile; no provider/native or whole-cache acceptance.',
+  },
   referenceCreationCleanup538: {
     path: 'docs/evidence/2026-12-11-reference538.json',
     counts: null,
@@ -1904,6 +1920,8 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceCreationAccess539',
+      'referenceCreationAccessBrowser539',
       'referenceCreationCleanup538',
       'referenceCreationCleanupBrowser538',
       'referenceCreationScreen537',
@@ -1925,8 +1943,8 @@ const reviewed = [
       'operations212',
       'api212',
     ],
-    'Verified538 closes the confirmed target-only metadata reload window: exact composite receipt cleanup precedes ciphertext release; reload/review send no duplicate, explicit next send uses fresh target/operation IDs, and competing metadata preserves both records.261 controlled cases preserve259 prior plus2 cleanup checks; all seven exact-source CI jobs passed. Verified537 converts the maintained creation screen to a distinct complete encrypted original, non-allocating canonical migration, memory-only review and full readback before sending.259 controlled cases preserve249 prior plus10 creation cases, and two signed admin/agent HTTP/SQL creation journeys verify committed lost-reply exact GET recovery without another POST. All seven exact-source CI jobs passed; persistent creation process and post-creation resource eligibility remain open. Verified536 adds four real reference browser profiles for admin/agent and new/legacy originals, each platform30 assertion groups. Full graceful launcher/Next replacement, exact encrypted file recovery after tab closure, historical2 while current3, current membership and agent assignment refusals, immutable SQL inspection and GET-only composite release passed. Windows CurrentUser DPAPI and Linux disposable wrapping remain distinct; all seven exact-source CI jobs passed. Verified535 wires the reference revision screen to complete encrypted readback before dispatch, explicit migration, encrypted files/cancellation, cross-listing return and exact composite GET release. All seven exact-source CI jobs passed;249 controlled Next browser cases preserve236 prior and add13 reference cases, with two signed HTTP/SQL admin and agent journeys. Reference creation persistent SQL browser/process restart remains open. Verified534 introduced the distinct complete command/historical catalogue sealed foundation. Verified533 adds current-authorized cross-listing return/export and competing-original GET recovery; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers explicit ordinary legacy migration. Ordinary SQL-backed UI fresh-process recovery and role denial distinguish Windows DPAPI from Linux disposable wrapping. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
-    'Creation post-commit resource eligibility and persistent process recovery, reference draft/moderation and other remaining consumers, complete SSR/RSC/router/history behavior, provider/native sessions and storage, abrupt crash/power-loss and complete subscription teardown remain unverified. Ordinary owned synthetic migration and bounded file/target recovery do not establish complete AC-004 acceptance.',
+    'Verified539 adds authoritative current creation access without assuming target existence: SQL checks current membership/role, operation ownership and assignment; the BFF requires the correlated read before returning original data.262 controlled cases preserve261 prior plus1 refusal/retry case; SQL/signed HTTP/strict SDK/domain and both signed creation journeys passed in all-seven exact-source CI. SQL-backed creation reassignment UI and full process/file recovery remain open. Verified538 closes the confirmed target-only metadata reload window: exact composite receipt cleanup precedes ciphertext release; reload/review send no duplicate, explicit next send uses fresh target/operation IDs, and competing metadata preserves both records.261 controlled cases preserve259 prior plus2 cleanup checks; all seven exact-source CI jobs passed. Verified537 converts the maintained creation screen to a distinct complete encrypted original, non-allocating canonical migration, memory-only review and full readback before sending.259 controlled cases preserve249 prior plus10 creation cases, and two signed admin/agent HTTP/SQL creation journeys verify committed lost-reply exact GET recovery without another POST. All seven exact-source CI jobs passed; persistent creation process and post-creation resource eligibility remain open. Verified536 adds four real reference browser profiles for admin/agent and new/legacy originals, each platform30 assertion groups. Full graceful launcher/Next replacement, exact encrypted file recovery after tab closure, historical2 while current3, current membership and agent assignment refusals, immutable SQL inspection and GET-only composite release passed. Windows CurrentUser DPAPI and Linux disposable wrapping remain distinct; all seven exact-source CI jobs passed. Verified535 wires the reference revision screen to complete encrypted readback before dispatch, explicit migration, encrypted files/cancellation, cross-listing return and exact composite GET release. All seven exact-source CI jobs passed;249 controlled Next browser cases preserve236 prior and add13 reference cases, with two signed HTTP/SQL admin and agent journeys. Reference creation persistent SQL browser/process restart remains open. Verified534 introduced the distinct complete command/historical catalogue sealed foundation. Verified533 adds current-authorized cross-listing return/export and competing-original GET recovery; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers explicit ordinary legacy migration. Ordinary SQL-backed UI fresh-process recovery and role denial distinguish Windows DPAPI from Linux disposable wrapping. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
+    'SQL-backed creation resource-reassignment UI and persistent process recovery, reference draft/moderation and other remaining consumers, complete SSR/RSC/router/history behavior, provider/native sessions and storage, abrupt crash/power-loss and complete subscription teardown remain unverified. Ordinary owned synthetic migration and bounded file/target recovery do not establish complete AC-004 acceptance.',
     'Finish remaining consumer read/write lifetimes and private server-payload removal; then verify actual cache/history, provider-backed logout/expiry, native storage and subscriptions.',
   ],
   [
