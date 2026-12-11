@@ -83,6 +83,22 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceScreen535: {
+    path: 'docs/evidence/2026-12-11-reference535.json',
+    counts: null,
+    commit: '8fa4ecce8e37737c42833cb99312225fb7378e90',
+    observedDate: '2026-12-11',
+    environment:
+      'All seven CI48770349285 jobs passed; Windows752 core reports/57 UI, Linux748 core reports plus4 Windows-only skips/57 UI. Two signed loopback HTTP/disposable SQL reference author journeys cover admin and agent. Full encrypted readback precedes screen dispatch; historical originals, explicit migration and exact composite GET release verified. Reference persistent process restart, provider/native and remaining consumers stay open.',
+  },
+  referenceBrowser535: {
+    path: 'docs/evidence/2026-12-11-reference535-browser.json',
+    counts: null,
+    commit: '8fa4ecce8e37737c42833cb99312225fb7378e90',
+    observedDate: '2026-12-11',
+    environment:
+      '249 controlled compiled-Next browser cases preserve236 prior cases and add13 reference cases: encrypted migration, actual ciphertext download/import, cancellation, authority change, reviewed send/readback, exact GET release and verified cross-listing return. Controlled synthetic HTTP authority and real BFF cryptography; no reference SQL browser/process-restart, provider or native claim.',
+  },
   referenceRecovery534: {
     path: 'docs/evidence/2026-12-06-reference534.json',
     counts: null,
@@ -1840,6 +1856,8 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceScreen535',
+      'referenceBrowser535',
       'referenceRecovery534',
       'referenceSignedHttp534',
       'privateBrowser533',
@@ -1853,8 +1871,8 @@ const reviewed = [
       'operations212',
       'api212',
     ],
-    'Verified534 adds a separate encrypted reference successor command with immutable selected historical catalogue, exact composite release and explicit canonical migration; admin signed HTTP/SQL journey and seven new focused groups passed. Reference screen/restart/agent policy remain open. Verified533 adds current-authorized cross-listing return/export and same-listing competing-original GET recovery with236 controlled browser cases preserving227. All-seven final-source CI passed; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers227 controlled browser cases and explicit ordinary creation/successor legacy migration after full encrypted readback. Four unproxied SQL-backed allocation UI profiles verify fresh-process recovery and role denial per platform; Windows DPAPI and Linux disposable wrapping are distinguished. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
-    'Reference creation/successor/draft/moderation and other remaining consumers, complete SSR/RSC/router/history behavior, provider/native sessions and storage, abrupt crash/power-loss and complete subscription teardown remain unverified. Ordinary owned synthetic migration and bounded file/target recovery do not establish complete AC-004 acceptance.',
+    'Verified535 wires the reference revision screen to complete encrypted readback before dispatch, explicit migration, encrypted files/cancellation, cross-listing return and exact composite GET release. All seven exact-source CI jobs passed;249 controlled Next browser cases preserve236 prior and add13 reference cases, with two signed HTTP/SQL admin and agent journeys. Reference persistent SQL browser/process restart remains open. Verified534 introduced the distinct complete command/historical catalogue sealed foundation. Verified533 adds current-authorized cross-listing return/export and competing-original GET recovery; four Linux SQL-backed profiles32 assertions and two modified Windows DPAPI profiles19 assertions. Published532 covers explicit ordinary legacy migration. Ordinary SQL-backed UI fresh-process recovery and role denial distinguish Windows DPAPI from Linux disposable wrapping. Separate settings SQL browser10/PostgreSQL75 and older reviewer proof remain linked. No complete acceptance claim.',
+    'Reference persistent SQL browser/process restart, reference creation/draft/moderation and other remaining consumers, complete SSR/RSC/router/history behavior, provider/native sessions and storage, abrupt crash/power-loss and complete subscription teardown remain unverified. Ordinary owned synthetic migration and bounded file/target recovery do not establish complete AC-004 acceptance.',
     'Finish remaining consumer read/write lifetimes and private server-payload removal; then verify actual cache/history, provider-backed logout/expiry, native storage and subscriptions.',
   ],
   [
@@ -2346,7 +2364,7 @@ for (const fix of fixes) {
 }
 const data = {
   schemaVersion: 1,
-  updatedAt: '2026-12-06',
+  updatedAt: '2026-12-11',
   owner: 'Boniface + Codex',
   purpose: 'Execution traceability, not product or release acceptance',
   originalReport: {
