@@ -4,6 +4,7 @@
   "kind": "source_review_and_proposed_next_scope_only",
   "implemented": false,
   "nextSteps": [
+    "Fix the target-only metadata reload window before extending persistent creation profiles: current useSealedRecovery.execute drops confirmed ciphertext before the screen retires target-only legacy metadata during Finish. Reloading or leaving after exact confirmation but before Finish can lose the in-memory receipt while leaving a target that already exists. Retire only matching target metadata after validating the exact composite receipt and before the recovery callback returns for ciphertext release. If metadata cleanup is blocked, preserve the ciphertext and require explicit recovery. Verify with an actual target-only browser case that reload after confirmation enables a fresh creation without reusing the committed target. Recheck memory-only unsent-fact navigation separately; do not claim it is already guarded.",
     "Extend the independently guarded owned reference rehearsal with a distinct creation profile; preserve existing successor and ordinary modes, temporary owner marker, production refusal and non-reseeding resume.",
     "Use a genuinely absent creation target, historical catalogue and exact composite creation/reference-draft ledger inspection. Lost committed replies must recover by GET without another POST after tab/file transfer and full launcher/API/embedded SQL/Next replacement.",
     "Prove current agent/admin authority and explicitly resolve post-creation resource reassignment eligibility before claiming resource-revocation acceptance. The creation BFF currently checks stable staff/company/historical catalogue and deliberately does not require an existing target; that alone does not prove current resource eligibility after a successful creation. Do not treat a generic missing/forbidden 404 as proof of an unallocated target.",
@@ -24,5 +25,6 @@
     "scripts/verify-reference-recovery-browser.mjs": "7d581d049804eaf8de48d86e39cfef866c7c9f5f53c5fd4aef27520818b78831",
     "apps/admin/lib/private-recovery-server.ts": "ebfbfe95429cea21e471136e54ac1b511fd6321f2c83e1a4e65b2e479aad5599"
   },
-  "recordedAtUtc": "2026-12-11T17:07:45.381857+00:00"
+  "recordedAtUtc": "2026-12-11T17:07:45.381857+00:00",
+  "targetOnlyMetadataReloadWindowVerifiedClosed": false
 }

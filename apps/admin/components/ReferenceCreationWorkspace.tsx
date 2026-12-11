@@ -306,7 +306,7 @@ function ReferenceCreationContent(props: ReferenceCreationWorkspaceProps) {
           original: verified,
           codec: createPrivateRecoveryClient(scope, 'reference-creation'),
           signal,
-          task: (retained, checked) => {
+          task: async (retained, checked) => {
             if (!alive.current || checked.aborted) throw Error();
             if (mode !== 'recover') checkWritable(retained);
             const client = createReferenceCreationClient(
@@ -314,9 +314,14 @@ function ReferenceCreationContent(props: ReferenceCreationWorkspaceProps) {
               undefined,
               clearPrivate,
             );
-            return mode === 'recover'
+            const receipt = await (mode === 'recover'
               ? client.recover(retained.command, retained.catalogue, scope.actorId, checked)
-              : client.create(retained.command, retained.catalogue, scope.actorId, checked);
+              : client.create(retained.command, retained.catalogue, scope.actorId, checked));
+            if (!alive.current || checked.aborted) throw Error();
+            // Retire confirmed target-only metadata before the hook releases ciphertext.
+            // A reload must never lose the receipt while retaining an already-created target.
+            releaseLegacyReferenceCreationTarget(window.sessionStorage, scope, retained, receipt);
+            return receipt;
           },
         });
       });

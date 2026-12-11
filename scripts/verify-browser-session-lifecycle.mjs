@@ -2511,6 +2511,155 @@ try {
       evidence.tests.push(
         'admin/reference-creation: explicit original GET checks the identical historical command and complete receipt before ciphertext release, with no replay or new identifiers',
       );
+      const targetOnly = new Map(),
+        committedTarget = id(99538);
+      openReferenceCreationEntry(
+        {
+          getItem: (key) => targetOnly.get(key) ?? null,
+          setItem: (key, value) => targetOnly.set(key, value),
+          removeItem: (key) => targetOnly.delete(key),
+        },
+        identity,
+        () => committedTarget,
+      );
+      const targetModel = { ...seed(), originalEntries: [...targetOnly], allowChecking: true },
+        targetPage = await tab(referenceOrigin, route, kind, targetModel);
+      await targetPage.unseed();
+      const targetEnabled = (label) =>
+        targetPage.evaljs(
+          `[...document.querySelectorAll('button')].some(x=>x.textContent.trim()===${JSON.stringify(label)}&&!x.matches(':disabled'))`,
+        );
+      const fillTargetFacts = (page = targetPage, slug = 'synthetic-target-only538') =>
+        page.evaljs(
+          `(()=>{for(const [label,value] of [['Listing slug',${JSON.stringify(slug)}],['Title','PRIVATE_TARGET_ONLY538']]){const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim()===label);const input=l.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));}const l=[...document.querySelectorAll('label')].find(x=>x.textContent.includes('Create with these explicit facts'));l.querySelector('input').click();})()`,
+        );
+      await until(
+        () => targetPage.evaljs("!!document.querySelector('fieldset:not(:disabled) input')"),
+        'target-only creation facts available',
+      );
+      await fillTargetFacts();
+      await until(() => targetEnabled('Review creation'), 'target-only review available');
+      await targetPage.click('Review creation');
+      await until(() => targetEnabled('Send reviewed creation'), 'target-only creation reviewed');
+      await targetPage.click('Send reviewed creation');
+      await until(
+        () => targetEnabled('Finish and open current draft'),
+        'target-only exact confirmation before handoff',
+      );
+      assert.equal(targetModel.referenceCalls535.length, 1);
+      assert.equal(targetModel.referenceCalls535[0].input.listingId, committedTarget);
+      assert.equal(
+        await targetPage.evaljs(
+          "Object.keys(sessionStorage).filter(k=>k.startsWith('synthetic-reference-creation-workspace-v1:')||k.startsWith('realtor.sealed-recovery.v1:reference-creation:')).length",
+        ),
+        0,
+        'Exact confirmation must retire matching target metadata before ciphertext release, without waiting for Finish.',
+      );
+      const documentBeforeReload = await targetPage.evaljs('performance.timeOrigin');
+      await targetPage.cmd('Page.reload');
+      await until(async () => {
+        try {
+          return await targetPage.evaljs(
+            `performance.timeOrigin!==${JSON.stringify(documentBeforeReload)} && document.readyState==='complete' && !!document.querySelector('section[aria-label="Reference creation workspace"] fieldset:not(:disabled) input') && ['Listing slug','Title'].every(label=>[...document.querySelectorAll('label')].some(x=>x.textContent.trim()===label))`,
+          );
+        } catch {
+          // Reload can replace the execution context before the new document is ready.
+          return false;
+        }
+      }, 'reload after confirmation permits fresh creation facts');
+      await fillTargetFacts(targetPage, 'synthetic-target-after-reload538');
+      await until(() => targetEnabled('Review creation'), 'fresh creation review after reload');
+      await targetPage.click('Review creation');
+      await until(
+        () => targetEnabled('Send reviewed creation'),
+        'fresh original prepared after reload',
+      );
+      assert.equal(
+        targetModel.referenceCalls535.length,
+        1,
+        'Reload and fresh review do not send another creation.',
+      );
+      await targetPage.click('Send reviewed creation');
+      await until(
+        () => targetEnabled('Finish and open current draft'),
+        'explicit next creation confirms a fresh target',
+      );
+      assert.equal(targetModel.referenceCalls535.length, 2);
+      assert.notEqual(targetModel.referenceCalls535[1].input.listingId, committedTarget);
+      assert.notEqual(
+        targetModel.referenceCalls535[1].input.operationId,
+        targetModel.referenceCalls535[0].input.operationId,
+      );
+      assert.deepEqual(targetPage.errors, []);
+      await targetPage.close();
+      evidence.tests.push(
+        'admin/reference-creation: exact confirmation retires matching target-only metadata before ciphertext release; reload and review send no duplicate, and an explicit next send uses fresh target and operation IDs',
+      );
+      const blockedModel = {
+          ...seed(),
+          originalEntries: [...targetOnly],
+          allowChecking: true,
+          holdReference: true,
+        },
+        blockedPage = await tab(referenceOrigin, route, kind, blockedModel);
+      await blockedPage.unseed();
+      await until(
+        () => blockedPage.evaljs("!!document.querySelector('fieldset:not(:disabled) input')"),
+        'competing-target creation form available',
+      );
+      await fillTargetFacts(blockedPage);
+      await until(
+        () =>
+          blockedPage.evaljs(
+            "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Review creation'&&!b.matches(':disabled'))",
+          ),
+        'competing-target review ready',
+      );
+      await blockedPage.click('Review creation');
+      await until(
+        () =>
+          blockedPage.evaljs(
+            "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Send reviewed creation'&&!b.matches(':disabled'))",
+          ),
+        'competing-target reviewed original ready',
+      );
+      await blockedPage.click('Send reviewed creation');
+      await until(() => blockedPage.held(), 'committed creation reply held before target cleanup');
+      const [targetKey, targetRaw] = [...targetOnly][0],
+        competingRaw = JSON.stringify({ ...JSON.parse(targetRaw), listingId: id(99539) });
+      await blockedPage.evaljs(
+        `sessionStorage.setItem(${JSON.stringify(targetKey)},${JSON.stringify(competingRaw)})`,
+      );
+      await blockedPage.held()();
+      await until(
+        () =>
+          blockedPage.evaljs(
+            "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Recover original'&&!b.matches(':disabled'))",
+          ),
+        'blocked target cleanup preserves recoverable original',
+      );
+      assert.equal(
+        await blockedPage.evaljs(`sessionStorage.getItem(${JSON.stringify(targetKey)})`),
+        competingRaw,
+      );
+      assert.equal(
+        await blockedPage.evaljs(
+          "Object.keys(sessionStorage).filter(k=>k.startsWith('realtor.sealed-recovery.v1:reference-creation:')).length",
+        ),
+        1,
+      );
+      assert.equal(
+        await blockedPage.evaljs(
+          "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Finish and open current draft')",
+        ),
+        false,
+      );
+      assert.equal(blockedModel.referenceCalls535.length, 1);
+      assert.deepEqual(blockedPage.errors, []);
+      await blockedPage.close();
+      evidence.tests.push(
+        'admin/reference-creation: competing target metadata inserted during a held successful reply blocks confirmation cleanup and preserves both the exact ciphertext and competing record without another creation',
+      );
     }
     if (kind === 'successor') {
       assert.equal(m.migratedLegacyOriginal, true);
