@@ -20,6 +20,9 @@ import {
   verifyReferenceRecoveryFixture,
   inspectReferenceRecoveryFixture,
   advanceReferenceRecoveryCatalogue,
+  initializeReferenceCreationRecoveryFixture,
+  verifyReferenceCreationRecoveryFixture,
+  inspectReferenceCreationRecoveryFixture,
 } from './reference-recovery-fixture.mjs';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const marker = 'owned-disposable-recovery-ledger-v1\n';
@@ -50,20 +53,20 @@ const closeServer = (s) =>
 export async function startRecoveryLedgerFixture(input) {
   if (
     input.reference !== undefined &&
-    (input.reference !== 'successor' ||
+    (!['creation', 'successor'].includes(input.reference) ||
       input.supportConsent === true ||
       input.allocation !== undefined)
   )
     throw Error('Unsupported owned reference profile.');
   if (
-    input.reference === 'successor'
+    input.reference !== undefined
       ? !['admin', 'agent'].includes(input.referenceAuthor)
       : input.referenceAuthor !== undefined
   )
     throw Error('Unsupported owned reference author.');
   if (
     input.referenceAssignment !== undefined &&
-    (input.reference !== 'successor' ||
+    (!['creation', 'successor'].includes(input.reference) ||
       input.referenceAuthor !== 'agent' ||
       !['author', 'other-agent'].includes(input.referenceAssignment))
   )
@@ -137,6 +140,7 @@ export async function startRecoveryLedgerFixture(input) {
           [id(1), id(actor), role],
         );
       if (input.reference === 'successor') await initializeReferenceRecoveryFixture(db);
+      if (input.reference === 'creation') await initializeReferenceCreationRecoveryFixture(db);
       if (input.allocation === 'successor') {
         const content = {
           title: 'Synthetic allocation predecessor',
@@ -196,6 +200,15 @@ export async function startRecoveryLedgerFixture(input) {
         await db.query('INSERT INTO platform_private.operators(user_id) VALUES($1)', [id(80)]);
       }
     }
+    if (
+      input.reference !== 'creation' &&
+      (
+        await db.query(
+          "SELECT to_regclass('app_private.owned_reference_creation_rehearsal') IS NOT NULL AS creation",
+        )
+      ).rows[0]?.creation
+    )
+      throw Error('Owned creation profile cannot be adopted.');
     if (input.supportConsent === true) {
       const exists = await db.query(
         "SELECT to_regprocedure('app_api.platform_support_state(uuid)') IS NOT NULL AS installed",
@@ -203,6 +216,7 @@ export async function startRecoveryLedgerFixture(input) {
       if (exists.rows[0]?.installed !== true) throw Error('Owned support ledger unavailable.');
     }
     if (input.reference === 'successor') await verifyReferenceRecoveryFixture(db);
+    if (input.reference === 'creation') await verifyReferenceCreationRecoveryFixture(db);
     const selectedSubject = input.referenceAuthor === 'agent' ? 11 : (input.subject ?? 10);
     if (input.referenceAssignment !== undefined) {
       const row = (
@@ -223,7 +237,7 @@ export async function startRecoveryLedgerFixture(input) {
     if (input.membershipRole !== undefined) {
       if (
         !(
-          input.reference === 'successor' ? ['admin', 'agent', 'customer'] : ['admin', 'agent']
+          input.reference !== undefined ? ['admin', 'agent', 'customer'] : ['admin', 'agent']
         ).includes(input.membershipRole)
       )
         throw Error('Invalid fixture role');
@@ -338,11 +352,13 @@ export async function startRecoveryLedgerFixture(input) {
           })
         : null;
     const service = createApiService({
-      ...(input.reference === 'successor'
+      ...(input.reference !== undefined
         ? {
             referenceDraftMode: 'synthetic-reference-draft-v1',
             referenceModerationMode: 'synthetic-reference-transition-v1',
-            referenceSuccessorMode: 'synthetic-reference-successor-v1',
+            ...(input.reference === 'creation'
+              ? { referenceCreationMode: 'synthetic-reference-creation-v1' }
+              : { referenceSuccessorMode: 'synthetic-reference-successor-v1' }),
           }
         : {}),
       tenantId: id(1),
@@ -375,21 +391,36 @@ export async function startRecoveryLedgerFixture(input) {
             ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-successor-operations\/[0-9a-f-]+$/.test(
                 path,
               )
-            : input.allocation
-              ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+            : input.reference === 'creation'
+              ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-creation-operations\/[0-9a-f-]+$/.test(
                   path,
                 )
-              : path.startsWith('/v2/staff/company-settings/operations/'));
+              : input.allocation
+                ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                    path,
+                  )
+                : path.startsWith('/v2/staff/company-settings/operations/'));
       if (isWrite) writeRequests++;
       const response = await (support && path.startsWith('/v1/company/')
         ? support(request)
         : operator && path.startsWith('/v1/platform/')
           ? operator(request)
           : service(request, source));
-      if (input.reference === 'successor' && isWrite && response.status === 200) {
+      if (input.reference !== undefined && isWrite && response.status === 200) {
         // Owned fixture transition only: make the committed original historical before its
         // deliberately lost reply. Runtime callers cannot install a catalogue.
-        const advance = queue.then(() => advanceReferenceRecoveryCatalogue(db));
+        const advance = queue.then(async () => {
+          if (input.reference === 'creation') {
+            const current = (
+              await db.query(
+                'SELECT version::text FROM app_private.synthetic_reference_catalogue_current',
+              )
+            ).rows[0]?.version;
+            if (current === '3') return; // Exact receipt replay cannot reinstall/advance history.
+            if (current !== '2') throw Error('Owned creation catalogue unavailable.');
+          }
+          await advanceReferenceRecoveryCatalogue(db);
+        });
         queue = advance.catch(() => {});
         await advance;
       }
@@ -515,6 +546,7 @@ export async function startRecoveryLedgerFixture(input) {
       inspect: async () => {
         await queue;
         if (input.reference === 'successor') return inspectReferenceRecoveryFixture(db);
+        if (input.reference === 'creation') return inspectReferenceCreationRecoveryFixture(db);
         if (input.allocation) {
           const prefix = input.allocation === 'creation' ? 'listing_creation' : 'listing_successor';
           // Prefix is an allowlisted fixture constant, never caller SQL.

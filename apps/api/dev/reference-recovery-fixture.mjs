@@ -29,6 +29,133 @@ export async function advanceReferenceRecoveryCatalogue(db) {
     JSON.stringify(referenceRecoveryCatalogue('3')),
   ]);
 }
+
+/** Creation starts with no listing/predecessor; only immutable catalogues are seeded. */
+export async function initializeReferenceCreationRecoveryFixture(db) {
+  await applyReferenceCandidate(db);
+  await db.exec(
+    "CREATE TABLE app_private.owned_reference_creation_rehearsal(policy text PRIMARY KEY CHECK(policy='owned-reference-creation-ledger-v1')); REVOKE ALL ON app_private.owned_reference_creation_rehearsal FROM PUBLIC,api_runtime; INSERT INTO app_private.owned_reference_creation_rehearsal VALUES('owned-reference-creation-ledger-v1');",
+  );
+  for (const [prior, version] of [
+    [0, '1'],
+    [1, '2'],
+  ])
+    await db.query('SELECT app_private.install_synthetic_reference_catalogue($1,$2::jsonb)', [
+      prior,
+      JSON.stringify(referenceRecoveryCatalogue(version)),
+    ]);
+}
+
+/** Inspect the creation ledger, never infer creation from successor receipts. */
+export async function inspectReferenceCreationRecoveryFixture(db) {
+  const rows = async (sql) => (await db.query(sql)).rows;
+  const requests = await rows(
+    'SELECT * FROM app_private.listing_creation_requests ORDER BY operation_id',
+  );
+  const results = await rows(
+    'SELECT * FROM app_private.listing_creation_results ORDER BY operation_id',
+  );
+  const references = await rows(
+    'SELECT * FROM app_private.synthetic_reference_creation_receipts ORDER BY operation_id',
+  );
+  const drafts = await rows(
+    'SELECT * FROM app_private.synthetic_reference_draft_receipts ORDER BY operation_id',
+  );
+  const revisions = await rows(
+    'SELECT tenant_id,listing_id,revision_no,version::text,state,synthetic_reference_attributes,synthetic_reference_operation FROM app_private.listing_revisions ORDER BY listing_id,revision_no',
+  );
+  const listings = await rows(
+    'SELECT id,version::text,assigned_agent_id,published_revision_no,publication_status FROM app_private.listings ORDER BY id',
+  );
+  const catalogues = await rows(
+    'SELECT version::text,payload FROM app_private.synthetic_reference_catalogues ORDER BY version',
+  );
+  const current = (
+    await rows('SELECT version::text FROM app_private.synthetic_reference_catalogue_current')
+  )[0]?.version;
+  return {
+    count: references.length,
+    requestCount: requests.length,
+    resultCount: results.length,
+    draftCount: drafts.length,
+    revisionCount: revisions.length,
+    listingCount: listings.length,
+    catalogueVersions: catalogues.map((c) => c.version),
+    currentCatalogueVersion: current,
+    listings,
+    receiptDigest: createHash('sha256')
+      .update(
+        JSON.stringify({
+          requests,
+          results,
+          references,
+          drafts,
+          revisions,
+          catalogues,
+          current,
+          // Current assignment/version legitimately change through guarded reassignment.
+          // Hash immutable creation originals, revisions, catalogue history and public pointers.
+          listings: listings.map(({ version, assigned_agent_id, ...pointer }) => pointer),
+        }),
+      )
+      .digest('hex'),
+  };
+}
+
+/** Resume is verification only: no reinstall, reseed, adoption or receipt repair. */
+export async function verifyReferenceCreationRecoveryFixture(db) {
+  const row = (
+    await db.query(
+      "SELECT to_regclass('app_private.owned_reference_creation_rehearsal') IS NOT NULL AS marker, to_regclass('app_private.synthetic_reference_creation_receipts') IS NOT NULL AS creation, to_regclass('app_private.synthetic_reference_draft_receipts') IS NOT NULL AS draft, to_regprocedure('app_api.create_synthetic_reference_listing(uuid,uuid,text,jsonb,jsonb)') IS NOT NULL AS command, to_regprocedure('app_api.read_synthetic_reference_creation(uuid,uuid)') IS NOT NULL AS receipt, to_regprocedure('app_api.check_synthetic_reference_creation_recovery(uuid,uuid)') IS NOT NULL AS access",
+    )
+  ).rows[0];
+  if (!row || !Object.values(row).every((x) => x === true))
+    throw Error('Owned creation ledger unavailable.');
+  const marker = (
+    await db.query('SELECT policy FROM app_private.owned_reference_creation_rehearsal')
+  ).rows;
+  const other = (
+    await db.query(
+      'SELECT (SELECT count(*) FROM app_private.listing_successor_requests)+(SELECT count(*) FROM app_private.synthetic_reference_successor_receipts)+(SELECT count(*) FROM app_private.synthetic_reference_transitions) AS count',
+    )
+  ).rows[0];
+  if (
+    marker.length !== 1 ||
+    marker[0].policy !== 'owned-reference-creation-ledger-v1' ||
+    String(other.count) !== '0'
+  )
+    throw Error('Owned creation profile unavailable.');
+  const state = await inspectReferenceCreationRecoveryFixture(db);
+  const committed = state.count === 1;
+  if (
+    state.count > 1 ||
+    [
+      state.requestCount,
+      state.resultCount,
+      state.draftCount,
+      state.revisionCount,
+      state.listingCount,
+    ].some((n) => n !== state.count) ||
+    JSON.stringify(state.catalogueVersions) !==
+      JSON.stringify(committed ? ['1', '2', '3'] : ['1', '2']) ||
+    state.currentCatalogueVersion !== (committed ? '3' : '2')
+  )
+    throw Error('Owned creation history unavailable.');
+  for (const version of state.catalogueVersions) {
+    const match = (
+      await db.query(
+        'SELECT payload=$2::jsonb AS valid FROM app_private.synthetic_reference_catalogues WHERE version=$1::bigint',
+        [version, JSON.stringify(referenceRecoveryCatalogue(version))],
+      )
+    ).rows;
+    if (match.length !== 1 || match[0].valid !== true)
+      throw Error('Owned creation catalogue unavailable.');
+  }
+  // The fixture is intentionally one bounded creation on target100, not an arbitrary database.
+  if (committed && state.listings[0]?.id !== id(100))
+    throw Error('Owned creation target unavailable.');
+  return state;
+}
 export async function initializeReferenceRecoveryFixture(db) {
   await applyReferenceCandidate(db);
   const historical = catalogue();

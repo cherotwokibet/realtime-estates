@@ -1,0 +1,71 @@
+✔ owned reference profile rejects unknown authors and overlapping support/allocation before opening any ledger (7.9342ms)
+✔ reference launcher requires its exact policy and explicit author and refuses controls belonging to other profiles (2.4776ms)
+✔ reference resume never creates a missing ledger or adopts an ordinary database as a reference ledger (14977.4424ms)
+✔ owned creation mode rejects overlapping profiles and invalid authors before opening a ledger (7.5399ms)
+✖ owned creation admin: absent target, lost reply and current access across replacement signed API/SQL processes (16204.716ms)
+✖ owned creation agent: absent target, lost reply and current access across replacement signed API/SQL processes (15316.6442ms)
+✔ owned creation resume refuses missing, ordinary, cross-profile and partial ledgers without repairing them (35519.8662ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 5
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84956.835
+
+✖ failing tests:
+
+test at apps\api\dev\reference-creation-ledger-restart.test.mjs:107:3
+✖ owned creation admin: absent target, lost reply and current access across replacement signed API/SQL processes (16204.716ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  ApiClientError: Review the retained creation command and original catalogue.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-creation-ledger-restart.test.mjs:141:9)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: ApiClientError: Review the retained creation command and original catalogue.
+        at invalid (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:186:11)
+        at RealtorApiClient.createSyntheticReferenceListingV3 (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:3283:20)
+        at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-creation-ledger-restart.test.mjs:142:21
+        at waitForActual (node:assert:632:21)
+        at strict.rejects (node:assert:769:31)
+        at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-creation-ledger-restart.test.mjs:141:22)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Test.run (node:internal/test_runner/test:1389:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:960:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at apps\api\dev\reference-creation-ledger-restart.test.mjs:107:3
+✖ owned creation agent: absent target, lost reply and current access across replacement signed API/SQL processes (15316.6442ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  ApiClientError: Review the retained creation command and original catalogue.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-creation-ledger-restart.test.mjs:141:9)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: ApiClientError: Review the retained creation command and original catalogue.
+        at invalid (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:186:11)
+        at RealtorApiClient.createSyntheticReferenceListingV3 (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:3283:20)
+        at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-creation-ledger-restart.test.mjs:142:21
+        at waitForActual (node:assert:632:21)
+        at strict.rejects (node:assert:769:31)
+        at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-creation-ledger-restart.test.mjs:141:22)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async Test.run (node:internal/test_runner/test:1389:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:960:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
