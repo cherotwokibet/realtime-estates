@@ -69,6 +69,7 @@ const portReservations = new Set();
 let socket, referenceServer;
 const pending = new Map(),
   handlers = new Map();
+const intentionallyClosedSessions = new Set();
 let sequence = 0;
 function send(method, params = {}, sessionId) {
   return new Promise((res, rej) => {
@@ -570,6 +571,7 @@ async function start(app, review = false) {
             STAFF_PREVIEW_REFERENCE_SUCCESSOR: 'synthetic-reference-successor-v1',
             ...syntheticRecoveryEnvironment({}),
             PRIVATE_RECOVERY_REFERENCE_MODE: 'synthetic-reference-original-v1',
+            PRIVATE_RECOVERY_REFERENCE_CREATION_MODE: 'synthetic-reference-creation-original-v1',
           }
         : review === 'sealed'
           ? {
@@ -1288,11 +1290,12 @@ async function tab(origin, path, kind, model) {
         : (await text()).includes(privateText);
   if (
     !model.allowChecking &&
-    (kind.startsWith('allocation-') || kind === 'successor') &&
+    (kind.startsWith('allocation-') || kind === 'successor' || kind === 'creation') &&
     model.originalEntries?.some(
       ([key]) =>
         key.startsWith('staff-allocation-original-v2:') ||
-        key.startsWith('synthetic-reference-successor-original-v1:'),
+        key.startsWith('synthetic-reference-successor-original-v1:') ||
+        key.startsWith('synthetic-reference-creation-workspace-v1:'),
     )
   ) {
     await until(
@@ -1308,7 +1311,7 @@ async function tab(origin, path, kind, model) {
     await until(
       () =>
         evaljs(
-          "!Object.keys(sessionStorage).some(k=>k.startsWith('staff-allocation-original-v2:')||k.startsWith('synthetic-reference-successor-original-v1:')) && Object.keys(sessionStorage).some(k=>k.startsWith('realtor.sealed-recovery.v1:'))",
+          "!Object.keys(sessionStorage).some(k=>k.startsWith('staff-allocation-original-v2:')||k.startsWith('synthetic-reference-successor-original-v1:')||k.startsWith('synthetic-reference-creation-workspace-v1:')) && Object.keys(sessionStorage).some(k=>k.startsWith('realtor.sealed-recovery.v1:'))",
         ),
       kind + ' encrypted migration readback',
     );
@@ -1336,7 +1339,11 @@ async function tab(origin, path, kind, model) {
       evaljs(
         `(()=>{const b=[...document.querySelectorAll(${JSON.stringify(selector + ' button')})].find(x=>x.textContent.trim()===${JSON.stringify(label)});if(!b||b.disabled)throw Error('Button unavailable');b.click();})()`,
       ),
-    close: () => send('Target.closeTarget', { targetId }),
+    close: async () => {
+      intentionallyClosedSessions.add(s);
+      handlers.delete(s);
+      await send('Target.closeTarget', { targetId });
+    },
   };
 }
 async function verifyCrossListingRecovery533(origin, seed, entries, original) {
@@ -1795,7 +1802,8 @@ async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries,
   }
   const command = await codec('open', envelope),
     competingCommand =
-      command.policy === 'reference-successor-recovery-original-v1'
+      command.policy === 'reference-successor-recovery-original-v1' ||
+      command.policy === 'reference-creation-recovery-original-v1'
         ? {
             ...command,
             operationId: id(99530),
@@ -1826,7 +1834,7 @@ async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries,
   );
   // Reference authors may currently be either agent or admin. Mid-BFF role changes are
   // rejected by the captured-role BFF tests; a role changed before a new check is not an admin-only denial.
-  for (const field of label === 'reference-successor'
+  for (const field of label === 'reference-successor' || label === 'reference-creation'
     ? ['actorId', 'tenantId']
     : ['actorId', 'tenantId', 'role']) {
     const denied = await tab(origin, path, kind, { ...base });
@@ -1943,6 +1951,13 @@ try {
       const h = handlers.get(m.sessionId);
       if (h)
         h(m).catch((e) => {
+          if (
+            intentionallyClosedSessions.has(m.sessionId) &&
+            e.message === '{"code":-32001,"message":"Session with given id not found."}'
+          ) {
+            evidence.cancelledDetachedReplies = (evidence.cancelledDetachedReplies ?? 0) + 1;
+            return;
+          }
           console.error(e);
           process.exitCode = 1;
         });
@@ -2422,6 +2437,81 @@ try {
         kind +
         ': logout removes private form/original, cancels held recovery and refuses its late success while retaining exact original storage',
     );
+    if (kind === 'creation') {
+      assert.equal(m.migratedLegacyOriginal, true);
+      evidence.tests.push(
+        'admin/reference-creation: explicit canonical outer/inner migration verifies the complete historical original in ciphertext before known legacy removal without allocating identifiers or sending a creation',
+      );
+      await verifyRecoveryFileTransfer529(
+        referenceOrigin,
+        route,
+        kind,
+        seed(),
+        JSON.parse(before),
+        'reference-creation',
+      );
+      const authorModel = {
+        ...seed(),
+        originalEntries: undefined,
+        allowChecking: true,
+        referenceStatus: 503,
+      };
+      const authorPage = await tab(referenceOrigin, route, kind, authorModel);
+      const enabled = (label) =>
+        authorPage.evaljs(
+          `[...document.querySelectorAll('button')].some(x=>x.textContent.trim()===${JSON.stringify(label)}&&!x.matches(':disabled'))`,
+        );
+      await until(
+        () => authorPage.evaljs("!!document.querySelector('fieldset:not(:disabled) input')"),
+        'reference form ready',
+      );
+      await authorPage.evaljs(
+        `(()=>{for(const [label,value] of [['Listing slug','synthetic-sealed-creation537'],['Title','PRIVATE_REFERENCE_NEW_CANARY'],['Private address (staff only)','PRIVATE_REFERENCE_NEW_ADDRESS']]){const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim()===label);const input=l.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));}const l=[...document.querySelectorAll('label')].find(x=>x.textContent.includes('Create with these explicit facts'));l.querySelector('input').click();})()`,
+      );
+      await until(() => enabled('Review creation'), 'reference facts reviewed');
+      await authorPage.click('Review creation');
+      await until(() => enabled('Send reviewed creation'), 'reference original prepared');
+      assert.equal(authorModel.referenceCalls535?.length ?? 0, 0);
+      assert.equal(
+        await authorPage.evaljs(
+          "Object.keys(sessionStorage).filter(x=>x.startsWith('synthetic-reference-creation-workspace-v1:')).length",
+        ),
+        0,
+      );
+      await authorPage.click('Send reviewed creation');
+      await until(() => enabled('Recover original'), 'reference uncertain encrypted original');
+      assert.equal(authorModel.referenceCalls535.length, 1);
+      assert.ok(authorModel.referenceCalls535[0].openChecks > 0);
+      const cipherBefore = await authorPage.evaljs(
+        'JSON.stringify(Object.entries(sessionStorage).sort())',
+      );
+      assert.doesNotMatch(cipherBefore, /PRIVATE_REFERENCE_NEW/);
+      const sent = authorModel.referenceCalls535[0].input;
+      assert.equal(sent.content.title, 'PRIVATE_REFERENCE_NEW_CANARY');
+      authorModel.referenceStatus = undefined;
+      await authorPage.click('Recover original');
+      await until(
+        () => enabled('Finish and open current draft'),
+        'reference exact receipt confirmed',
+      );
+      assert.equal(authorModel.referenceCalls535.length, 2);
+      assert.ok(authorModel.referenceCalls535[1].path.endsWith('/recover'));
+      assert.deepEqual(authorModel.referenceCalls535[1].input, sent);
+      assert.equal(
+        await authorPage.evaljs(
+          "Object.keys(sessionStorage).filter(x=>x.startsWith('realtor.sealed-recovery.v1:reference-creation:')).length",
+        ),
+        0,
+      );
+      assert.deepEqual(authorPage.errors, []);
+      await authorPage.close();
+      evidence.tests.push(
+        'admin/reference-creation: new reviewed facts remain in memory until explicit send, full encrypted readback precedes dispatch, and uncertain original survives without plaintext fallback',
+      );
+      evidence.tests.push(
+        'admin/reference-creation: explicit original GET checks the identical historical command and complete receipt before ciphertext release, with no replay or new identifiers',
+      );
+    }
     if (kind === 'successor') {
       assert.equal(m.migratedLegacyOriginal, true);
       evidence.tests.push(
@@ -3957,7 +4047,9 @@ try {
           ' closes private originals and forms, rejects held success and preserves ciphertext without focus/BFCache reopening',
       );
     }
-    const model = { ...base, leaseExpiresAt: Date.now() + 2400 },
+    // This case checks an explicit denied refresh. The separate expiry case above
+    // checks the short deadline; navigation time must not pre-expire this grant.
+    const model = { ...base },
       changed = await tab(sealedOrigin, '/support', 'support', model);
     await changed.unseed();
     await until(changed.visible, 'support current admin');
@@ -3972,7 +4064,18 @@ try {
     );
     const fresh = await tab(sealedOrigin, '/support', 'support', { ...base });
     await fresh.unseed();
-    await until(fresh.visible, 'fresh authorized support reopen');
+    try {
+      await until(fresh.visible, 'fresh authorized support reopen');
+    } catch (error) {
+      console.error('support reopen diagnostics', {
+        body: await fresh.evaljs('document.body.innerText'),
+        reads: fresh.reads(),
+        errors: fresh.errors,
+        grantExpiresAt: supportOriginal.expiresAt,
+        now: Date.now(),
+      });
+      throw error;
+    }
     assert.equal(await snap(fresh), bytes);
     await fresh.click('Read original approval');
     await until(

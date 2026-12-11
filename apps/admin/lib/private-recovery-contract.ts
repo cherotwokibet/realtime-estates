@@ -12,10 +12,15 @@ import {
 import {
   validatePrivateOperationResolution,
   validateSyntheticReferenceSuccessorReceipt,
+  validateSyntheticReferenceCreationReceipt,
   validateSupportApprovalOriginalCommand,
   validateSupportOriginal,
   type SupportApprovalOriginalCommand,
 } from '@realtor/domain';
+import {
+  referenceCreationRecoveryOriginal,
+  type ReferenceCreationRecoveryOriginal,
+} from './reference-creation-sealed-original.ts';
 import {
   referenceSuccessorRecoveryOriginal,
   type ReferenceSuccessorRecoveryOriginal,
@@ -38,6 +43,7 @@ import {
   type ListingReportDecisionCommand,
 } from '@realtor/domain';
 export type RecoveryKind =
+  | 'reference-creation'
   | 'reference-successor'
   | 'allocation-creation'
   | 'allocation-successor'
@@ -49,6 +55,7 @@ export type RecoveryKind =
   | 'capture-admin'
   | 'capture-agent';
 export type RecoveryCommand =
+  | ReferenceCreationRecoveryOriginal
   | ReferenceSuccessorRecoveryOriginal
   | ListingCreationCommand
   | ListingSuccessorCommand
@@ -78,7 +85,8 @@ export function recoveryLimits(kind: RecoveryKind) {
   recoveryKind(kind);
   return kind === 'allocation-creation' ||
     kind === 'allocation-successor' ||
-    kind === 'reference-successor'
+    kind === 'reference-successor' ||
+    kind === 'reference-creation'
     ? Object.freeze({ plain: 262144, wire: 360000, sealed: 350000 })
     : Object.freeze({
         plain: RECOVERY_MAX_PLAIN_BYTES,
@@ -114,6 +122,7 @@ export function recoveryKind(value: unknown): RecoveryKind {
   if (
     ![
       'reference-successor',
+      'reference-creation',
       'allocation-creation',
       'allocation-successor',
       'support-consent',
@@ -147,8 +156,11 @@ export function sameRecoveryScope(a: RecoveryScope, b: RecoveryScope) {
 }
 export function recoveryCommand(kind: RecoveryKind, input: unknown): RecoveryCommand {
   recoveryKind(kind);
-  if (kind === 'reference-successor') {
-    const original = referenceSuccessorRecoveryOriginal(input);
+  if (kind === 'reference-successor' || kind === 'reference-creation') {
+    const original =
+      kind === 'reference-creation'
+        ? referenceCreationRecoveryOriginal(input)
+        : referenceSuccessorRecoveryOriginal(input);
     if (new TextEncoder().encode(JSON.stringify(original)).byteLength > recoveryLimits(kind).plain)
       throw Error('Recovery original too large.');
     return original;
@@ -217,6 +229,15 @@ export function recoveryReceipt(
   receipt: unknown,
 ) {
   const command = recoveryCommand(kind, input);
+  if (kind === 'reference-creation') {
+    const original = referenceCreationRecoveryOriginal(command);
+    return validateSyntheticReferenceCreationReceipt(
+      receipt,
+      original.command,
+      original.catalogue,
+      scope.actorId,
+    );
+  }
   if (kind === 'reference-successor') {
     const original = referenceSuccessorRecoveryOriginal(command);
     return validateSyntheticReferenceSuccessorReceipt(

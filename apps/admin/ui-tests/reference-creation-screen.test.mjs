@@ -17,9 +17,9 @@ const props = () => ({
 test('creation initial markup locks allocation until storage restoration and does not allocate target IDs', () => {
   const html = renderAfterVerifiedLease(React.createElement(ReferenceCreationWorkspace, props()));
   assert.match(html, /Reference creation workspace/);
-  assert.match(html, /Checking for an original creation/);
+  assert.match(html, /Checking encrypted and legacy originals/);
   assert.match(html, /<fieldset disabled="">/);
-  assert.match(html, /<button[^>]*disabled=""[^>]*>Create once/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Review creation/);
   assert.equal(html.includes('Retained target:'), false);
   assert.equal(html.includes('Finish and open current draft'), false);
   assert.equal(html.includes('Replay identical original'), false);
@@ -90,4 +90,13 @@ test('retained original review displays full historical private facts and exact 
       }),
     ),
   );
+});
+
+test('creation unavailable current catalogue keeps recovery shell without fabricated choices', () => {
+  const html = renderAfterVerifiedLease(
+    React.createElement(ReferenceCreationWorkspace, { ...props(), catalogue: null }),
+  );
+  assert.match(html, /retained historical creation/);
+  assert.equal(html.includes('Initial listing facts'), false);
+  assert.equal(html.includes('Send reviewed creation'), false);
 });

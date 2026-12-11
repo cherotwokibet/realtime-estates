@@ -5,6 +5,10 @@ import {
   deletionPrivacyConfiguration,
 } from './deletion-triage-server.ts';
 import { recoveryCommand, resolutionKind } from './private-recovery-contract.ts';
+import {
+  referenceCreationRecoveryOriginal,
+  selectedCreationCatalogue,
+} from './reference-creation-sealed-original.ts';
 import { referenceSuccessorRecoveryOriginal } from './reference-successor-sealed-original.ts';
 import { selectedSuccessorCatalogue } from './reference-successor-workspace.ts';
 import { validatePrivateOperationResolution } from '@realtor/domain';
@@ -57,6 +61,14 @@ export async function privateRecoveryRequest(
     });
   const captureRole =
     kind === 'capture-admin' ? 'admin' : kind === 'capture-agent' ? 'agent' : undefined;
+  if (
+    kind === 'reference-creation' &&
+    (env.PRIVATE_RECOVERY_REFERENCE_CREATION_MODE !== 'synthetic-reference-creation-original-v1' ||
+      env.STAFF_PREVIEW_REFERENCE !== 'synthetic-reference-draft-v1' ||
+      env.STAFF_PREVIEW_REFERENCE_MODERATION !== 'synthetic-reference-transition-v1' ||
+      env.STAFF_PREVIEW_REFERENCE_CREATION !== 'synthetic-reference-creation-v1')
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   if (
     kind === 'reference-successor' &&
     (env.PRIVATE_RECOVERY_REFERENCE_MODE !== 'synthetic-reference-original-v1' ||
@@ -133,7 +145,10 @@ export async function privateRecoveryRequest(
     });
     const options = { bearerToken: config.bearerToken, signal, timeoutMs: 5000 };
     const initial = await client.getCurrentStaffAccessLeaseV2(options);
-    const expectedRole = kind === 'reference-successor' ? initial.role : (captureRole ?? 'admin');
+    const expectedRole =
+      kind === 'reference-successor' || kind === 'reference-creation'
+        ? initial.role
+        : (captureRole ?? 'admin');
     if (initial.role !== expectedRole || (captureActorId && initial.actorId !== captureActorId))
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     const input = recoveryObject(
@@ -183,11 +198,19 @@ export async function privateRecoveryRequest(
                 },
               )
             : cipher.open(trusted, kind, input.envelope);
-    if ((kind === 'allocation-successor' || kind === 'reference-successor') && action !== 'check') {
+    if (
+      (kind === 'allocation-successor' ||
+        kind === 'reference-successor' ||
+        kind === 'reference-creation') &&
+      action !== 'check'
+    ) {
       const command = recoveryCommand(kind, action === 'seal' ? input.command : value);
       if (!('listingId' in command)) throw Error();
-      if (kind === 'reference-successor') {
-        const original = referenceSuccessorRecoveryOriginal(command);
+      if (kind === 'reference-successor' || kind === 'reference-creation') {
+        const original =
+          kind === 'reference-creation'
+            ? referenceCreationRecoveryOriginal(command)
+            : referenceSuccessorRecoveryOriginal(command);
         const referenceSession = await client.getSyntheticReferenceSessionV3(options);
         if (
           referenceSession.actorId !== current.actorId ||
@@ -198,11 +221,14 @@ export async function privateRecoveryRequest(
           original.command.selection.catalogueVersion,
           options,
         );
-        const selected = selectedSuccessorCatalogue(original.command, historical);
+        const selected =
+          original.policy === 'reference-creation-recovery-original-v1'
+            ? selectedCreationCatalogue(original.command, historical)
+            : selectedSuccessorCatalogue(original.command, historical);
         if (JSON.stringify(selected) !== JSON.stringify(original.catalogue))
           return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
       }
-      await client.getStaffListingV2(command.listingId, options);
+      if (kind !== 'reference-creation') await client.getStaffListingV2(command.listingId, options);
       const final = await client.getCurrentStaffAccessLeaseV2(options);
       if (
         final.role !== current.role ||

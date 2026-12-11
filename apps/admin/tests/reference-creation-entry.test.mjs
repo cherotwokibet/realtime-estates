@@ -256,3 +256,29 @@ test('explicit reload requires an uncertain original with exact stored readback 
   entry.release(attempt);
   assert.throws(() => entry.verifyReload(attempt));
 });
+
+test('creation loader preserves a recovery shell on catalogue outage but raw malformed 401/403 still deny', async () => {
+  const env = {
+    NODE_ENV: 'development',
+    STAFF_PREVIEW_MODE: 'synthetic',
+    STAFF_PREVIEW_API_ORIGIN: 'http://127.0.0.1:4101',
+    STAFF_PREVIEW_TOKEN: 'a.b.c',
+    STAFF_PREVIEW_INSTANCE: identity.instanceId,
+    STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
+    STAFF_PREVIEW_REFERENCE_CREATION: 'synthetic-reference-creation-v1',
+  };
+  const transport = (status) => async (url) =>
+    url.endsWith('/reference-session')
+      ? Response.json({
+          policy: 'synthetic-reference-session-v1',
+          tenantId: identity.tenantId,
+          actorId: identity.actorId,
+        })
+      : new Response('malformed', { status });
+  assert.deepEqual(await readReferenceCreationScreen(env, transport(503)), {
+    identity,
+    catalogue: null,
+  });
+  for (const status of [401, 403])
+    await assert.rejects(() => readReferenceCreationScreen(env, transport(status)));
+});
