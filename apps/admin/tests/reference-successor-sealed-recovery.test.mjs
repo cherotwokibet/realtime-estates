@@ -21,6 +21,7 @@ import {
   resolutionKind,
 } from '../dist/tests/lib/private-recovery-contract.js';
 import { privateRecoveryRequest } from '../dist/tests/lib/private-recovery-server.js';
+import { executeVerifiedReferenceSuccessor } from '../dist/tests/lib/reference-successor-sealed-execute.js';
 const scope = { instanceId: id(90), tenantId: id(1), actorId: id(10) },
   kind = 'reference-successor';
 function fixture(large = false) {
@@ -347,5 +348,91 @@ test('reference sealed successor: BFF refuses foreign reference session, changed
     const response = await call('open', { scope, envelope }, a.transport);
     assert.notEqual(response.status, 200, mode);
     assert.ok(!(await response.text()).includes(f.c.content.privateAddress));
+  }
+});
+
+// The reference author policy supports either current role, but never a mid-operation role change.
+test('reference sealed successor: agent author has current scoped reads while mid-check role changes fail closed', async () => {
+  const f = fixture(),
+    envelope = f.cipher.seal(scope, kind, f.original);
+  const agent = authority(f, (path) =>
+    path.endsWith('session-lease') ? Response.json(lease({ role: 'agent' })) : undefined,
+  );
+  assert.equal((await call('open', { scope, envelope }, agent.transport)).status, 200);
+  let reads = 0;
+  const changed = authority(f, (path) =>
+    path.endsWith('session-lease')
+      ? Response.json(lease({ role: ++reads === 1 ? 'agent' : 'admin' }))
+      : undefined,
+  );
+  assert.equal((await call('open', { scope, envelope }, changed.transport)).status, 403);
+});
+test('reference sealed successor: an operation starts only after full current-authorized decrypted readback', async () => {
+  const f = fixture(),
+    store = createSealedRecoveryStore(f.storage, scope, kind, f.codec);
+  await store.retain(f.original);
+  let opened = false,
+    calls = 0;
+  const open = f.codec.open;
+  f.codec.open = async (e) => {
+    const value = await open(e);
+    opened = true;
+    return value;
+  };
+  const value = await executeVerifiedReferenceSuccessor({
+    storage: f.storage,
+    scope,
+    original: f.original,
+    codec: f.codec,
+    signal: f.controller.signal,
+    task: async (original) => {
+      assert.equal(opened, true);
+      assert.deepEqual(original, f.original);
+      calls++;
+      return 'explicit';
+    },
+  });
+  assert.equal(value, 'explicit');
+  assert.equal(calls, 1);
+  assert.ok(f.map.size > 0);
+  store.dispose();
+});
+test('reference sealed successor: missing, substituted, denied or cancelled readback dispatches no operation and preserves remaining records', async () => {
+  for (const mode of ['missing', 'substituted', 'denied', 'cancelled']) {
+    const f = fixture(),
+      store = createSealedRecoveryStore(f.storage, scope, kind, f.codec);
+    await store.retain(f.original);
+    if (mode === 'missing')
+      for (const key of f.map.keys()) if (key.startsWith('realtor.sealed-')) f.map.delete(key);
+    if (mode === 'substituted') f.codec.open = async () => capture(command(100, 1001), f.cat);
+    if (mode === 'denied')
+      f.codec.open = async () => {
+        throw Object.assign(Error(), { status: 403 });
+      };
+    if (mode === 'cancelled') {
+      const open = f.codec.open;
+      f.codec.open = async (e) => {
+        const v = await open(e);
+        f.controller.abort();
+        return v;
+      };
+    }
+    const before = [...f.map];
+    let calls = 0;
+    await assert.rejects(() =>
+      executeVerifiedReferenceSuccessor({
+        storage: f.storage,
+        scope,
+        original: f.original,
+        codec: f.codec,
+        signal: f.controller.signal,
+        task: async () => {
+          calls++;
+        },
+      }),
+    );
+    assert.equal(calls, 0);
+    assert.deepEqual([...f.map], before);
+    store.dispose();
   }
 });

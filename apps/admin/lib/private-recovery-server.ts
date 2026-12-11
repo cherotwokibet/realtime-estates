@@ -133,10 +133,8 @@ export async function privateRecoveryRequest(
     });
     const options = { bearerToken: config.bearerToken, signal, timeoutMs: 5000 };
     const initial = await client.getCurrentStaffAccessLeaseV2(options);
-    if (
-      initial.role !== (captureRole ?? 'admin') ||
-      (captureActorId && initial.actorId !== captureActorId)
-    )
+    const expectedRole = kind === 'reference-successor' ? initial.role : (captureRole ?? 'admin');
+    if (initial.role !== expectedRole || (captureActorId && initial.actorId !== captureActorId))
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     const input = recoveryObject(
       await readReferenceJson(request, recoveryLimits(kind).wire, signal),
@@ -155,7 +153,7 @@ export async function privateRecoveryRequest(
       (reviewerScope &&
         (reviewerScope.tenantId !== current.tenantId ||
           reviewerScope.reviewerId !== current.actorId)) ||
-      current.role !== (captureRole ?? 'admin') ||
+      current.role !== expectedRole ||
       (captureActorId !== undefined && current.actorId !== captureActorId) ||
       !sameRecoveryScope(scope, trusted) ||
       initial.tenantId !== current.tenantId ||
@@ -207,7 +205,7 @@ export async function privateRecoveryRequest(
       await client.getStaffListingV2(command.listingId, options);
       const final = await client.getCurrentStaffAccessLeaseV2(options);
       if (
-        final.role !== 'admin' ||
+        final.role !== current.role ||
         final.actorId !== current.actorId ||
         final.tenantId !== current.tenantId ||
         Date.now() >= Date.parse(final.expiresAt)

@@ -568,6 +568,8 @@ async function start(app, review = false) {
             STAFF_PREVIEW_REFERENCE_MODERATION: 'synthetic-reference-transition-v1',
             STAFF_PREVIEW_REFERENCE_CREATION: 'synthetic-reference-creation-v1',
             STAFF_PREVIEW_REFERENCE_SUCCESSOR: 'synthetic-reference-successor-v1',
+            ...syntheticRecoveryEnvironment({}),
+            PRIVATE_RECOVERY_REFERENCE_MODE: 'synthetic-reference-original-v1',
           }
         : review === 'sealed'
           ? {
@@ -1105,6 +1107,13 @@ async function tab(origin, path, kind, model) {
       let body = creationFixture.catalogue();
       if (u.pathname.includes('-operations/')) {
         const input = JSON.parse(request.postData);
+        model.referenceCalls535 ??= [];
+        model.referenceCalls535.push({
+          path: u.pathname,
+          input,
+          openChecks: model.fileOpenRequests530 ?? 0,
+        });
+
         body = (model.referenceKind === 'creation' ? creationFixture : successorFixture).receipt(
           input,
           creationFixture.catalogue(),
@@ -1279,8 +1288,12 @@ async function tab(origin, path, kind, model) {
         : (await text()).includes(privateText);
   if (
     !model.allowChecking &&
-    kind.startsWith('allocation-') &&
-    model.originalEntries?.some(([key]) => key.startsWith('staff-allocation-original-v2:'))
+    (kind.startsWith('allocation-') || kind === 'successor') &&
+    model.originalEntries?.some(
+      ([key]) =>
+        key.startsWith('staff-allocation-original-v2:') ||
+        key.startsWith('synthetic-reference-successor-original-v1:'),
+    )
   ) {
     await until(
       () =>
@@ -1295,13 +1308,13 @@ async function tab(origin, path, kind, model) {
     await until(
       () =>
         evaljs(
-          "!Object.keys(sessionStorage).some(k=>k.startsWith('staff-allocation-original-v2:')) && Object.keys(sessionStorage).some(k=>k.startsWith('realtor.sealed-recovery.v1:'))",
+          "!Object.keys(sessionStorage).some(k=>k.startsWith('staff-allocation-original-v2:')||k.startsWith('synthetic-reference-successor-original-v1:')) && Object.keys(sessionStorage).some(k=>k.startsWith('realtor.sealed-recovery.v1:'))",
         ),
       kind + ' encrypted migration readback',
     );
     assert.doesNotMatch(
       await evaljs('JSON.stringify(Object.entries(sessionStorage))'),
-      /PRIVATE_STAFF_ORIGINAL_CANARY/,
+      /PRIVATE_(?:STAFF_)?ORIGINAL(?:_ADDRESS)?_CANARY/,
     );
     model.migratedLegacyOriginal = true;
   }
@@ -1781,7 +1794,15 @@ async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries,
     return response.json();
   }
   const command = await codec('open', envelope),
-    competing = await codec('seal', { ...command, operationId: id(99530) });
+    competingCommand =
+      command.policy === 'reference-successor-recovery-original-v1'
+        ? {
+            ...command,
+            operationId: id(99530),
+            command: { ...command.command, operationId: id(99530) },
+          }
+        : { ...command, operationId: id(99530) },
+    competing = await codec('seal', competingCommand);
   const competingFile = resolve(noDownloads, 'competing-original.json');
   await writeFile(competingFile, JSON.stringify(competing));
   const openCount = exportModel.fileOpenRequests530;
@@ -1803,7 +1824,11 @@ async function verifyRecoveryFileTransfer529(origin, path, kind, model, entries,
       label +
       ': another valid encrypted original cannot replace a pending original or trigger an authority open or mutation',
   );
-  for (const field of ['actorId', 'tenantId', 'role']) {
+  // Reference authors may currently be either agent or admin. Mid-BFF role changes are
+  // rejected by the captured-role BFF tests; a role changed before a new check is not an admin-only denial.
+  for (const field of label === 'reference-successor'
+    ? ['actorId', 'tenantId']
+    : ['actorId', 'tenantId', 'role']) {
     const denied = await tab(origin, path, kind, { ...base });
     await ready(denied);
     await denied.evaljs(
@@ -2397,6 +2422,171 @@ try {
         kind +
         ': logout removes private form/original, cancels held recovery and refuses its late success while retaining exact original storage',
     );
+    if (kind === 'successor') {
+      assert.equal(m.migratedLegacyOriginal, true);
+      evidence.tests.push(
+        'admin/reference-successor: explicit legacy migration preserves the full historical command/catalogue in ciphertext, verifies readback before known plaintext removal and sends no revision',
+      );
+      await verifyRecoveryFileTransfer529(
+        referenceOrigin,
+        route,
+        kind,
+        seed(),
+        JSON.parse(before),
+        'reference-successor',
+      );
+      const authorModel = {
+        ...seed(),
+        originalEntries: undefined,
+        allowChecking: true,
+        referenceStatus: 503,
+      };
+      const authorPage = await tab(referenceOrigin, route, kind, authorModel);
+      const enabled = (label) =>
+        authorPage.evaljs(
+          `[...document.querySelectorAll('button')].some(x=>x.textContent.trim()===${JSON.stringify(label)}&&!x.matches(':disabled'))`,
+        );
+      await until(
+        () => authorPage.evaljs("!!document.querySelector('fieldset:not(:disabled) input')"),
+        'reference form ready',
+      );
+      await authorPage.evaljs(
+        `(()=>{for(const [label,value] of [['Title','PRIVATE_REFERENCE_NEW_CANARY'],['Private address (staff only)','PRIVATE_REFERENCE_NEW_ADDRESS']]){const l=[...document.querySelectorAll('label')].find(x=>x.textContent.trim()===label);const input=l.querySelector('input');Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(input,value);input.dispatchEvent(new Event('input',{bubbles:true}));}const l=[...document.querySelectorAll('label')].find(x=>x.textContent.includes('Review these explicit successor facts'));l.querySelector('input').click();})()`,
+      );
+      await until(() => enabled('Review successor'), 'reference facts reviewed');
+      await authorPage.click('Review successor');
+      await until(() => enabled('Send reviewed successor'), 'reference original prepared');
+      assert.equal(authorModel.referenceCalls535?.length ?? 0, 0);
+      assert.equal(
+        await authorPage.evaljs(
+          "Object.keys(sessionStorage).filter(x=>x.startsWith('synthetic-reference-successor-original-v1:')).length",
+        ),
+        0,
+      );
+      await authorPage.click('Send reviewed successor');
+      await until(() => enabled('Recover original'), 'reference uncertain encrypted original');
+      assert.equal(authorModel.referenceCalls535.length, 1);
+      assert.ok(authorModel.referenceCalls535[0].openChecks > 0);
+      const cipherBefore = await authorPage.evaljs(
+        'JSON.stringify(Object.entries(sessionStorage).sort())',
+      );
+      assert.doesNotMatch(cipherBefore, /PRIVATE_REFERENCE_NEW/);
+      const sent = authorModel.referenceCalls535[0].input;
+      assert.equal(sent.content.title, 'PRIVATE_REFERENCE_NEW_CANARY');
+      authorModel.referenceStatus = undefined;
+      await authorPage.click('Recover original');
+      await until(
+        () => enabled('Finish and open current draft'),
+        'reference exact receipt confirmed',
+      );
+      assert.equal(authorModel.referenceCalls535.length, 2);
+      assert.ok(authorModel.referenceCalls535[1].path.endsWith('/recover'));
+      assert.deepEqual(authorModel.referenceCalls535[1].input, sent);
+      assert.equal(
+        await authorPage.evaljs(
+          "Object.keys(sessionStorage).filter(x=>x.startsWith('realtor.sealed-recovery.v1:reference-successor:')).length",
+        ),
+        0,
+      );
+      assert.deepEqual(authorPage.errors, []);
+      await authorPage.close();
+      evidence.tests.push(
+        'admin/reference-successor: new reviewed facts remain in memory until explicit send, full encrypted readback precedes dispatch, and uncertain original survives without plaintext fallback',
+      );
+      evidence.tests.push(
+        'admin/reference-successor: explicit original GET checks the identical historical command and complete receipt before ciphertext release, with no replay or new identifiers',
+      );
+      const foreignMap = new Map(),
+        foreignStore = {
+          getItem: (k) => foreignMap.get(k) ?? null,
+          setItem: (k, v) => foreignMap.set(k, v),
+          removeItem: (k) => foreignMap.delete(k),
+        };
+      referenceSuccessorSession(foreignStore, { ...identity, listingId: id(201) }).retain(
+        successorFixture.command(201, 99535),
+        successorFixture.catalogue(),
+      );
+      const crossEntries = [...JSON.parse(before), ...foreignMap].sort(),
+        crossPath = '/listings/' + id(201) + '/successor';
+      const crossModel = { ...seed(), allowChecking: true, originalEntries: crossEntries };
+      const cross = await tab(referenceOrigin, crossPath, kind, crossModel);
+      const crossReady = (page) =>
+        until(
+          () =>
+            page.evaljs(
+              "[...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Open retained original workspace'&&!x.matches(':disabled'))",
+            ),
+          'reference competing listing ready',
+        );
+      await crossReady(cross);
+      assert.equal(await snapshot(cross), JSON.stringify(crossEntries));
+      assert.equal(
+        await cross.evaljs(
+          "[...document.querySelectorAll('button')].find(x=>x.textContent.trim()==='Review successor').matches(':disabled')",
+        ),
+        true,
+      );
+      const crossDownloads = await mkdtemp(resolve(root, '.staging-artifacts/reference-file535-'));
+      await send('Browser.setDownloadBehavior', {
+        behavior: 'allow',
+        downloadPath: crossDownloads,
+      });
+      await cross.click('Save encrypted recovery file');
+      await until(async () => {
+        const files = (await readdir(crossDownloads)).filter((x) => x.endsWith('.json'));
+        return (
+          files.length === 1 &&
+          (await readFile(resolve(crossDownloads, files[0]), 'utf8')) === JSON.parse(before)[0][1]
+        );
+      }, 'reference cross-listing exact export');
+      assert.equal(await snapshot(cross), JSON.stringify(crossEntries));
+      assert.equal(crossModel.referenceCalls535?.length ?? 0, 0);
+      evidence.tests.push(
+        'admin/reference-successor: wrong-listing encrypted export preserves both complete originals and blocks new preparation without a revision request',
+      );
+      await cross.unseed();
+      await cross.click('Open retained original workspace');
+      await until(
+        () =>
+          cross.evaljs(
+            `location.pathname===${JSON.stringify(route)}&&[...document.querySelectorAll('button')].some(x=>x.textContent.trim()==='Recover original'&&!x.matches(':disabled'))`,
+          ),
+        'reference verified original return',
+      );
+      assert.equal(await snapshot(cross), JSON.stringify(crossEntries));
+      assert.equal(crossModel.referenceCalls535?.length ?? 0, 0);
+      assert.deepEqual(cross.errors, []);
+      await cross.close();
+      evidence.tests.push(
+        'admin/reference-successor: explicit current-authorized return opens the original listing with both records unchanged and no replay',
+      );
+      const deniedModel = { ...seed(), allowChecking: true, originalEntries: crossEntries },
+        deniedCross = await tab(referenceOrigin, crossPath, kind, deniedModel);
+      await crossReady(deniedCross);
+      deniedModel.holdFileOpen530 = true;
+      await deniedCross.click('Open retained original workspace');
+      await until(
+        () => typeof deniedModel.releaseFileOpen530 === 'function',
+        'reference return authority held',
+      );
+      try {
+        wireRecoveryAuthority530 = { actorId: id(99536) };
+        await deniedModel.releaseFileOpen530();
+        await until(
+          () => deniedCross.evaljs("document.body.innerText.includes('Private view closed')"),
+          'reference current actor refusal',
+        );
+        assert.equal(await snapshot(deniedCross), JSON.stringify(crossEntries));
+        assert.equal(await deniedCross.evaljs('location.pathname'), crossPath);
+        assert.equal(deniedModel.referenceCalls535?.length ?? 0, 0);
+      } finally {
+        wireRecoveryAuthority530 = null;
+        await deniedCross.close();
+      }
+      evidence.tests.push(
+        'admin/reference-successor: current actor change during held return closes private rendering, preserves both originals and prevents late navigation or replay',
+      );
+    }
     for (const status of [401, 403]) {
       const denied = seed(),
         d = await tab(referenceOrigin, route, kind, denied),

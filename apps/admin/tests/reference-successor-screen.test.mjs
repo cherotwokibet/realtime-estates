@@ -193,3 +193,20 @@ test('screen exact flags/default closed/production guard before any upstream dis
     assert.equal(calls.length, 0);
   }
 });
+
+test('current catalogue outage yields a read-only recovery shell, but current catalogue access denial remains closed', async () => {
+  for (const status of [503, 401, 403]) {
+    const calls = [],
+      normal = upstream(calls),
+      transport = (url, init) =>
+        String(url).endsWith('/reference-catalogues/current')
+          ? Response.json({ error: 'unavailable' }, { status })
+          : normal(url, init);
+    if (status === 503) {
+      const value = await readReferenceSuccessorScreen(scope.listingId, env, transport);
+      assert.equal(value.catalogue, null);
+      assert.deepEqual(value.scope, scope);
+    } else
+      await assert.rejects(() => readReferenceSuccessorScreen(scope.listingId, env, transport));
+  }
+});

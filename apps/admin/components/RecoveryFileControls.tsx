@@ -96,7 +96,11 @@ export default function RecoveryFileControls({ kind, label, recovery, busy = fal
         <legend>Keep an encrypted recovery file</legend>
         <p>
           {'To recover after closing this tab, save the encrypted original first. Restoring it requires the same workspace and current ' +
-            (kind === 'capture-agent' ? 'agent' : 'admin') +
+            (kind === 'reference-successor'
+              ? 'author'
+              : kind === 'capture-agent'
+                ? 'agent'
+                : 'admin') +
             ' access.'}
         </p>
         <label>

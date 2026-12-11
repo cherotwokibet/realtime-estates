@@ -1,5 +1,5 @@
 import 'server-only';
-import { RealtorApiClient } from '@realtor/api-client';
+import { ApiClientError, RealtorApiClient } from '@realtor/api-client';
 import { previewConfiguration } from './staff-preview-policy.ts';
 
 /** Current identity/context only; terminal eligibility must not prevent local original recovery. */
@@ -19,12 +19,28 @@ export async function readReferenceSuccessorScreen(
     baseUrl: config.origin,
     privacyNoticeVersion: 'synthetic-preview-v1',
     allowLoopbackHttp: true,
-    ...(transport ? { fetch: transport } : {}),
+    fetch: async (...args) => {
+      const response = await (transport ?? fetch)(...args);
+      // Raw denial is authoritative even when its error body is absent or malformed.
+      if (response.status === 401 || response.status === 403) {
+        void response.body?.cancel().catch(() => {});
+        throw new ApiClientError('HTTP', 'Reference access unavailable.', {
+          status: response.status,
+        });
+      }
+      return response;
+    },
   });
   const options = { bearerToken: config.bearerToken, timeoutMs: 10000 };
   const current = await client.getSyntheticReferenceSessionV3(options);
   const listing = await client.getStaffListingV2(listingId, options);
-  const catalogue = await client.getSyntheticReferenceCatalogueV3('current', options);
+  let catalogue = null;
+  try {
+    catalogue = await client.getSyntheticReferenceCatalogueV3('current', options);
+  } catch (error) {
+    if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0)) throw error;
+  }
+
   return Object.freeze({
     scope: Object.freeze({
       instanceId: config.instanceId,

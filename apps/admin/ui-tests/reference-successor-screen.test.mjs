@@ -92,7 +92,7 @@ test('actual page uses retained ordinary default and exact reference mode render
 test('successor initial markup locks allocation until storage restoration and does not allocate target IDs', () => {
   const html = renderAfterVerifiedLease(React.createElement(ReferenceSuccessorWorkspace, props()));
   assert.match(html, /Reference successor workspace/);
-  assert.match(html, /Checking for an original successor/);
+  assert.match(html, /Checking encrypted and legacy originals/);
   assert.match(html, /<fieldset disabled="">/);
   assert.match(html, /<button[^>]*disabled=""[^>]*>Review successor/);
   assert.equal(html.includes('Retained target:'), false);
@@ -165,4 +165,14 @@ test('retained original review displays full historical private facts and exact 
       }),
     ),
   );
+});
+
+test('missing current catalogue leaves encrypted recovery controls available without fabricating editable references', () => {
+  const value = { ...props(), catalogue: null };
+  const html = renderAfterVerifiedLease(React.createElement(ReferenceSuccessorWorkspace, value));
+  assert.match(html, /Current references are unavailable/);
+  assert.match(html, /encrypted recovery file/i);
+  assert.doesNotMatch(html, /<legend>Successor listing facts/);
+  assert.doesNotMatch(html, /Original catalogue: 1/);
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Review successor/);
 });
