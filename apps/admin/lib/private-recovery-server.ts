@@ -228,7 +228,17 @@ export async function privateRecoveryRequest(
         if (JSON.stringify(selected) !== JSON.stringify(original.catalogue))
           return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
       }
-      if (kind !== 'reference-creation') await client.getStaffListingV2(command.listingId, options);
+      if (kind === 'reference-creation')
+        await client.checkSyntheticReferenceCreationRecoveryV3(
+          {
+            tenantId: trusted.tenantId,
+            actorId: trusted.actorId,
+            listingId: command.listingId,
+            operationId: command.operationId,
+          },
+          options,
+        );
+      else await client.getStaffListingV2(command.listingId, options);
       const final = await client.getCurrentStaffAccessLeaseV2(options);
       if (
         final.role !== current.role ||

@@ -255,14 +255,17 @@ const env = {
   STAFF_PREVIEW_REFERENCE_MODERATION: 'synthetic-reference-transition-v1',
   STAFF_PREVIEW_REFERENCE_CREATION: 'synthetic-reference-creation-v1',
 };
-const lease = (role) => ({
-  policy: 'staff-access-lease-v1',
-  tenantId: scope.tenantId,
-  actorId: scope.actorId,
-  role,
-  checkedAt: new Date().toISOString(),
-  expiresAt: new Date(Date.now() + 30000).toISOString(),
-});
+const lease = (role) => {
+  const now = Date.now();
+  return {
+    policy: 'staff-access-lease-v1',
+    tenantId: scope.tenantId,
+    actorId: scope.actorId,
+    role,
+    checkedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 30000).toISOString(),
+  };
+};
 function authority(f, mode = 'admin') {
   let reads = 0;
   const paths = [];
@@ -275,13 +278,15 @@ function authority(f, mode = 'admin') {
       if (path.endsWith('session-lease'))
         return Response.json(
           lease(
-            mode === 'changed'
-              ? ++reads === 1
-                ? 'agent'
-                : 'admin'
-              : mode === 'agent'
-                ? 'agent'
-                : 'admin',
+            mode === 'late-role' && paths.some((p) => p.endsWith('/recovery-access'))
+              ? 'agent'
+              : mode === 'changed'
+                ? ++reads === 1
+                  ? 'agent'
+                  : 'admin'
+                : mode === 'agent'
+                  ? 'agent'
+                  : 'admin',
           ),
         );
       if (path.endsWith('reference-session'))
@@ -298,6 +303,16 @@ function authority(f, mode = 'admin') {
                 ? { ...f.cat, amenities: f.cat.amenities.map((x) => ({ ...x, label: 'CHANGED' })) }
                 : f.cat,
             );
+      if (path.endsWith('/recovery-access'))
+        return mode === 'resource-denied'
+          ? Response.json({}, { status: 404 })
+          : Response.json({
+              policy: 'synthetic-reference-creation-recovery-access-v1',
+              tenantId: scope.tenantId,
+              actorId: scope.actorId,
+              listingId: f.c.listingId,
+              operationId: mode === 'resource-operation' ? id(99539) : f.c.operationId,
+            });
       throw Error('Unexpected resource request ' + path);
     },
   };
@@ -333,11 +348,21 @@ test('reference sealed creation: BFF is default-off and permits current agent/ad
   assert.equal(a.paths.length, 0);
   for (const role of ['admin', 'agent']) {
     const auth = authority(f, role);
-    assert.equal((await call(f, auth)).status, 200);
+    assert.equal((await call(f, auth)).status, 200, JSON.stringify({ role, paths: auth.paths }));
     assert.ok(auth.paths.includes('/v3/staff/reference-catalogues/1'));
-    assert.ok(!auth.paths.some((p) => p.includes('/current') || p.includes('/listings/')));
+    assert.ok(
+      !auth.paths.some((p) => p.includes('/current') || p.startsWith('/v2/staff/listings/')),
+    );
   }
-  for (const mode of ['changed', 'actor', 'labels', 'denied']) {
+  for (const mode of [
+    'changed',
+    'actor',
+    'labels',
+    'denied',
+    'resource-denied',
+    'resource-operation',
+    'late-role',
+  ]) {
     const result = await call(f, authority(f, mode));
     assert.notEqual(result.status, 200, mode);
     assert.ok(!(await result.text()).includes(f.c.content.privateAddress));

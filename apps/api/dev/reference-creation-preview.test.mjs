@@ -268,3 +268,36 @@ test('signed customer, revoked and other-company identities cannot allocate refe
     }
   }
 });
+
+test('signed creation recovery access is read-only, supports absent targets and stays closed without creation mode', async (t) => {
+  const p = await startStaffPreview(config);
+  t.after(() => p.close());
+  const sdk = client(p),
+    options = opt(p),
+    session = await sdk.getSyntheticReferenceSessionV3(options),
+    cat = await sdk.getSyntheticReferenceCatalogueV3('current', options),
+    c = command(35100, cat);
+  const target = {
+    tenantId: session.tenantId,
+    actorId: session.actorId,
+    listingId: c.listingId,
+    operationId: c.operationId,
+  };
+  const path = `/v3/staff/listings/${c.listingId}/reference-creation-operations/${c.operationId}/recovery-access`;
+  const before = await sdk.listStaffListingsV2({ ...options, limit: 50 });
+  const ready = await sdk.checkSyntheticReferenceCreationRecoveryV3(target, options);
+  assert.deepEqual(ready, { policy: 'synthetic-reference-creation-recovery-access-v1', ...target });
+  assert.deepEqual(await sdk.listStaffListingsV2({ ...options, limit: 50 }), before);
+  for (const method of ['POST', 'PUT']) {
+    const deniedMethod = await call(p, path, { method });
+    assert.equal(deniedMethod.status, 405);
+    assert.equal(deniedMethod.headers.get('allow'), 'GET');
+  }
+  assert.equal((await call(p, path + '?exists=false')).status, 400);
+  assert.equal((await call(p, path, { headers: { 'x-role': 'admin' } })).status, 400);
+  await sdk.createSyntheticReferenceListingV3(c, cat, session.actorId, options);
+  assert.deepEqual(await sdk.checkSyntheticReferenceCreationRecoveryV3(target, options), ready);
+  const ordinary = await startStaffPreview({ ...config, referenceCreationMode: undefined });
+  t.after(() => ordinary.close());
+  assert.equal((await call(ordinary, path)).status, 404);
+});

@@ -98,6 +98,7 @@ const sealedReceipts = new Map(),
 let wireLeaseExpiresAt = null;
 let wireRecoveryAuthority530 = null,
   wireRecoveryChecks530 = 0;
+let wireCreationAccessStatus539 = null;
 let captureWrites = 0,
   capturePosts = 0;
 const captureReceipts = new Map();
@@ -528,7 +529,28 @@ async function start(app, review = false) {
           body = { policy: 'staff-invitation-page-v1', items: [], nextAfter: null };
         else if (req.url === '/v3/staff/reference-session')
           body = { policy: 'synthetic-reference-session-v1', tenantId: tenant, actorId: actor };
-        else if (req.url?.includes('/reference-catalogues/')) body = creationFixture.catalogue();
+        else if (
+          /^\/v3\/staff\/listings\/[^/]+\/reference-creation-operations\/[^/]+\/recovery-access$/.test(
+            req.url ?? '',
+          )
+        ) {
+          if (wireCreationAccessStatus539 !== null) {
+            res.writeHead(wireCreationAccessStatus539, {
+              'content-type': 'application/json',
+              'cache-control': 'no-store',
+            });
+            res.end(JSON.stringify({ error: 'Resource unavailable' }));
+            return;
+          }
+          const parts = req.url.split('/');
+          body = {
+            policy: 'synthetic-reference-creation-recovery-access-v1',
+            tenantId: tenant,
+            actorId: actor,
+            listingId: parts[4],
+            operationId: parts[6],
+          };
+        } else if (req.url?.includes('/reference-catalogues/')) body = creationFixture.catalogue();
         else if (
           ['/v2/staff/listings/' + listing, '/v2/staff/listings/' + id(201)].includes(req.url)
         ) {
@@ -2439,6 +2461,39 @@ try {
     );
     if (kind === 'creation') {
       assert.equal(m.migratedLegacyOriginal, true);
+      let deniedCreation;
+      try {
+        wireCreationAccessStatus539 = 404;
+        const deniedModel = { ...seed(), originalEntries: JSON.parse(before), allowChecking: true };
+        deniedCreation = await tab(referenceOrigin, route, kind, deniedModel);
+        await deniedCreation.unseed();
+        await until(
+          () =>
+            deniedCreation.evaljs(
+              "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Retry loading original'&&!b.disabled)",
+            ),
+          'current resource refusal preserves encrypted creation',
+        );
+        assert.equal(await snapshot(deniedCreation), before);
+        assert.doesNotMatch(
+          await deniedCreation.evaljs('document.body.innerText'),
+          /PRIVATE_ORIGINAL/,
+        );
+        assert.equal(await deniedCreation.visible(), false);
+        assert.equal(deniedModel.referenceCalls535?.length ?? 0, 0);
+        wireCreationAccessStatus539 = null;
+        await deniedCreation.click('Retry loading original');
+        await until(deniedCreation.visible, 'fresh resource check restores retained original');
+        assert.equal(await snapshot(deniedCreation), before);
+        assert.equal(deniedModel.referenceCalls535?.length ?? 0, 0);
+        assert.deepEqual(deniedCreation.errors, []);
+      } finally {
+        wireCreationAccessStatus539 = null;
+        if (deniedCreation) await deniedCreation.close();
+      }
+      evidence.tests.push(
+        'admin/reference-creation: actual BFF resource-access refusal prevents original rendering and preserves ciphertext; explicit retry after a fresh allowed check restores it without a creation or replay',
+      );
       evidence.tests.push(
         'admin/reference-creation: explicit canonical outer/inner migration verifies the complete historical original in ciphertext before known legacy removal without allocating identifiers or sending a creation',
       );

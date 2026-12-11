@@ -83,6 +83,32 @@ BEGIN
   END IF;
   RETURN v_receipt;
 END $$;
+-- Identical readiness shape for an absent target or a currently accessible target.
+-- No existence flag, private facts, reservation or mutation is returned.
+CREATE FUNCTION app_api.check_synthetic_reference_creation_recovery(p_listing uuid,p_operation uuid)
+RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path=pg_catalog AS $$
+DECLARE q app_private.listing_creation_requests; l app_private.listings;
+BEGIN
+  PERFORM app_private.assert_staff(ARRAY['agent','admin']);
+  IF p_listing IS NULL OR p_operation IS NULL THEN
+    RAISE EXCEPTION 'Resource unavailable' USING ERRCODE='P0002';
+  END IF;
+  SELECT * INTO q FROM app_private.listing_creation_requests
+    WHERE tenant_id=app_private.context_tenant() AND operation_id=p_operation;
+  IF FOUND AND (q.listing_id IS DISTINCT FROM p_listing OR q.requester_id IS DISTINCT FROM app_private.context_actor()) THEN
+    RAISE EXCEPTION 'Resource unavailable' USING ERRCODE='P0002';
+  END IF;
+  SELECT * INTO l FROM app_private.listings WHERE tenant_id=app_private.context_tenant() AND id=p_listing;
+  IF FOUND AND NOT app_private.may_work(l.tenant_id,l.assigned_agent_id) THEN
+    RAISE EXCEPTION 'Resource unavailable' USING ERRCODE='P0002';
+  END IF;
+  RETURN jsonb_build_object('policy','synthetic-reference-creation-recovery-access-v1',
+    'tenantId',app_private.context_tenant(),'actorId',app_private.context_actor(),
+    'listingId',p_listing,'operationId',p_operation);
+END $$;
+REVOKE ALL ON FUNCTION app_api.check_synthetic_reference_creation_recovery(uuid,uuid) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION app_api.check_synthetic_reference_creation_recovery(uuid,uuid) TO api_runtime;
+
 REVOKE ALL ON FUNCTION app_api.create_synthetic_reference_listing(uuid,uuid,text,jsonb,jsonb),
   app_api.read_synthetic_reference_creation(uuid,uuid) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION app_api.create_synthetic_reference_listing(uuid,uuid,text,jsonb,jsonb),

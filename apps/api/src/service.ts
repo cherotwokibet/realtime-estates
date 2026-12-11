@@ -1,3 +1,4 @@
+import { validateReferenceCreationRecoveryAccess } from '@realtor/domain';
 import { validateStaffCaptureCommand, validateStaffCaptureReceipt } from '@realtor/api-client';
 import {
   privateOperationKind,
@@ -3775,7 +3776,9 @@ export function createApiService(
         const operationRoute =
           /^\/v3\/staff\/listings\/([^/]+)\/reference-draft-operations\/([^/]+)$/.exec(path);
         const creationRoute =
-          /^\/v3\/staff\/listings\/([^/]+)\/reference-creation-operations\/([^/]+)$/.exec(path);
+          /^\/v3\/staff\/listings\/([^/]+)\/reference-creation-operations\/([^/]+)(\/recovery-access)?$/.exec(
+            path,
+          );
         if (creationRoute && !referenceCreationEnabled)
           throw new HttpError(404, 'NOT_FOUND', 'Resource is unavailable.');
         const successorRoute =
@@ -3805,14 +3808,18 @@ export function createApiService(
         )
           throw new HttpError(404, 'NOT_FOUND', 'Resource is unavailable.');
         if (
-          ((catalogueRoute || sessionRoute || revisionRoute || protocolRoute) &&
+          ((catalogueRoute ||
+            sessionRoute ||
+            revisionRoute ||
+            protocolRoute ||
+            creationRoute?.[3]) &&
             method !== 'GET') ||
           ((operationRoute || transitionRoute || creationRoute || successorRoute) &&
             !['GET', 'POST'].includes(method))
         )
           throw new HttpError(405, 'METHOD_NOT_ALLOWED', 'Method is not allowed.', {
             Allow:
-              catalogueRoute || sessionRoute || revisionRoute || protocolRoute
+              catalogueRoute || sessionRoute || revisionRoute || protocolRoute || creationRoute?.[3]
                 ? 'GET'
                 : 'GET, POST',
           });
@@ -3921,6 +3928,20 @@ export function createApiService(
               return value;
             }
             if (catalogueRoute) return catalogue(catalogueVersion);
+            if (creationRoute?.[3]) {
+              const data = await query.query(
+                'SELECT app_api.check_synthetic_reference_creation_recovery($1::uuid,$2::uuid) AS access',
+                [listingId, operationId],
+              );
+              if (data.rows.length !== 1 || request.signal.aborted)
+                throw Error('Creation access unavailable.');
+              return validateReferenceCreationRecoveryAccess(scalar(data, 'access'), {
+                tenantId,
+                actorId: actorId!,
+                listingId: listingId!,
+                operationId: operationId!,
+              });
+            }
             if (creationRoute) {
               const active = () => {
                 if (request.signal.aborted)

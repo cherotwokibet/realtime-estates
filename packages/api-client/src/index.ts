@@ -1,3 +1,7 @@
+import {
+  validateReferenceCreationRecoveryAccess,
+  referenceCreationRecoveryTarget,
+} from '@realtor/domain';
 import { validateInvitationRecipientLease, type InvitationRecipientLease } from '@realtor/domain';
 import { normalizeKenyanPhone } from '@realtor/domain';
 import {
@@ -5418,6 +5422,28 @@ export class RealtorApiClient {
       }
     } catch (error) {
       return uncertainWriteError(error);
+    }
+  }
+  async checkSyntheticReferenceCreationRecoveryV3(
+    input: { tenantId: string; actorId: string; listingId: string; operationId: string },
+    options: StaffRequestOptions,
+  ) {
+    const captured = uploadOptions(options);
+    let expected;
+    try {
+      expected = referenceCreationRecoveryTarget(input);
+    } catch {
+      return invalid('VALIDATION', 'Creation recovery target unavailable.');
+    }
+    const data = await this.request(
+      `/v3/staff/listings/${expected.listingId}/reference-creation-operations/${expected.operationId}/recovery-access`,
+      'GET',
+      captured,
+    );
+    try {
+      return validateReferenceCreationRecoveryAccess(data, expected);
+    } catch {
+      return invalid('INVALID_RESPONSE', 'Creation recovery access unavailable.');
     }
   }
   async getSyntheticReferenceCreationReceiptV3(

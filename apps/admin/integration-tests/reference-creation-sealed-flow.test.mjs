@@ -125,7 +125,16 @@ for (const role of ['admin', 'agent'])
           api.getSyntheticReferenceCatalogueV3(version, { ...options, signal }),
       });
       assert.ok(
-        calls.slice(start).every((x) => x.method === 'GET' && !x.path.includes('/listings/')),
+        calls
+          .slice(start)
+          .every(
+            (x) =>
+              x.method === 'GET' &&
+              (x.path.endsWith('/session-lease') ||
+                x.path === '/v3/staff/reference-session' ||
+                x.path.startsWith('/v3/staff/reference-catalogues/') ||
+                x.path.endsWith('/recovery-access')),
+          ),
       );
       const original = capture(c, cat),
         store = createSealedRecoveryStore(storage, scope, 'reference-creation', codec());
@@ -139,6 +148,7 @@ for (const role of ['admin', 'agent'])
       const committed = await api.getStaffListingV2(listingId, options);
       assert.equal(committed.latest.revision, 1);
       assert.equal(committed.latest.version, '3');
+      assert.ok(calls.slice(start).some((x) => x.path.endsWith('/recovery-access')));
       assert.equal(calls.filter((x) => x.method === 'POST').length, 1);
       store.dispose();
       const fresh = createSealedRecoveryStore(storage, scope, 'reference-creation', codec());

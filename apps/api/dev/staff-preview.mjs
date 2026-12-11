@@ -1821,13 +1821,20 @@ export async function startStaffPreview(options = {}) {
           });
         const referenceCreationRoute =
           referenceCreationMode &&
-          /^\/v3\/staff\/listings\/[0-9a-f-]{36}\/reference-creation-operations\/[0-9a-f-]{36}$/.test(
+          /^\/v3\/staff\/listings\/[0-9a-f-]{36}\/reference-creation-operations\/[0-9a-f-]{36}(?:\/recovery-access)?$/.test(
             url.pathname,
           );
         if (referenceCreationRoute && !['GET', 'POST'].includes(request.method))
-          return failure(405, 'METHOD_NOT_ALLOWED', 'Creation accepts POST or original GET.', {
-            Allow: 'GET, POST',
-          });
+          return failure(
+            405,
+            'METHOD_NOT_ALLOWED',
+            url.pathname.endsWith('/recovery-access')
+              ? 'Creation recovery access accepts GET.'
+              : 'Creation accepts POST or original GET.',
+            {
+              Allow: url.pathname.endsWith('/recovery-access') ? 'GET' : 'GET, POST',
+            },
+          );
         if (
           referenceDraftMode &&
           (url.pathname === '/v3/staff/reference-session' ||

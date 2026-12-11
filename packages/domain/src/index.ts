@@ -61,3 +61,5 @@ export * from './company-onboarding.js';
 
 export * from './company-owner-invitations.js';
 export * from './deployment-brand.js';
+
+export * from './reference-creation-recovery-access.js';
