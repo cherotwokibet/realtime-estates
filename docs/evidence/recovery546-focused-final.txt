@@ -1,0 +1,31 @@
+✔ authenticated refusal binds exact original, scope, purpose, operation, API request and key without private facts (15.8837ms)
+✔ generic, malformed, transport, cancellation, server failure and uncertain errors cannot issue refusal proof (3.9702ms)
+✔ authorized encrypted execution returns applied receipt or authenticated refusal; settlement releases only the exact refused slot with no second POST (127.7797ms)
+✔ execution is default-off and malformed/server/lost replies remain uncertain with ciphertext intact (113.1382ms)
+✖ settlement refuses forged proof, current denial and a subsequently applied exact operation without deleting the original or replaying (20.6637ms)
+✔ full encrypted readback blocks a substituted same-operation original before dispatch and current post-dispatch denial retains ciphertext (59.2347ms)
+ℹ tests 6
+ℹ suites 0
+ℹ pass 5
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 707.7445
+
+✖ failing tests:
+
+test at apps\admin\tests\reference-transition-refusal.test.mjs:250:1
+✖ settlement refuses forged proof, current denial and a subsequently applied exact operation without deleting the original or replaying (20.6637ms)
+  Error [ApiClientError]: Transition outcome remains unconfirmed.
+      at Object.executeTransition (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-client.js:87:23)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-transition-refusal.test.mjs:254:16)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    kind: 'HTTP',
+    status: 503,
+    serverCode: undefined,
+    requestId: undefined,
+    retryAfterSeconds: undefined,
+    submissionUncertain: true
+  }

@@ -1,4 +1,9 @@
-import { validatePrivateOperationResolution } from '@realtor/domain';
+import { referenceTransitionRecoveryOriginal } from './reference-transition-sealed-original.ts';
+import { transitionRefusalProof } from './reference-transition-refusal-contract.ts';
+import {
+  validatePrivateOperationResolution,
+  validateSyntheticReferenceTransitionReceipt,
+} from '@realtor/domain';
 import { ApiClientError } from '@realtor/api-client';
 import {
   captureRecoveryScope,
@@ -21,7 +26,7 @@ export function createPrivateRecoveryClient(
   const scope = captureRecoveryScope(inputScope),
     kind = recoveryKind(inputKind);
   async function request(
-    action: 'seal' | 'open' | 'check' | 'resolve',
+    action: 'seal' | 'open' | 'check' | 'resolve' | 'execute-transition' | 'settle-refusal',
     value: unknown,
     caller: AbortSignal,
   ) {
@@ -38,7 +43,12 @@ export function createPrivateRecoveryClient(
       body: JSON.stringify(
         action === 'check'
           ? { scope }
-          : { scope, [action === 'seal' || action === 'resolve' ? 'command' : 'envelope']: value },
+          : action === 'settle-refusal'
+            ? { scope, ...(value as { envelope: unknown; proof: unknown }) }
+            : {
+                scope,
+                [action === 'seal' || action === 'resolve' ? 'command' : 'envelope']: value,
+              },
       ),
     });
     if (response.status !== 200 || response.redirected) {
@@ -64,6 +74,97 @@ export function createPrivateRecoveryClient(
     return data;
   }
   return Object.freeze({
+    async executeTransition(originalInput: unknown, inputEnvelope: unknown, signal: AbortSignal) {
+      if (kind !== 'reference-transition') throw Error('Transition execution unavailable.');
+      const original = referenceTransitionRecoveryOriginal(originalInput),
+        envelope = recoveryEnvelope(inputEnvelope, scope, kind);
+      if (envelope.operationId !== original.operationId)
+        throw Error('Transition original changed.');
+      try {
+        const retained = referenceTransitionRecoveryOriginal(
+          await request('open', envelope, signal),
+        );
+        if (JSON.stringify(retained) !== JSON.stringify(original))
+          throw Error('Encrypted transition original changed.');
+        const raw = await request('execute-transition', envelope, signal);
+        const outcome = Object.getOwnPropertyDescriptor(raw ?? {}, 'outcome')?.value;
+        const r = recoveryObject(raw, [
+          'policy',
+          'scope',
+          'operationId',
+          'outcome',
+          outcome === 'applied' ? 'receipt' : 'proof',
+        ]);
+        if (
+          r.policy !== 'reference-transition-execution-v1' ||
+          !sameRecoveryScope(captureRecoveryScope(r.scope), scope) ||
+          r.operationId !== original.operationId
+        )
+          throw Error('Transition result changed.');
+        if (r.outcome === 'applied')
+          return Object.freeze({
+            outcome: 'applied' as const,
+            receipt: validateSyntheticReferenceTransitionReceipt(
+              r.receipt,
+              original.command,
+              original.catalogue,
+              scope.actorId,
+            ),
+          });
+        if (r.outcome === 'refused')
+          return Object.freeze({
+            outcome: 'refused' as const,
+            proof: transitionRefusalProof(r.proof, scope, original.operationId),
+          });
+        throw Error('Unconfirmed transition result.');
+      } catch (error) {
+        throw new ApiClientError(
+          error instanceof ApiClientError ? error.kind : 'INVALID_RESPONSE',
+          'Transition outcome remains unconfirmed.',
+          {
+            ...(error instanceof ApiClientError && error.status !== undefined
+              ? { status: error.status }
+              : {}),
+            submissionUncertain: true,
+          },
+        );
+      }
+    },
+    async confirmTransitionRefusal(
+      originalInput: unknown,
+      inputEnvelope: unknown,
+      inputProof: unknown,
+      signal: AbortSignal,
+    ) {
+      if (kind !== 'reference-transition') throw Error('Transition settlement unavailable.');
+      const original = referenceTransitionRecoveryOriginal(originalInput),
+        envelope = recoveryEnvelope(inputEnvelope, scope, kind),
+        proof = transitionRefusalProof(inputProof, scope, original.operationId);
+      if (envelope.operationId !== original.operationId)
+        throw Error('Transition original changed.');
+      const retained = referenceTransitionRecoveryOriginal(await request('open', envelope, signal));
+      if (JSON.stringify(retained) !== JSON.stringify(original))
+        throw Error('Encrypted transition original changed.');
+      const r = recoveryObject(await request('settle-refusal', { envelope, proof }, signal), [
+        'policy',
+        'scope',
+        'operationId',
+        'originalSha256',
+        'proofSignature',
+      ]);
+      if (
+        r.policy !== 'reference-transition-refusal-confirmed-v1' ||
+        !sameRecoveryScope(captureRecoveryScope(r.scope), scope) ||
+        r.operationId !== original.operationId ||
+        r.originalSha256 !== proof.originalSha256 ||
+        r.proofSignature !== proof.signature
+      )
+        throw Error('Refusal settlement changed.');
+      return Object.freeze({
+        policy: 'reference-transition-refusal-confirmed-v1' as const,
+        operationId: original.operationId,
+      });
+    },
     async resolve(input: unknown, signal: AbortSignal) {
       const terminalKind = resolutionKind(kind);
       const original = recoveryCommand(kind, input);

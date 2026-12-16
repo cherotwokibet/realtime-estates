@@ -1,3 +1,7 @@
+import {
+  issueTransitionRefusal,
+  confirmTransitionRefusal,
+} from './reference-transition-refusal-server.ts';
 import { parseReferenceModerationJson } from './reference-moderation-wire.ts';
 import {
   referenceTransitionRecoveryOriginal,
@@ -58,7 +62,12 @@ export async function privateRecoveryRequest(
   try {
     kind = recoveryKind(kindInput);
     if (action === 'resolve') resolutionKind(kind);
-    if (action !== 'seal' && action !== 'open' && action !== 'check' && action !== 'resolve')
+    if (
+      !['seal', 'open', 'check', 'resolve'].includes(action) &&
+      !(
+        kind === 'reference-transition' && ['execute-transition', 'settle-refusal'].includes(action)
+      )
+    )
       throw Error();
   } catch {
     return reply(404, { error: 'RECOVERY_UNAVAILABLE' });
@@ -68,6 +77,12 @@ export async function privateRecoveryRequest(
       status: 405,
       headers: { Allow: 'POST', 'Cache-Control': 'no-store' },
     });
+  if (
+    ['execute-transition', 'settle-refusal'].includes(action) &&
+    env.PRIVATE_RECOVERY_REFERENCE_TRANSITION_EXECUTION_MODE !==
+      'synthetic-reference-transition-execution-v1'
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   const captureRole =
     kind === 'capture-admin' ? 'admin' : kind === 'capture-agent' ? 'agent' : undefined;
   if (
@@ -186,7 +201,9 @@ export async function privateRecoveryRequest(
       ),
       action === 'check'
         ? ['scope']
-        : ['scope', action === 'seal' || action === 'resolve' ? 'command' : 'envelope'],
+        : action === 'settle-refusal'
+          ? ['scope', 'envelope', 'proof']
+          : ['scope', action === 'seal' || action === 'resolve' ? 'command' : 'envelope'],
     );
     const scope = captureRecoveryScope(input.scope),
       current = await client.getCurrentStaffAccessLeaseV2(options);
@@ -312,9 +329,90 @@ export async function privateRecoveryRequest(
       )
         return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     }
+    let result: unknown = value;
+    if (
+      kind === 'reference-transition' &&
+      ['execute-transition', 'settle-refusal'].includes(action)
+    ) {
+      const original = referenceTransitionRecoveryOriginal(value);
+      if (action === 'settle-refusal') {
+        result = confirmTransitionRefusal(
+          env.PRIVATE_RECOVERY_STORAGE_KEY ?? '',
+          scope,
+          original,
+          input.proof,
+        );
+        let absent = false;
+        try {
+          await client.getSyntheticReferenceTransitionReceiptV3(
+            original.command,
+            original.catalogue,
+            scope.actorId,
+            options,
+          );
+        } catch (error) {
+          if (
+            error instanceof ApiClientError &&
+            error.kind === 'HTTP' &&
+            error.status === 404 &&
+            error.serverCode === 'NOT_FOUND' &&
+            error.requestId
+          )
+            absent = true;
+          else throw error;
+        }
+        if (!absent) return reply(409, { error: 'RECOVER_APPLIED_TRANSITION' });
+      } else {
+        try {
+          const receipt = await client.transitionSyntheticReferenceRevisionV3(
+            original.command,
+            original.catalogue,
+            scope.actorId,
+            options,
+          );
+          result = {
+            policy: 'reference-transition-execution-v1',
+            scope,
+            operationId: original.operationId,
+            outcome: 'applied',
+            receipt,
+          };
+        } catch (error) {
+          if (signal.aborted) throw error;
+          let proof: ReturnType<typeof issueTransitionRefusal>;
+          try {
+            proof = issueTransitionRefusal(
+              env.PRIVATE_RECOVERY_STORAGE_KEY ?? '',
+              scope,
+              original,
+              error,
+            );
+          } catch {
+            throw error;
+          }
+          result = {
+            policy: 'reference-transition-execution-v1',
+            scope,
+            operationId: original.operationId,
+            outcome: 'refused',
+            proof,
+          };
+        }
+      }
+      // A decision or refusal must not leak its retained facts after resource/role loss.
+      await client.getStaffListingV2(original.listingId, options);
+      const final = await client.getCurrentStaffAccessLeaseV2(options);
+      if (
+        final.role !== current.role ||
+        final.actorId !== current.actorId ||
+        final.tenantId !== current.tenantId ||
+        Date.now() >= Date.parse(final.expiresAt)
+      )
+        return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
+    }
     if (signal.aborted || Date.now() >= Date.parse(current.expiresAt))
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
-    return reply(200, value);
+    return reply(200, result);
   } catch (error) {
     return reply(
       upstreamDenied ??

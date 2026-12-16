@@ -260,15 +260,19 @@ const env = {
   STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
   STAFF_PREVIEW_REFERENCE_MODERATION: 'synthetic-reference-transition-v1',
 };
-const lease = (patch = {}) => ({
-  policy: 'staff-access-lease-v1',
-  tenantId: scope.tenantId,
-  actorId: scope.actorId,
-  role: 'admin',
-  checkedAt: new Date().toISOString(),
-  expiresAt: new Date(Date.now() + 30000).toISOString(),
-  ...patch,
-});
+const lease = (patch = {}) => {
+  const now = Date.now();
+  return {
+    policy: 'staff-access-lease-v1',
+    tenantId: scope.tenantId,
+    actorId: scope.actorId,
+    role: 'admin',
+    checkedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 30000).toISOString(),
+    ...patch,
+  };
+};
+
 const protocol = (patch = {}) => ({
   listingId: id(100),
   revision: 1,

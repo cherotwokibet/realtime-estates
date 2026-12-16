@@ -1,0 +1,30 @@
+✔ signed refusal settlement admin/approve/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (3817.5289ms)
+✔ signed refusal settlement admin/reject/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (4773.1297ms)
+✔ signed refusal settlement admin/withdraw/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (4581.5648ms)
+✔ signed refusal settlement agent/withdraw/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (4411.7871ms)
+✔ signed refusal settlement admin/approve/applied-lost-reply: exact encrypted intent, real SQL outcome and no settlement POST (3936.9898ms)
+✔ authenticated refusal binds exact original, scope, purpose, operation, API request and key without private facts (11.1386ms)
+✔ generic, malformed, transport, cancellation, server failure and uncertain errors cannot issue refusal proof (2.6145ms)
+✔ authorized encrypted execution returns applied receipt or authenticated refusal; settlement releases only the exact refused slot with no second POST (77.4149ms)
+✔ execution is default-off and malformed/server/lost replies remain uncertain with ciphertext intact (51.2955ms)
+✔ settlement refuses forged proof, current denial and a subsequently applied exact operation without deleting the original or replaying (86.4105ms)
+✖ full encrypted readback blocks a substituted same-operation original before dispatch and current post-dispatch denial retains ciphertext (23.4685ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 10
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22550.9514
+
+✖ failing tests:
+
+test at apps\admin\tests\reference-transition-refusal.test.mjs:288:1
+✖ full encrypted readback blocks a substituted same-operation original before dispatch and current post-dispatch denial retains ciphertext (23.4685ms)
+  PrivateWorkspaceCleared: Private workspace access has been cleared.
+      at Object.run (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-workspace-guard.js:66:27)
+      at async active (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-store.js:27:20)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-transition-refusal.test.mjs:315:18)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
