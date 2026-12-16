@@ -1,5 +1,5 @@
 import 'server-only';
-import { RealtorApiClient } from '@realtor/api-client';
+import { ApiClientError, RealtorApiClient } from '@realtor/api-client';
 import { selectListingReferenceAttributes } from '@realtor/domain';
 import { previewConfiguration } from './staff-preview-policy.ts';
 import { readRevisionProtocolScreen } from './revision-protocol-screen.ts';
@@ -59,7 +59,21 @@ export async function readMixedDraftScreen(
     initial.protocol.revisionVersion,
     options,
   );
-  const active = await client.getSyntheticReferenceCatalogueV3('current', options);
+  let active: Awaited<ReturnType<typeof client.getSyntheticReferenceCatalogueV3>> | null = null;
+  try {
+    active = await client.getSyntheticReferenceCatalogueV3('current', options);
+  } catch (error) {
+    if (
+      !(error instanceof ApiClientError) ||
+      !(
+        ['NETWORK', 'TIMEOUT'].includes(error.kind) ||
+        (error.kind === 'HTTP' &&
+          (error.status === 404 || [502, 503, 504].includes(error.status ?? 0)))
+      )
+    )
+      throw error;
+  }
+  // Saved historical facts remain inspectable only after the final current-authority read.
   const final = await readRevisionProtocolScreen(listingId, revision, captured, transport);
   if (
     JSON.stringify(initial) !== JSON.stringify(final) ||
@@ -91,7 +105,7 @@ export async function readMixedDraftScreen(
       content: context.review.content,
       catalogue: context.catalogue,
       initialSelection,
-      editingDisabled: !final.protocol.editable || active.version !== context.catalogue.version,
+      editingDisabled: !final.protocol.editable || active?.version !== context.catalogue.version,
     }),
   });
 }

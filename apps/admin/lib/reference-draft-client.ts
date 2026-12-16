@@ -10,6 +10,7 @@ import { readBrowserDecodedJson } from './browser-decoded-json.ts';
 export function createReferenceDraftClient(
   input: ReferenceDraftScope,
   transport: typeof fetch = (...args) => globalThis.fetch(...args),
+  onAccessDenied?: () => void,
 ): ReferenceDraftClient {
   const captured: Record<string, string> = {},
     keys = ['instanceId', 'tenantId', 'actorId', 'listingId'],
@@ -72,7 +73,9 @@ export function createReferenceDraftClient(
       } finally {
         signal.removeEventListener('abort', abort);
       }
-      const data = await readBrowserDecodedJson(response, maximum, signal);
+      // Denial closes private rendering even if its error body is absent or malformed.
+      if (response.status === 401 || response.status === 403) onAccessDenied?.();
+      const data = await readBrowserDecodedJson(response, response.ok ? maximum : 131072, signal);
       if (!response.ok) {
         const uncertain = (data as { submissionUncertain?: unknown })?.submissionUncertain;
         if (typeof uncertain !== 'boolean') throw Error('Invalid error envelope.');

@@ -131,6 +131,9 @@ const child = spawn(
       ...process.env,
       NODE_ENV: 'development',
       ...recoveryEnvironment,
+      ...(referenceDraftMode
+        ? { PRIVATE_RECOVERY_REFERENCE_DRAFT_MODE: 'synthetic-reference-draft-original-v1' }
+        : {}),
       STAFF_PREVIEW_MODE: 'synthetic',
       STAFF_PREVIEW_MEDIA: nativeUploads ? 'synthetic' : '',
       STAFF_PREVIEW_API_ORIGIN: preview.origin,

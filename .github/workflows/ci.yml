@@ -147,6 +147,12 @@ jobs:
           node scripts/verify-reference-creation-recovery-browser.mjs admin legacy
           node scripts/verify-reference-creation-recovery-browser.mjs agent new
           node scripts/verify-reference-creation-recovery-browser.mjs agent legacy
+      - name: Verify reference draft encrypted review, tab transfer and exact recovery
+        run: |
+          node scripts/verify-reference-draft-browser.mjs admin new
+          node scripts/verify-reference-draft-browser.mjs admin legacy
+          node scripts/verify-reference-draft-browser.mjs agent new
+          node scripts/verify-reference-draft-browser.mjs agent legacy
       - name: Verify separate operator sign-in and directory through compiled Next
         run: node scripts/verify-operator-sign-in-browser.mjs
       - name: Verify owner invitation activation and cookie recovery through compiled Next

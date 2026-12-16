@@ -1,0 +1,60 @@
+✔ mixed draft reader chooses persisted protocol; ordinary rows do not infer reference IDs or read private context (42.575ms)
+✔ explicit adoption uses a fresh matching ordinary target and refuses rotated authority (14.426ms)
+✔ adopted draft handoff preserves saved IDs and original catalogue with current scope/version recheck (7.3839ms)
+✔ terminal reference or changed catalogue keeps a recovery shell but prohibits fresh edits (6.2386ms)
+✔ scope, currency, denied context or missing reader capability never produce ordinary fallback (8.894ms)
+✔ captured server configuration cannot rotate between discovery and final context checks (4.4228ms)
+✖ historical terminal or draft recovery survives missing current catalogue only with final matching authority (9.9501ms)
+✔ reference screen reads exact current-authorized workspace and catalogue without serializing credentials (42.7503ms)
+✔ reference screen refuses default-off, aliased revision and noneditable or denied workspace without exposing stale props (2.676ms)
+✖ missing current catalogue mounts only recovery after a final current session, and denial or rotated authority refuses (8.9699ms)
+✔ reference sealed draft: ciphertext and malformed retained slots block competing author writes without exposing or deleting facts (8.4283ms)
+✔ reference sealed draft: encrypted file import keeps exact bytes and current selected historical facts (66.3957ms)
+✔ reference sealed draft: full Unicode command, revision/version and selected historical catalogue survive ciphertext, scope and kind isolation (16.0445ms)
+✔ reference sealed draft: malformed, noncanonical, mismatched and accessor originals cannot be silently normalized (2.2931ms)
+✔ reference sealed draft: only exact historical draft receipt and actor release retained ciphertext (9.9602ms)
+✔ reference sealed draft: explicit migration reads full historical ciphertext back before clearing only the known legacy record (43.4123ms)
+✔ reference sealed draft: denial, cancellation, quota, altered readback, replaced legacy and conflicting ciphertext preserve originals (13.5387ms)
+✔ reference sealed draft: BFF is default-off and rechecks selected immutable catalogue, listing and current authority using reads only (29.1066ms)
+✔ reference sealed draft: BFF refuses foreign reference session, changed historical labels/version, resource loss and final role loss (12.4788ms)
+✔ reference sealed draft: agent author has current scoped reads while mid-check role changes fail closed (2.9727ms)
+✔ reference sealed draft: an operation starts only after full current-authorized decrypted readback (1.6351ms)
+✔ reference sealed draft: missing, substituted, denied or cancelled readback dispatches no operation and preserves remaining records (5.9982ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 20
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 520.2366
+
+✖ failing tests:
+
+test at apps\admin\tests\mixed-draft-screen.test.mjs:177:1
+✖ historical terminal or draft recovery survives missing current catalogue only with final matching authority (9.9501ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/mixed-draft-screen.test.mjs:193:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at apps\admin\tests\reference-draft-screen.test.mjs:84:1
+✖ missing current catalogue mounts only recovery after a final current session, and denial or rotated authority refuses (8.9699ms)
+  AssertionError [ERR_ASSERTION]: Missing expected rejection.
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-draft-screen.test.mjs:106:5)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: undefined,
+    operator: 'rejects',
+    diff: 'simple'
+  }

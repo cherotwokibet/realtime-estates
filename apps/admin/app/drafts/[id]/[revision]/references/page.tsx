@@ -29,7 +29,7 @@ export default async function ReferencePage({
             screen.scope,
             screen.revision,
             screen.expectedVersion,
-            screen.catalogue.version,
+            screen.catalogue?.version ?? null,
           ])}
           {...screen}
         />

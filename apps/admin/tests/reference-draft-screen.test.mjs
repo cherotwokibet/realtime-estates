@@ -56,7 +56,7 @@ test('reference screen reads exact current-authorized workspace and catalogue wi
   });
   assert.deepEqual(
     calls.map((c) => c.init.method),
-    ['GET', 'GET', 'GET'],
+    ['GET', 'GET', 'GET', 'GET'],
   );
   assert.ok(calls[1].url.endsWith(`/listings/${id(100)}/revisions/1/workspace`));
   assert.ok(!JSON.stringify(screen).includes('a.b.c'));
@@ -79,4 +79,49 @@ test('reference screen refuses default-off, aliased revision and noneditable or 
   assert.equal(calls, 0);
   await assert.rejects(readReferenceDraftScreen(id(100), '1', env, fetch));
   assert.equal(calls, 2);
+});
+
+test('missing current catalogue mounts only recovery after a final current session, and denial or rotated authority refuses', async () => {
+  for (const currentStatus of [404, 503]) {
+    let sessions = 0;
+    const transport = async (url) => {
+      if (url.endsWith('/reference-session')) {
+        sessions++;
+        return Response.json(session);
+      }
+      if (url.endsWith('/workspace')) return Response.json(workspace);
+      return Response.json(
+        { error: { code: 'UNAVAILABLE', message: 'unavailable' }, requestId: id(999) },
+        { status: currentStatus },
+      );
+    };
+    const screen = await readReferenceDraftScreen(id(100), '1', env, transport);
+    assert.equal(screen.catalogue, null);
+    assert.equal(screen.editingDisabled, true);
+    assert.equal(sessions, 2);
+    assert.deepEqual(screen.content, workspace.draft.content);
+  }
+  for (const fault of ['denied-catalogue', 'denied-final', 'rotated-final']) {
+    let sessions = 0;
+    await assert.rejects(
+      readReferenceDraftScreen(id(100), '1', env, async (url) => {
+        if (url.endsWith('/reference-session')) {
+          sessions++;
+          if (sessions === 2 && fault === 'denied-final')
+            return Response.json(
+              { error: { code: 'FORBIDDEN', message: 'unavailable' }, requestId: id(999) },
+              { status: 403 },
+            );
+          return Response.json(
+            sessions === 2 && fault === 'rotated-final' ? { ...session, actorId: id(11) } : session,
+          );
+        }
+        if (url.endsWith('/workspace')) return Response.json(workspace);
+        return Response.json(
+          { error: { code: 'UNAVAILABLE', message: 'unavailable' }, requestId: id(999) },
+          { status: fault === 'denied-catalogue' ? 403 : 503 },
+        );
+      }),
+    );
+  }
 });

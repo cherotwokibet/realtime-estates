@@ -1,6 +1,6 @@
 'use client';
 import { useMemo } from 'react';
-import PrivateWorkspaceBoundary from './PrivateWorkspaceBoundary.tsx';
+import PrivateWorkspaceBoundary, { usePrivateWorkspaceClear } from './PrivateWorkspaceBoundary.tsx';
 import ReferenceDraftEditor from './ReferenceDraftEditor.tsx';
 import { createReferenceDraftClient } from '../lib/reference-draft-client.ts';
 import type { ReferenceDraftScreen } from '../lib/reference-draft-screen.ts';
@@ -32,9 +32,16 @@ export default function ReferenceDraftWorkspace(props: ReferenceWorkspaceProps) 
   );
 }
 function ReferenceDraftContent(props: ReferenceWorkspaceProps) {
+  const clearPrivate = usePrivateWorkspaceClear();
   const client = useMemo(
-    () => createReferenceDraftClient(props.scope),
-    [props.scope.instanceId, props.scope.tenantId, props.scope.actorId, props.scope.listingId],
+    () => createReferenceDraftClient(props.scope, undefined, clearPrivate),
+    [
+      props.scope.instanceId,
+      props.scope.tenantId,
+      props.scope.actorId,
+      props.scope.listingId,
+      clearPrivate,
+    ],
   );
   return (
     <>

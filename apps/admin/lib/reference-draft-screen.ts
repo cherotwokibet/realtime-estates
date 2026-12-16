@@ -1,5 +1,5 @@
 import 'server-only';
-import { RealtorApiClient } from '@realtor/api-client';
+import { ApiClientError, RealtorApiClient } from '@realtor/api-client';
 import { previewConfiguration } from './staff-preview-policy.ts';
 import type { ReferenceDraftEditorProps } from '../components/ReferenceDraftEditor.tsx';
 export type ReferenceDraftScreen = Omit<ReferenceDraftEditorProps, 'client' | 'onReceipt'>;
@@ -29,7 +29,23 @@ export async function readReferenceDraftScreen(
     workspace = await client.getStaffDraftWorkspaceV2(listingId, Number(revision), options);
   if (workspace.draft.state !== 'draft')
     throw Error('Only current editable drafts support reference adoption.');
-  const catalogue = await client.getSyntheticReferenceCatalogueV3('current', options);
+  let catalogue: Awaited<ReturnType<typeof client.getSyntheticReferenceCatalogueV3>> | null = null;
+  try {
+    catalogue = await client.getSyntheticReferenceCatalogueV3('current', options);
+  } catch (error) {
+    if (
+      !(error instanceof ApiClientError) ||
+      !(
+        ['NETWORK', 'TIMEOUT'].includes(error.kind) ||
+        (error.kind === 'HTTP' &&
+          (error.status === 404 || [502, 503, 504].includes(error.status ?? 0)))
+      )
+    )
+      throw error;
+  }
+  const final = await client.getSyntheticReferenceSessionV3(options);
+  if (JSON.stringify(final) !== JSON.stringify(current))
+    throw Error('Current reference scope changed.');
   return Object.freeze({
     scope: Object.freeze({
       instanceId: config.instanceId,
@@ -41,5 +57,6 @@ export async function readReferenceDraftScreen(
     expectedVersion: workspace.draft.version,
     content: workspace.draft.content,
     catalogue,
+    ...(catalogue === null ? { editingDisabled: true } : {}),
   });
 }

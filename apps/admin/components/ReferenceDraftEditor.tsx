@@ -6,7 +6,10 @@ import { usePrivateWorkspaceClear } from './PrivateWorkspaceBoundary.tsx';
 import { ApiClientError } from '@realtor/api-client';
 import ReferencePropertyFields from './ReferencePropertyFields.tsx';
 import ReferenceDraftOriginal from './ReferenceDraftOriginal.tsx';
-import { assertReferenceDraftAuthorClear } from '../lib/reference-author-policy.ts';
+import {
+  assertReferenceDraftAuthorClear,
+  assertReferenceDraftDependenciesClear,
+} from '../lib/reference-author-policy.ts';
 import {
   validateListingReferenceCatalogue,
   selectListingReferenceAttributes,
@@ -17,18 +20,25 @@ import {
 } from '@realtor/domain';
 import {
   referenceDraftSession,
-  prepareReferenceDraftAttempt,
-  restoreReferenceDraftAttempt,
-  type ReferenceDraftAttempt,
   type ReferenceDraftClient,
   type ReferenceDraftScope,
 } from '../lib/reference-draft-workspace.ts';
+import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
+import { createPrivateRecoveryClient } from '../lib/private-recovery-client.ts';
+import {
+  buildReferenceDraftRecoveryOriginal,
+  referenceDraftRecoveryOriginal,
+  type ReferenceDraftRecoveryOriginal,
+} from '../lib/reference-draft-sealed-original.ts';
+import { migrateLegacyReferenceDraftOriginal } from '../lib/reference-draft-sealed-migration.ts';
+import { executeVerifiedReferenceDraft } from '../lib/reference-draft-sealed-execute.ts';
 export interface ReferenceDraftEditorProps {
   scope: ReferenceDraftScope;
   revision: number;
   expectedVersion: string;
   content: StaffDraftContentV2;
-  catalogue: ListingReferenceCatalogue;
+  catalogue: ListingReferenceCatalogue | null;
   initialSelection?: ListingReferenceSelection;
   /** Keep original recovery available after a terminal transition or catalogue replacement. */
   editingDisabled?: boolean;
@@ -39,18 +49,27 @@ export interface ReferenceDraftEditorProps {
 /** Reference picker mounted only through the current-authorized synthetic workspace route. */
 export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
   const clearPrivateWorkspace = usePrivateWorkspaceClear();
+  const recoveryScope = useMemo(
+    () => ({
+      instanceId: props.scope.instanceId,
+      tenantId: props.scope.tenantId,
+      actorId: props.scope.actorId,
+    }),
+    [props.scope.instanceId, props.scope.tenantId, props.scope.actorId],
+  );
+  const recovery = useSealedRecovery(recoveryScope, 'reference-draft');
   const catalogue = useMemo(
-    () => validateListingReferenceCatalogue(props.catalogue),
+    () => (props.catalogue ? validateListingReferenceCatalogue(props.catalogue) : null),
     [props.catalogue],
   );
   const unknown = (): ListingReferenceSelection => ({
-    catalogueVersion: catalogue.version,
+    catalogueVersion: catalogue?.version ?? '',
     location: { countyId: null, localityId: null, neighbourhoodId: null },
     amenityIds: [],
   });
   const initialSelection = useMemo(
     () =>
-      props.initialSelection
+      props.initialSelection && catalogue
         ? selectListingReferenceAttributes(
             props.initialSelection,
             catalogue,
@@ -62,93 +81,101 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
   const [selected, setSelected] = useState<ListingReferenceSelection>(() => initialSelection),
     [form, setForm] = useState<DraftForm>(() => draftToForm(props.content)),
     [confirmed, setConfirmed] = useState(false),
-    [status, setStatus] = useState('restoring'),
-    [message, setMessage] = useState('Checking for an original draft…'),
-    [retry, setRetry] = useState(0),
-    [needsRefresh, setNeedsRefresh] = useState(false);
-  const current = useRef<ReferenceDraftAttempt | null>(null),
-    session = useRef<ReturnType<typeof referenceDraftSession> | null>(null),
+    [legacy, setLegacy] = useState<'checking' | 'empty' | 'original' | 'blocked'>('checking'),
+    [prepared, setPrepared] = useState<ReferenceDraftRecoveryOriginal | null>(null),
+    [received, setReceived] = useState<{
+      original: ReferenceDraftRecoveryOriginal;
+      receipt: SyntheticReferenceDraftReceipt;
+    } | null>(null),
+    [working, setWorking] = useState(false),
+    [needsRefresh, setNeedsRefresh] = useState(false),
+    [message, setMessage] = useState('Checking encrypted and legacy draft originals...');
+  const alive = useRef(true),
     flight = useRef(false),
-    generation = useRef(0),
-    controller = useRef<AbortController | null>(null);
+    safeToLeave = useRef(false);
   useEffect(() => {
-    const scope = ++generation.current,
-      abort = new AbortController();
-    controller.current = abort;
-    current.current = null;
-    session.current = null;
-    flight.current = true;
-    setStatus('restoring');
-    setConfirmed(false);
-    setNeedsRefresh(false);
-    setSelected(initialSelection);
-    setForm(draftToForm(props.content));
-    if (!props.client) {
-      flight.current = false;
-      setStatus('blocked');
-      setMessage('Reference saving is not connected.');
-      return () => {
-        generation.current++;
-        abort.abort();
-      };
-    }
-    void (async () => {
-      try {
-        const retained = referenceDraftSession(window.sessionStorage, props.scope);
-        session.current = retained;
-        const original = await restoreReferenceDraftAttempt(props.client!, retained, abort.signal);
-        if (generation.current !== scope || abort.signal.aborted) return;
-        if (!original)
-          assertReferenceDraftAuthorClear(window.sessionStorage, props.scope, props.revision);
-        current.current = original;
-        setStatus(original ? 'uncertain' : 'ready');
-        setMessage(
-          original
-            ? 'A saved attempt needs original recovery before editing.'
-            : props.editingDisabled
-              ? 'This saved snapshot is read-only. Original recovery remains available.'
-              : 'Choose explicit reference facts.',
-        );
-      } catch (error) {
-        if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0))
-          clearPrivateWorkspace();
-        if (generation.current === scope && !abort.signal.aborted) {
-          setStatus('blocked');
-          setMessage(
-            'Finish any retained submission or withdrawal first. Keep saved originals and retry after resolving storage or access problems.',
-          );
-        }
-      } finally {
-        if (generation.current === scope) flight.current = false;
-      }
-    })();
+    alive.current = true;
     return () => {
-      generation.current++;
-      abort.abort();
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    let current = true;
+    setLegacy('checking');
+    if (recovery.ready)
+      void recovery
+        .read(async (signal) => {
+          if (signal.aborted) throw Error();
+          return referenceDraftSession(window.sessionStorage, props.scope).load();
+        })
+        .then((old) => {
+          if (current) {
+            setLegacy(old ? 'original' : 'empty');
+            if (!old && !recovery.pending)
+              setMessage(
+                props.editingDisabled
+                  ? 'This snapshot is read-only. Original recovery remains available.'
+                  : 'Choose explicit reference facts.',
+              );
+          }
+        })
+        .catch(() => {
+          if (current) setLegacy('blocked');
+        });
+    return () => {
+      current = false;
     };
   }, [
-    props.client,
+    recovery.ready,
     props.scope.instanceId,
     props.scope.tenantId,
     props.scope.actorId,
     props.scope.listingId,
-    props.revision,
-    props.expectedVersion,
-    catalogue,
-    initialSelection,
-    props.editingDisabled,
-    props.content,
-    retry,
   ]);
+  const pending = recovery.pending ? referenceDraftRecoveryOriginal(recovery.pending) : null;
+  const targetConflict = pending !== null && pending.listingId !== props.scope.listingId;
+  const original = targetConflict ? null : (pending ?? prepared ?? received?.original ?? null);
+  const status =
+    working || recovery.busy
+      ? 'sending'
+      : received
+        ? 'received'
+        : pending
+          ? 'uncertain'
+          : prepared
+            ? 'reviewing'
+            : 'ready';
   let selectionError = false;
   try {
-    const content = formToDraft(form);
-    selectListingReferenceAttributes(selected, catalogue, content.propertyType);
+    if (!catalogue) throw Error();
+    selectListingReferenceAttributes(selected, catalogue, formToDraft(form).propertyType);
   } catch {
     selectionError = true;
   }
   const locked =
-    status !== 'ready' || needsRefresh || !props.client || props.editingDisabled === true;
+    !recovery.ready ||
+    recovery.busy ||
+    working ||
+    legacy !== 'empty' ||
+    pending !== null ||
+    prepared !== null ||
+    received !== null ||
+    needsRefresh ||
+    !props.client ||
+    props.editingDisabled === true ||
+    !catalogue;
+  safeToLeave.current =
+    recovery.ready && !recovery.busy && !working && legacy === 'empty' && !pending && !prepared;
+  useEffect(() => {
+    const leave = (event: BeforeUnloadEvent) => {
+      if (!safeToLeave.current) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    };
+    window.addEventListener('beforeunload', leave);
+    return () => window.removeEventListener('beforeunload', leave);
+  }, []);
   const choose = (kind: 'countyId' | 'localityId' | 'neighbourhoodId', value: string) =>
     setSelected((old) => ({
       ...old,
@@ -159,20 +186,59 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
             ? { ...old.location, localityId: value || null, neighbourhoodId: null }
             : { ...old.location, neighbourhoodId: value || null },
     }));
-  async function run(mode: 'prepare' | 'submit' | 'recover' | 'replay') {
-    if (flight.current || !props.client || !session.current || needsRefresh) return;
-    const scope = generation.current;
+  async function migrate() {
+    if (
+      flight.current ||
+      !props.client ||
+      !recovery.ready ||
+      recovery.busy ||
+      legacy !== 'original' ||
+      targetConflict ||
+      prepared
+    )
+      return;
     flight.current = true;
+    setWorking(true);
     try {
-      if (mode === 'prepare') {
-        if (
-          status !== 'ready' ||
-          !confirmed ||
-          selectionError ||
-          current.current ||
-          props.editingDisabled
-        )
-          return;
+      await recovery.read((signal) =>
+        migrateLegacyReferenceDraftOriginal({
+          policy: 'owned-synthetic-reference-draft-migration-v1',
+          storage: window.sessionStorage,
+          scope: recoveryScope,
+          listingId: props.scope.listingId,
+          catalogue: (version, checked) => props.client!.catalogue(version, checked),
+          codec: createPrivateRecoveryClient(recoveryScope, 'reference-draft'),
+          signal,
+        }),
+      );
+      if (alive.current) {
+        setMessage('Historical original encrypted and verified. Reload its recovery.');
+        recovery.retry();
+      }
+    } catch {
+      if (alive.current)
+        setMessage('Migration unconfirmed. Keep the known legacy original and retry recovery.');
+    } finally {
+      flight.current = false;
+      if (alive.current) setWorking(false);
+    }
+  }
+  async function run(mode: 'prepare' | 'submit' | 'recover' | 'replay') {
+    if (
+      flight.current ||
+      !props.client ||
+      !recovery.ready ||
+      recovery.busy ||
+      working ||
+      received ||
+      needsRefresh ||
+      legacy !== 'empty' ||
+      targetConflict
+    )
+      return;
+    if (mode === 'prepare') {
+      if (locked || !confirmed || selectionError || !catalogue) return;
+      try {
         assertReferenceDraftAuthorClear(window.sessionStorage, props.scope, props.revision);
         const command = referenceFormCommand(form, selected, catalogue, {
           operationId: crypto.randomUUID(),
@@ -180,80 +246,108 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
           revision: props.revision,
           expectedVersion: props.expectedVersion,
         });
-        current.current = prepareReferenceDraftAttempt(
-          props.client,
-          session.current,
-          command,
-          catalogue,
-        );
-        setStatus('reviewing');
+        setPrepared(buildReferenceDraftRecoveryOriginal(command, catalogue));
         setMessage(
           'Review the full original below before sending. It has not been sent or retained yet.',
         );
-        return;
+      } catch {
+        setMessage('Review current facts and retained originals before preparing a draft.');
       }
-      if (mode === 'submit' && (status !== 'reviewing' || props.editingDisabled)) return;
+      return;
+    }
+    if (
+      !original ||
+      (mode === 'submit' && (!prepared || pending || props.editingDisabled || !catalogue)) ||
+      (mode !== 'submit' && !pending)
+    )
+      return;
+    const expected = original;
+    flight.current = true;
+    setWorking(true);
+    try {
       if (mode === 'submit')
         assertReferenceDraftAuthorClear(window.sessionStorage, props.scope, props.revision);
-      const original = current.current;
-      if (!original) return;
-      setStatus('sending');
-      setMessage(mode === 'recover' ? 'Recovering the original…' : 'Saving the retained original…');
-      await (mode === 'submit'
-        ? original.submit(controller.current?.signal)
-        : mode === 'recover'
-          ? original.recoverOriginal(controller.current?.signal)
-          : original.replayOriginal(controller.current?.signal));
-      if (generation.current !== scope) return;
-      setStatus(original.status);
-      setMessage(`Original saved at revision version ${original.receipt!.revisionVersion}.`);
+      const result = await recovery.execute(expected, (value, signal) => {
+        const retained = referenceDraftRecoveryOriginal(value);
+        if (
+          !alive.current ||
+          JSON.stringify(retained) !== JSON.stringify(expected) ||
+          retained.listingId !== props.scope.listingId
+        )
+          throw Error();
+        // Legacy or moderation facts must never be bypassed by a retained encrypted command.
+        const old = referenceDraftSession(window.sessionStorage, props.scope).load();
+        if (old !== null) throw Error('Resolve the legacy original first.');
+        return executeVerifiedReferenceDraft({
+          storage: window.sessionStorage,
+          scope: recoveryScope,
+          original: retained,
+          codec: createPrivateRecoveryClient(recoveryScope, 'reference-draft'),
+          signal,
+          task: (verified, checked) => {
+            if (!alive.current || checked.aborted) throw Error();
+            if (mode !== 'recover')
+              assertReferenceDraftDependenciesClear(
+                window.sessionStorage,
+                props.scope,
+                verified.command.revision,
+              );
+            return (mode === 'recover' ? props.client!.recover : props.client!.create)(
+              verified.command,
+              verified.catalogue,
+              props.scope.actorId,
+              checked,
+            );
+          },
+        });
+      });
+      if (alive.current) {
+        setReceived({ original: expected, receipt: result as SyntheticReferenceDraftReceipt });
+        setPrepared(null);
+        setMessage('The exact original draft is confirmed. Refresh before another change.');
+      }
     } catch (error) {
-      if (generation.current !== scope) return;
       if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0))
         clearPrivateWorkspace();
-      const state = current.current?.status ?? 'ready';
-      setStatus(current.current && state === 'ready' ? 'blocked' : state);
-      setMessage(
-        state === 'uncertain'
-          ? 'The save result is unconfirmed. Recover the original before editing.'
-          : current.current && state === 'ready'
-            ? 'The original could not be retained. Retry loading before another attempt.'
-            : 'The draft was not saved. Keep the original until you review this result.',
-      );
+      if (alive.current) {
+        setPrepared(null);
+        setMessage(
+          'Result unconfirmed. Keep the encrypted original and check its exact receipt before editing.',
+        );
+      }
     } finally {
-      if (generation.current === scope) flight.current = false;
+      flight.current = false;
+      if (alive.current) setWorking(false);
     }
+  }
+  function lockedForSend() {
+    return (
+      !recovery.ready ||
+      recovery.busy ||
+      working ||
+      legacy !== 'empty' ||
+      !!pending ||
+      !!received ||
+      needsRefresh ||
+      !props.client ||
+      !!props.editingDisabled ||
+      !catalogue
+    );
   }
   function finish() {
-    if (flight.current || !current.current?.canDiscard) return;
-    const receipt = current.current.receipt;
-    try {
-      current.current.discard();
-      current.current = null;
-      setStatus('ready');
-      setConfirmed(false);
-      setNeedsRefresh(true);
-      setMessage('Refresh the draft before making another change.');
-      if (receipt) props.onReceipt?.(receipt);
-    } catch {
-      setMessage('The original could not be cleared. Keep it and retry.');
-    }
+    if (flight.current || recovery.busy || !received) return;
+    setNeedsRefresh(true);
+    setConfirmed(false);
+    props.onReceipt?.(received.receipt);
   }
   function revise() {
-    if (flight.current || status !== 'reviewing' || current.current?.status !== 'ready') return;
-    try {
-      current.current.discard();
-      current.current = null;
-      setStatus('ready');
-      setConfirmed(false);
-      setMessage('Revise the unsent facts and review again.');
-    } catch {
-      setStatus('blocked');
-      setMessage('The original could not be cleared. Keep it and retry loading.');
-    }
+    if (flight.current || recovery.busy || !prepared || pending) return;
+    setPrepared(null);
+    setConfirmed(false);
+    setMessage('Revise the unsent facts and review again.');
   }
   const rows = (kind: string, parent: string | null) => {
-    const selectedRows = catalogue.locations.filter(
+    const selectedRows = (catalogue?.locations ?? []).filter(
       (row) => row.kind === kind && (kind === 'county' || row.parentId === parent),
     );
     const counts = new Map<string, number>();
@@ -277,6 +371,27 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
         Save property and reference facts together. Submission and publication require separate
         checks.
       </p>
+      {!catalogue && (
+        <p role="status">
+          Current catalogue unavailable. Only retained historical recovery is available.
+        </p>
+      )}
+      {recovery.error && <p role="status">{recovery.error}</p>}
+      {targetConflict && pending && (
+        <p role="alert">
+          A retained draft belongs to another listing.{' '}
+          <a href={`/drafts/${pending.listingId}/${pending.command.revision}`}>
+            Open its original draft
+          </a>{' '}
+          before editing here.
+        </p>
+      )}
+      <RecoveryFileControls
+        kind="reference-draft"
+        label="Draft"
+        recovery={recovery}
+        busy={working || !!prepared || !!received || (legacy !== 'empty' && !pending)}
+      />
       <ReferencePropertyFields form={form} setForm={setForm} disabled={locked} />
       <p>
         Current draft location:{' '}
@@ -336,7 +451,7 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
         </label>
         <fieldset>
           <legend>Amenities</legend>
-          {catalogue.amenities.map((row) => {
+          {(catalogue?.amenities ?? []).map((row) => {
             const checked = selected.amenityIds.includes(row.id),
               applicable = row.propertyTypes.some((type) => type === form.propertyType);
             return (
@@ -378,11 +493,8 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
       <p role="status" aria-live="polite">
         {message}
       </p>
-      {current.current && (
-        <ReferenceDraftOriginal
-          command={current.current.original}
-          catalogue={current.current.catalogue}
-        />
+      {original && (
+        <ReferenceDraftOriginal command={original.command} catalogue={original.catalogue} />
       )}
       <div className="draft-actions">
         <button
@@ -393,7 +505,7 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
         >
           Review reference draft
         </button>
-        {status === 'reviewing' && (
+        {status === 'reviewing' && !lockedForSend() && (
           <>
             <button type="button" className="draft-primary" onClick={() => void run('submit')}>
               Send reviewed draft
@@ -403,7 +515,7 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
             </button>
           </>
         )}
-        {status === 'uncertain' && (
+        {status === 'uncertain' && !targetConflict && legacy === 'empty' && recovery.ready && (
           <>
             <button type="button" className="draft-secondary" onClick={() => void run('recover')}>
               Recover original
@@ -413,14 +525,28 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
             </button>
           </>
         )}
-        {(status === 'received' || status === 'rejected') && (
+        {status === 'received' && (
           <button type="button" className="draft-secondary" onClick={finish}>
-            {status === 'received' ? 'Use saved result' : 'Discard rejected original'}
+            Use saved result
           </button>
         )}
-        {status === 'blocked' && props.client && (
-          <button type="button" className="draft-secondary" onClick={() => setRetry((n) => n + 1)}>
+        {(!recovery.ready || legacy === 'blocked') && props.client && (
+          <button type="button" className="draft-secondary" onClick={() => recovery.retry()}>
             Retry loading original
+          </button>
+        )}
+        {legacy === 'original' && (
+          <button
+            type="button"
+            disabled={working || recovery.busy || !recovery.ready || targetConflict}
+            onClick={() => void migrate()}
+          >
+            Encrypt historical draft original
+          </button>
+        )}
+        {(working || recovery.busy) && (
+          <button type="button" onClick={() => recovery.cancel()}>
+            Stop recovery wait
           </button>
         )}
       </div>

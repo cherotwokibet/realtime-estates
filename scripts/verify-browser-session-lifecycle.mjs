@@ -593,6 +593,7 @@ async function start(app, review = false) {
             STAFF_PREVIEW_REFERENCE_SUCCESSOR: 'synthetic-reference-successor-v1',
             ...syntheticRecoveryEnvironment({}),
             PRIVATE_RECOVERY_REFERENCE_MODE: 'synthetic-reference-original-v1',
+            PRIVATE_RECOVERY_REFERENCE_DRAFT_MODE: 'synthetic-reference-draft-original-v1',
             PRIVATE_RECOVERY_REFERENCE_CREATION_MODE: 'synthetic-reference-creation-original-v1',
           }
         : review === 'sealed'

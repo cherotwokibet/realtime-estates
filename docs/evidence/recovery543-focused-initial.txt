@@ -1,0 +1,53 @@
+✔ mixed draft reader chooses persisted protocol; ordinary rows do not infer reference IDs or read private context (35.2573ms)
+✔ explicit adoption uses a fresh matching ordinary target and refuses rotated authority (11.7805ms)
+✔ adopted draft handoff preserves saved IDs and original catalogue with current scope/version recheck (5.314ms)
+✔ terminal reference or changed catalogue keeps a recovery shell but prohibits fresh edits (5.2879ms)
+✔ scope, currency, denied context or missing reader capability never produce ordinary fallback (4.3173ms)
+✔ captured server configuration cannot rotate between discovery and final context checks (2.4206ms)
+✖ reference screen reads exact current-authorized workspace and catalogue without serializing credentials (45.2851ms)
+✔ reference screen refuses default-off, aliased revision and noneditable or denied workspace without exposing stale props (2.3363ms)
+✔ reference sealed draft: ciphertext and malformed retained slots block competing author writes without exposing or deleting facts (13.0552ms)
+✔ reference sealed draft: encrypted file import keeps exact bytes and current selected historical facts (64.822ms)
+✔ reference sealed draft: full Unicode command, revision/version and selected historical catalogue survive ciphertext, scope and kind isolation (19.0026ms)
+✔ reference sealed draft: malformed, noncanonical, mismatched and accessor originals cannot be silently normalized (2.0507ms)
+✔ reference sealed draft: only exact historical draft receipt and actor release retained ciphertext (7.0334ms)
+✔ reference sealed draft: explicit migration reads full historical ciphertext back before clearing only the known legacy record (41.2556ms)
+✔ reference sealed draft: denial, cancellation, quota, altered readback, replaced legacy and conflicting ciphertext preserve originals (14.3135ms)
+✔ reference sealed draft: BFF is default-off and rechecks selected immutable catalogue, listing and current authority using reads only (32.7929ms)
+✔ reference sealed draft: BFF refuses foreign reference session, changed historical labels/version, resource loss and final role loss (11.8547ms)
+✔ reference sealed draft: agent author has current scoped reads while mid-check role changes fail closed (3.2785ms)
+✔ reference sealed draft: an operation starts only after full current-authorized decrypted readback (1.7474ms)
+✔ reference sealed draft: missing, substituted, denied or cancelled readback dispatches no operation and preserves remaining records (5.3539ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 661.7072
+
+✖ failing tests:
+
+test at apps\admin\tests\reference-draft-screen.test.mjs:36:1
+✖ reference screen reads exact current-authorized workspace and catalogue without serializing credentials (45.2851ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+      'GET',
+      'GET',
+      'GET',
+  +   'GET'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-draft-screen.test.mjs:57:10)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ 'GET', 'GET', 'GET', 'GET' ],
+    expected: [ 'GET', 'GET', 'GET' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }

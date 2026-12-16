@@ -212,6 +212,7 @@ async function startOwnedRecoveryPreview(
           ...(reference
             ? {
                 STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
+                PRIVATE_RECOVERY_REFERENCE_DRAFT_MODE: 'synthetic-reference-draft-original-v1',
                 STAFF_PREVIEW_REFERENCE_MODERATION: 'synthetic-reference-transition-v1',
                 ...(reference === 'creation'
                   ? {

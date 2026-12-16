@@ -4,24 +4,7 @@ import { referenceDraftSession, type ReferenceDraftScope } from './reference-dra
 import type { SyntheticReferenceAction } from '@realtor/domain';
 import { assertListingVideoClear } from './listing-video-session.ts';
 export type ReferenceTransitionPurpose = 'review' | 'author';
-/** Ciphertext hides the listing. Any retained slot in this actor's scope blocks a competing write.
- * Presence grants no recovery permission; even malformed bytes remain blocked and untouched. */
-function assertEncryptedReferenceClear(
-  store: { getItem(key: string): string | null },
-  scope: ReferenceDraftScope,
-) {
-  for (const kind of ['reference-draft', 'reference-transition']) {
-    const key = [
-      'realtor.sealed-recovery.v1',
-      kind,
-      scope.instanceId,
-      scope.tenantId,
-      scope.actorId,
-    ].join(':');
-    if (store.getItem(key) !== null)
-      throw Error('Finish the retained reference original before another change.');
-  }
-}
+import { assertEncryptedReferenceClear } from './reference-sealed-barrier.ts';
 /** Presentation eligibility only. The API/SQL still decide current permissions and completeness. */
 export function referenceTransitionActions(
   purpose: ReferenceTransitionPurpose,
@@ -57,7 +40,7 @@ export function assertReferenceAuthorDraftClear(
 }
 
 /** Reciprocally keep draft writes locked while a transition original is retained. Recovery stays separate. */
-export function assertReferenceDraftAuthorClear(
+export function assertReferenceDraftDependenciesClear(
   store: {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
@@ -68,8 +51,18 @@ export function assertReferenceDraftAuthorClear(
 ): void {
   assertListingVideoClear(store, scope.instanceId, scope.listingId);
   assertFloorPlanClear(store, scope.instanceId, scope.listingId);
-  const draft = referenceDraftSession(store, scope);
-  assertEncryptedReferenceClear(store, draft.scope);
+  assertEncryptedReferenceClear(store, scope, ['reference-transition']);
   if (referenceModerationSession(store, { ...scope, revision }, 'author').load() !== null)
     throw Error('Finish the retained submission or withdrawal before editing.');
+}
+
+/** A new draft also requires every encrypted slot in this actor scope to be empty. */
+export function assertReferenceDraftAuthorClear(
+  store: Parameters<typeof referenceDraftSession>[0],
+  scope: ReferenceDraftScope,
+  revision: number,
+): void {
+  assertReferenceDraftDependenciesClear(store, scope, revision);
+  const draft = referenceDraftSession(store, scope);
+  assertEncryptedReferenceClear(store, draft.scope);
 }

@@ -1,3 +1,4 @@
+import { assertEncryptedReferenceClear } from './reference-sealed-barrier.ts';
 import { assertFloorPlanClear } from './floor-plan-original-key.ts';
 import { ApiClientError } from '@realtor/api-client';
 import {
@@ -141,6 +142,7 @@ export function videoSession(store: VideoStore, input: VideoScope) {
 }
 export function assertVideoOtherOriginalsClear(store: VideoStore, scope: VideoScope) {
   assertFloorPlanClear(store, scope.instanceId, scope.listingId);
+  assertEncryptedReferenceClear(store, scope);
   const { revision, ...draftScope } = scope;
   if (
     referenceDraftSession(store, draftScope).load() !== null ||

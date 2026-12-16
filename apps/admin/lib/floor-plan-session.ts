@@ -1,3 +1,4 @@
+import { assertEncryptedReferenceClear } from './reference-sealed-barrier.ts';
 import { ApiClientError } from '@realtor/api-client';
 import {
   validateFloorPlanPreparationCommand,
@@ -82,6 +83,7 @@ function receipt(value: unknown, c: FloorPlanCommand, actorId: string): FloorPla
 export function assertFloorPlanOtherOriginalsClear(store: VideoStore, input: VideoScope) {
   const scope = captureVideoScope(input),
     { revision, ...draft } = scope;
+  assertEncryptedReferenceClear(store, scope);
   if (
     videoSession(store, scope).load() !== null ||
     referenceDraftSession(store, draft).load() !== null ||

@@ -66,7 +66,7 @@ export default async function DraftPage({
               screen.screen.scope,
               screen.screen.revision,
               screen.screen.expectedVersion,
-              screen.screen.catalogue.version,
+              screen.screen.catalogue?.version ?? null,
               screen.screen.editingDisabled,
             ])}
             {...screen.screen}

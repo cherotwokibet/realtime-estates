@@ -18,6 +18,7 @@ function fixture({
   protocol = 'synthetic-reference-v1',
   state = 'draft',
   active = '1',
+  currentStatus = 200,
   rotate = false,
   change = false,
   denied = false,
@@ -51,14 +52,22 @@ function fixture({
     }
     if (String(url).endsWith('/context'))
       return denied
-        ? Response.json({ error: { code: 'FORBIDDEN', message: 'unavailable' } }, { status: 403 })
+        ? Response.json(
+            { error: { code: 'FORBIDDEN', message: 'unavailable' }, requestId: id(999) },
+            { status: 403 },
+          )
         : Response.json({
             policy: 'synthetic-reference-context-v1',
             review: { ...review(), state },
             catalogue: catalogue(),
           });
     if (String(url).endsWith('/reference-catalogues/current'))
-      return Response.json({ ...catalogue(), version: active });
+      return currentStatus === 200
+        ? Response.json({ ...catalogue(), version: active })
+        : Response.json(
+            { error: { code: 'UNAVAILABLE', message: 'unavailable' }, requestId: id(999) },
+            { status: currentStatus },
+          );
     if (String(url).endsWith('/workspace'))
       return Response.json({
         listingId: id(100),
@@ -165,5 +174,25 @@ test('captured server configuration cannot rotate between discovery and final co
       'Bearer synthetic.server.secret',
     );
     assert.equal(call.init.method, 'GET');
+  }
+});
+
+test('historical terminal or draft recovery survives missing current catalogue only with final matching authority', async () => {
+  for (const state of ['draft', 'pending', 'rejected', 'approved']) {
+    const f = fixture({ state, currentStatus: 503 });
+    const result = await readMixedDraftScreen(id(100), '1', env(), f.transport);
+    assert.equal(result.kind, 'reference');
+    assert.equal(result.screen.editingDisabled, true);
+    assert.equal(result.screen.catalogue.version, '1');
+    assert.equal(f.calls.length, 6);
+    assert.ok(f.calls.every((c) => c.init.method === 'GET'));
+  }
+  for (const options of [
+    { currentStatus: 403 },
+    { currentStatus: 503, rotate: true },
+    { currentStatus: 503, change: true },
+    { currentStatus: 503, denied: true },
+  ]) {
+    await assert.rejects(readMixedDraftScreen(id(100), '1', env(), fixture(options).transport));
   }
 });

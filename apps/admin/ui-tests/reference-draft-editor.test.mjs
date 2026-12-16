@@ -182,3 +182,17 @@ test('reviewed draft shows full immutable original, canonical target and histori
     ),
   );
 });
+
+test('missing current catalogue keeps an encrypted recovery surface and no fabricated selectable reference facts', () => {
+  const p = props();
+  p.catalogue = null;
+  p.editingDisabled = true;
+  const html = renderToStaticMarkup(React.createElement(ReferenceDraftEditor, p));
+  assert.ok(html.includes('Only retained historical recovery is available.'));
+  assert.ok(html.includes('Restore encrypted Draft recovery file'));
+  assert.match(html, /type="file"[^>]*disabled=""/);
+  assert.ok(!html.includes('<option value="' + id(200) + '"'));
+  assert.ok(html.includes('Current draft location:'));
+  assert.ok(html.includes('Synthetic repeated county'));
+  assert.match(html, /<button[^>]*disabled=""[^>]*>Review reference draft/);
+});

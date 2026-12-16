@@ -512,3 +512,98 @@ test('reference sealed draft: missing, substituted, denied or cancelled readback
     store.dispose();
   }
 });
+
+import { assertVideoOtherOriginalsClear } from '../dist/tests/lib/listing-video-session.js';
+import { assertFloorPlanOtherOriginalsClear } from '../dist/tests/lib/floor-plan-session.js';
+import { assertReferenceDraftDependenciesClear } from '../dist/tests/lib/reference-author-policy.js';
+import { createReferenceDraftClient } from '../dist/tests/lib/reference-draft-client.js';
+test('sealed reference slots block new video and floor-plan writes; own draft ciphertext permits exact draft dependencies but transition ciphertext never does', () => {
+  const store = memory543(),
+    scope = {
+      instanceId: id(9),
+      tenantId: id(1),
+      actorId: id(10),
+      listingId: id(100),
+      revision: 1,
+    };
+  for (const kind of ['reference-draft', 'reference-transition']) {
+    const key = [
+      'realtor.sealed-recovery.v1',
+      kind,
+      scope.instanceId,
+      scope.tenantId,
+      scope.actorId,
+    ].join(':');
+    store.setItem(key, 'malformed-but-preserved');
+    assert.throws(() => assertVideoOtherOriginalsClear(store, scope));
+    assert.throws(() => assertFloorPlanOtherOriginalsClear(store, scope));
+    const { revision, ...draft } = scope;
+    if (kind === 'reference-draft')
+      assert.doesNotThrow(() => assertReferenceDraftDependenciesClear(store, draft, revision));
+    else assert.throws(() => assertReferenceDraftDependenciesClear(store, draft, revision));
+    assert.equal(store.getItem(key), 'malformed-but-preserved');
+    store.removeItem(key);
+  }
+});
+test('draft raw 401/403 denial clears mounted private access before malformed error parsing, preserving encrypted originals and cancelling write outcome', async () => {
+  for (const status of [401, 403]) {
+    const store = memory543(),
+      scope = { instanceId: id(9), tenantId: id(1), actorId: id(10) },
+      c = command(),
+      original = capture(c, catalogue());
+    const cipher = createPrivateRecoveryCipher('3e'.repeat(32));
+    const codec = {
+      check: async () => {},
+      seal: async (input) => cipher.seal(scope, 'reference-draft', input),
+      open: async (input) => cipher.open(scope, 'reference-draft', input),
+    };
+    const sealed = createSealedRecoveryStore(store, scope, 'reference-draft', codec);
+    await sealed.retain(original);
+    const retained = [...store.map.entries()];
+    const abort = new AbortController();
+    let cleared = 0;
+    const client = createReferenceDraftClient(
+      { ...scope, listingId: c.listingId },
+      async () => new Response('untrusted error text', { status }),
+      () => {
+        cleared++;
+        abort.abort();
+      },
+    );
+    await assert.rejects(client.create(c, catalogue(), scope.actorId, abort.signal));
+    assert.equal(cleared, 1);
+    assert.deepEqual([...store.map.entries()], retained);
+    sealed.dispose();
+  }
+});
+
+function memory543() {
+  const map = new Map();
+  return {
+    map,
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  };
+}
+
+test('draft migration resumes a matching existing ciphertext after interrupted legacy cleanup without replacing either original', async () => {
+  const f = fixture(),
+    sealed = createSealedRecoveryStore(f.storage, scope, kind, f.codec);
+  await sealed.retain(f.original);
+  const key = [...f.map.keys()].find((k) => k.startsWith('realtor.sealed-recovery.v1:'));
+  const encrypted = f.map.get(key);
+  await migrate({
+    policy: 'owned-synthetic-reference-draft-migration-v1',
+    storage: f.storage,
+    scope,
+    listingId: f.c.listingId,
+    catalogue: async () => f.cat,
+    codec: f.codec,
+    signal: new AbortController().signal,
+  });
+  assert.equal(f.legacy.load(), null);
+  assert.equal(f.map.get(key), encrypted);
+  assert.deepEqual(await sealed.load(), f.original);
+  sealed.dispose();
+});
