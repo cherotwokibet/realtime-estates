@@ -1,0 +1,40 @@
+{
+  "checkpoint": 541,
+  "nextCheckpoint": 542,
+  "kind": "source_review_and_proposed_scope_only",
+  "implemented": false,
+  "reviewedSourceCommit": "aa95bfb561db55a66f48c8ebab7c44412fb9de01",
+  "findings": [
+    "ReferenceDraftEditor initializes referenceDraftSession(window.sessionStorage, scope); prepareReferenceDraftAttempt retains the command during submit/review, before send. It has not been ported to the sealed flow.",
+    "ReferenceReviewWorkspace still initializes plaintext referenceModerationSession. Moderation has author/review purpose and revision-specific scope that must not be flattened.",
+    "reference-author-policy checks the legacy draft/moderation sessions plus video/floor-plan barriers. Removing legacy plaintext without adding encrypted-record barriers would wrongly permit a competing write.",
+    "Private recovery currently understands reference-successor and reference-creation, not reference-draft/reference-transition. Current creation/successor proofs do not establish complete cache acceptance."
+  ],
+  "nextSteps": [
+    "Add an exact bounded reference-draft original contract carrying the complete historical command plus selected catalogue, with current company/actor/listing/revision binding and strict accessors/duplicate/size guards. Extend the shared cipher/store/file/client/BFF kind allowlist only with tests and explicit default-off mode.",
+    "Before exposing decrypted originals, require current staff/company/stable-role, exact historical catalogue and current existing-resource authorization plus final fresh staff lease. Retain terminal revision original recovery where the immutable receipt permits it; do not equate current editable state with historical eligibility.",
+    "Make draft review memory-only. Persist only encrypted original after explicit send, require full ciphertext readback before the business POST, then recover the exact historical GET without replay or allocating new identifiers.",
+    "Migrate only known verified legacy plaintext after complete encrypted roundtrip. Preserve malformed, conflicting, foreign-scope and unsupported records. Never write a plaintext fallback when custody/API is unavailable.",
+    "Update reciprocal draft/transition author barriers to recognize both old legacy records and current encrypted metadata, so sealing a draft cannot unlock submission/withdrawal and a transition cannot unlock draft edits. Presence can block writing but never authorize recovery. Preserve video/floor-plan barriers.",
+    "Add meaningful domain/BFF/cipher/store and signed real HTTP/SQL tests for scope, cancellation, current authorization changes, uncertain committed replies, exact receipt release and barriers. Then controlled and owned browser profiles with historical catalogues and current role/assignment denial, preserving all existing creation/successor/ordinary/settings checks.",
+    "Port author/review reference transitions separately with their exact action, revision, purpose, original reason/content and historical catalogue. Preserve current SQL permission/completeness checks and read-only history.",
+    "Verify unsent private facts on navigation independently across the remaining editors/workspaces, including cancelled confirmation and actual departure; never claim it from ciphertext cleanup alone.",
+    "Keep the unchanged20-minute CI deadline,59/97baseline until whole tasks are accepted, all14launchgates open and billing disabled. No provider/native/crash acceptance from local browser fixtures."
+  ],
+  "referenceDraftSealedConsumerImplemented": false,
+  "referenceModerationSealedConsumerImplemented": false,
+  "unsentFactNavigationVerified": false,
+  "whole05_7Accepted": false,
+  "billingMustStayDisabled": true,
+  "reviewedSourceHashesLf": {
+    "apps/admin/components/ReferenceDraftEditor.tsx": "1c836714d3f6914fe2e2b447df4bdebe3fe7088e936fbed155743d657b410d2b",
+    "apps/admin/components/ReferenceReviewWorkspace.tsx": "ffcb791a07948e9bca141d6f487ba65505a3c46f12cd440aacedc87d5418edb6",
+    "apps/admin/lib/reference-draft-workspace.ts": "b94b89f87e16e3f32e39ba39d48bb3b2d1481b4ef8d4c03f2322da4cca80595e",
+    "apps/admin/lib/reference-moderation-workspace.ts": "96b21b0cf7ab4351050b10254c6a1cdd2b1160dce0f38d8277d78b61144759ff",
+    "apps/admin/lib/reference-author-policy.ts": "a8d77d5fe5526f97de607708029b31358943cfad4c726b304c43fb1c17ba603d",
+    "apps/admin/lib/private-recovery-contract.ts": "438dc3cb47639e033cc0a0887ae8f157616cc9a831cb0eeb4c67eaaea20e5b1e",
+    "apps/admin/lib/private-recovery-server.ts": "ce4a6e8e1fcbfaa247dcf53c24099f8fe5f13d2bc5d022ed502c4c758a67353a",
+    "apps/admin/lib/use-sealed-recovery.ts": "b7c448006da8c39c3065b3c4d12d445cca858f0e8085684f9306d43eb9df038d"
+  },
+  "recordedAtUtc": "2026-12-16T08:42:07.464232+00:00"
+}
