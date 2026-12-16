@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceTransitionFoundation545: {
+    path: 'docs/evidence/2026-12-16-recovery545.json',
+    counts: null,
+    commit: '874b79829003a200ec73b7113e826ac5a760fdda',
+    observedDate: '2026-12-16',
+    environment:
+      'All seven exact-source CI49875869179 jobs passed. Encrypted reference-transition foundation binds exact author/reviewer purpose, action, revision, complete historical review/private reason/photo metadata and selected catalogue. Default-off BFF checks current stable role, historical catalogue, listing access, existing revision protocol and final lease before private disclosure. Eight focused groups and four signed HTTP/SQL journeys verify approval, rejection, withdrawal and resubmission, lost applied replies and exact historical receipt release without duplicate decisions. Outstanding legacy migration requires full encrypted readback; known legacy refusals remain preserved for separate settlement. Windows791core/59UI, Linux787+4Windows-only skips/59UI, reference31 and SDK359 passed. Existing draft4/30+ephemeral4/20, creation4/30, successor4/30, ordinary4/32, settings10 and PostgreSQL75 preserved within unchanged20-minute deadline. Moderation UI/browser/process port, known-refusal settlement, unsent navigation and whole05-7 remain open. No provider/native/crash/operator/cutover acceptance.',
+  },
   referenceDraftProcess544: {
     path: 'docs/evidence/2026-12-16-recovery544.json',
     counts: null,
@@ -1960,6 +1968,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceTransitionFoundation545',
       'referenceDraftProcess544',
       'referenceDraftBrowser543',
       'referenceDraftFoundation542',
