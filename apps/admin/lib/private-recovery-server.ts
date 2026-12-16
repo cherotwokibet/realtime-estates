@@ -11,6 +11,10 @@ import {
 } from './reference-creation-sealed-original.ts';
 import { referenceSuccessorRecoveryOriginal } from './reference-successor-sealed-original.ts';
 import { selectedSuccessorCatalogue } from './reference-successor-workspace.ts';
+import {
+  referenceDraftRecoveryOriginal,
+  selectedDraftCatalogue,
+} from './reference-draft-sealed-original.ts';
 import { validatePrivateOperationResolution } from '@realtor/domain';
 import 'server-only';
 import { ApiClientError, RealtorApiClient } from '@realtor/api-client';
@@ -61,6 +65,12 @@ export async function privateRecoveryRequest(
     });
   const captureRole =
     kind === 'capture-admin' ? 'admin' : kind === 'capture-agent' ? 'agent' : undefined;
+  if (
+    kind === 'reference-draft' &&
+    (env.PRIVATE_RECOVERY_REFERENCE_DRAFT_MODE !== 'synthetic-reference-draft-original-v1' ||
+      env.STAFF_PREVIEW_REFERENCE !== 'synthetic-reference-draft-v1')
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   if (
     kind === 'reference-creation' &&
     (env.PRIVATE_RECOVERY_REFERENCE_CREATION_MODE !== 'synthetic-reference-creation-original-v1' ||
@@ -146,7 +156,7 @@ export async function privateRecoveryRequest(
     const options = { bearerToken: config.bearerToken, signal, timeoutMs: 5000 };
     const initial = await client.getCurrentStaffAccessLeaseV2(options);
     const expectedRole =
-      kind === 'reference-successor' || kind === 'reference-creation'
+      kind === 'reference-successor' || kind === 'reference-creation' || kind === 'reference-draft'
         ? initial.role
         : (captureRole ?? 'admin');
     if (initial.role !== expectedRole || (captureActorId && initial.actorId !== captureActorId))
@@ -201,16 +211,23 @@ export async function privateRecoveryRequest(
     if (
       (kind === 'allocation-successor' ||
         kind === 'reference-successor' ||
-        kind === 'reference-creation') &&
+        kind === 'reference-creation' ||
+        kind === 'reference-draft') &&
       action !== 'check'
     ) {
       const command = recoveryCommand(kind, action === 'seal' ? input.command : value);
       if (!('listingId' in command)) throw Error();
-      if (kind === 'reference-successor' || kind === 'reference-creation') {
+      if (
+        kind === 'reference-successor' ||
+        kind === 'reference-creation' ||
+        kind === 'reference-draft'
+      ) {
         const original =
-          kind === 'reference-creation'
-            ? referenceCreationRecoveryOriginal(command)
-            : referenceSuccessorRecoveryOriginal(command);
+          kind === 'reference-draft'
+            ? referenceDraftRecoveryOriginal(command)
+            : kind === 'reference-creation'
+              ? referenceCreationRecoveryOriginal(command)
+              : referenceSuccessorRecoveryOriginal(command);
         const referenceSession = await client.getSyntheticReferenceSessionV3(options);
         if (
           referenceSession.actorId !== current.actorId ||
@@ -222,9 +239,11 @@ export async function privateRecoveryRequest(
           options,
         );
         const selected =
-          original.policy === 'reference-creation-recovery-original-v1'
-            ? selectedCreationCatalogue(original.command, historical)
-            : selectedSuccessorCatalogue(original.command, historical);
+          original.policy === 'reference-draft-recovery-original-v1'
+            ? selectedDraftCatalogue(original.command, historical)
+            : original.policy === 'reference-creation-recovery-original-v1'
+              ? selectedCreationCatalogue(original.command, historical)
+              : selectedSuccessorCatalogue(original.command, historical);
         if (JSON.stringify(selected) !== JSON.stringify(original.catalogue))
           return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
       }

@@ -1,0 +1,36 @@
+✔ reference sealed draft: full Unicode command, predecessor and selected historical catalogue survive ciphertext, scope and kind isolation (63.684ms)
+✔ reference sealed draft: malformed, noncanonical, mismatched and accessor originals cannot be silently normalized (2.6675ms)
+✖ reference sealed draft: only exact historical draft receipt and actor release retained ciphertext (4.2119ms)
+✔ reference sealed draft: explicit migration reads full historical ciphertext back before clearing only the known legacy record (55.0114ms)
+✔ reference sealed draft: denial, cancellation, quota, altered readback, replaced legacy and conflicting ciphertext preserve originals (19.5491ms)
+✔ reference sealed draft: BFF is default-off and rechecks selected immutable catalogue, listing and current authority using reads only (64.6519ms)
+✔ reference sealed draft: BFF refuses foreign reference session, changed historical labels/version, resource loss and final role loss (12.4253ms)
+✔ reference sealed draft: agent author has current scoped reads while mid-check role changes fail closed (3.9089ms)
+✔ reference sealed draft: an operation starts only after full current-authorized decrypted readback (1.8498ms)
+✔ reference sealed draft: missing, substituted, denied or cancelled readback dispatches no operation and preserves remaining records (5.9169ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 9
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 544.9897
+
+✖ failing tests:
+
+test at apps\admin\tests\reference-draft-sealed-recovery.test.mjs:125:1
+✖ reference sealed draft: only exact historical draft receipt and actor release retained ciphertext (4.2119ms)
+  Error [DomainError]: Invalid synthetic reference draft facts.
+      at invalid (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-draft.js:14:11)
+      at same (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-draft.js:62:16)
+      at same (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-draft.js:59:13)
+      at validateSyntheticReferenceDraftReceipt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-draft.js:109:5)
+      at recoveryReceipt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-contract.js:147:16)
+      at Object.releaseConfirmed (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-store.js:119:71)
+      at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-draft-sealed-recovery.test.mjs:131:34
+      at waitForActual (node:assert:632:21)
+      at strict.rejects (node:assert:769:31)
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-draft-sealed-recovery.test.mjs:131:16) {
+    code: 'INVALID_REFERENCE_DRAFT'
+  }

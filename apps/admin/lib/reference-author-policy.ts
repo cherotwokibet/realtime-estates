@@ -4,6 +4,24 @@ import { referenceDraftSession, type ReferenceDraftScope } from './reference-dra
 import type { SyntheticReferenceAction } from '@realtor/domain';
 import { assertListingVideoClear } from './listing-video-session.ts';
 export type ReferenceTransitionPurpose = 'review' | 'author';
+/** Ciphertext hides the listing. Any retained slot in this actor's scope blocks a competing write.
+ * Presence grants no recovery permission; even malformed bytes remain blocked and untouched. */
+function assertEncryptedReferenceClear(
+  store: { getItem(key: string): string | null },
+  scope: ReferenceDraftScope,
+) {
+  for (const kind of ['reference-draft', 'reference-transition']) {
+    const key = [
+      'realtor.sealed-recovery.v1',
+      kind,
+      scope.instanceId,
+      scope.tenantId,
+      scope.actorId,
+    ].join(':');
+    if (store.getItem(key) !== null)
+      throw Error('Finish the retained reference original before another change.');
+  }
+}
 /** Presentation eligibility only. The API/SQL still decide current permissions and completeness. */
 export function referenceTransitionActions(
   purpose: ReferenceTransitionPurpose,
@@ -32,7 +50,9 @@ export function assertReferenceAuthorDraftClear(
 ): void {
   assertListingVideoClear(store, scope.instanceId, scope.listingId);
   assertFloorPlanClear(store, scope.instanceId, scope.listingId);
-  if (referenceDraftSession(store, scope).load() !== null)
+  const draft = referenceDraftSession(store, scope);
+  assertEncryptedReferenceClear(store, draft.scope);
+  if (draft.load() !== null)
     throw Error('Finish the retained draft original before a submission or withdrawal.');
 }
 
@@ -48,6 +68,8 @@ export function assertReferenceDraftAuthorClear(
 ): void {
   assertListingVideoClear(store, scope.instanceId, scope.listingId);
   assertFloorPlanClear(store, scope.instanceId, scope.listingId);
+  const draft = referenceDraftSession(store, scope);
+  assertEncryptedReferenceClear(store, draft.scope);
   if (referenceModerationSession(store, { ...scope, revision }, 'author').load() !== null)
     throw Error('Finish the retained submission or withdrawal before editing.');
 }

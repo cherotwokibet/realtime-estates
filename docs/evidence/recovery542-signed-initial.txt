@@ -1,0 +1,68 @@
+✖ signed sealed draft recovery (admin):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (3345.4274ms)
+✖ signed sealed draft recovery (agent):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (2735.8023ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 0
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7220.1494
+
+✖ failing tests:
+
+test at apps\admin\integration-tests\reference-draft-sealed-flow.test.mjs:69:3
+✖ signed sealed draft recovery (admin):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (3345.4274ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  ApiClientError: API request could not be completed.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-draft-sealed-flow.test.mjs:156:7)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: ApiClientError: API request could not be completed.
+        at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4714:27
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async RealtorApiClient.request (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4729:20)
+        at async RealtorApiClient.saveSyntheticReferenceDraftV3 (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:3263:26)
+        at async executeVerifiedReferenceDraft (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/reference-draft-sealed-execute.js:13:16)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-draft-sealed-flow.test.mjs:156:7)
+        at async Test.run (node:internal/test_runner/test:1389:7)
+        at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at apps\admin\integration-tests\reference-draft-sealed-flow.test.mjs:69:3
+✖ signed sealed draft recovery (agent):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (2735.8023ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  ApiClientError: API request could not be completed.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-draft-sealed-flow.test.mjs:156:7)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: ApiClientError: API request could not be completed.
+        at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4714:27
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async RealtorApiClient.request (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4729:20)
+        at async RealtorApiClient.saveSyntheticReferenceDraftV3 (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:3263:26)
+        at async executeVerifiedReferenceDraft (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/reference-draft-sealed-execute.js:13:16)
+        at async waitForActual (node:assert:646:5)
+        at async strict.rejects (node:assert:769:25)
+        at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-draft-sealed-flow.test.mjs:156:7)
+        at async Test.run (node:internal/test_runner/test:1389:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:960:7),
+    operator: 'rejects',
+    diff: 'simple'
+  }
