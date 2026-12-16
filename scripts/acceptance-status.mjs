@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceDraftProcess544: {
+    path: 'docs/evidence/2026-12-16-recovery544.json',
+    counts: null,
+    commit: '34f0c7b924798f9037298150108da6bc888df0bf',
+    observedDate: '2026-12-16',
+    environment:
+      'All seven exact-source CI49836001292 jobs passed. Four actual admin/agent new/legacy draft browser profiles30groups on Windows DPAPI and30on Linux disposable wrapping verify encrypted file transfer after actual tab closure and replacement launcher/Next/signed API/JWKS/file-backed SQL processes under stable custody. Catalogue2 historical originals survive current3; current SQL membership and agent-assignment denial/restoration preserve immutable receipts and recovery sends no additional draft POST. Known legacy plaintext is removed only after encrypted readback. Distinct bounded marker refuses missing/ordinary/cross-profile/reseed/partial adoption; new signed process suite4 and local creation/launcher regression9 passed. Windows783core/59UI, Linux779+4Windows-only skips/59UI, signed reference27 and SDK359 passed. Previous ephemeral draft4/20, creation4/30, successor4/30, ordinary4/32, settings10 and PostgreSQL75 preserved. Runtime1096.180156seconds within unchanged20-minute deadline. Moderation consumers, unsent navigation, provider/native/crash/operator and whole05-7 remain open.',
+  },
   referenceDraftBrowser543: {
     path: 'docs/evidence/2026-12-16-recovery543.json',
     counts: null,
@@ -1952,6 +1960,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceDraftProcess544',
       'referenceDraftBrowser543',
       'referenceDraftFoundation542',
       'referenceCreationBrowser541',

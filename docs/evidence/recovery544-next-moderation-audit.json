@@ -1,0 +1,36 @@
+{
+  "checkpoint": 544,
+  "nextCheckpoint": 545,
+  "reviewedSourceCommit": "34f0c7b924798f9037298150108da6bc888df0bf",
+  "sourceReviewOnly": true,
+  "implemented": false,
+  "findings": [
+    "ReferenceReviewWorkspace still uses plaintext referenceModerationSession; prepare is memory-only and submit retains before transition. Author and reviewer purposes have different original keys, permission rules and known-refusal semantics.",
+    "Encrypted draft/transition presence barriers already reserve reference-transition but that kind is not yet supported by private-recovery-contract/server. Existing reference-draft proofs do not accept transitions.",
+    "Moderation transport has no raw401/403 callback equivalent to the draft client; inspect body-parse ordering and preserve immediate private clearing even for malformed denial bodies.",
+    "ReferenceModerationScreen permits scoped recovery shell for known404/409 but does not perform a final session recheck before returning; preserve current authorization and require final stable identity/role in the new path."
+  ],
+  "nextSteps": [
+    "Implement bounded exact reference-transition original with purpose author/review, action, revision, expected listing/revision versions, complete immutable review/content/reason and selected historical catalogue. Reject surplus fields/getters/duplicates/size overflow and purpose/action mismatches.",
+    "Extend shared cipher/store/file/client/default-off BFF with tests. Reviewer requires currentadmin; author currentadmin/agent with resource access. Historical original recovery must survive terminal review state through authorized resource/protocol/receipt reads, never through a current pending-review requirement. Final current session check before decrypted disclosure.",
+    "Preserve refusal semantics safely: only a validated authoritative known prewrite refusal can settle/release the exact encrypted original. Ambiguous/malformed/cancelled/lost replies retain ciphertext and decision locks. Never invent refusal based solely on generic status or transport failure.",
+    "Port ReferenceReviewWorkspace for both purposes to explicit encrypted readback before transition, known legacy migration, exact GET receipt cleanup and bounded file controls. Do not flatten purpose/revision or unlock competing draft/video/floor-plan writes after plaintext removal.",
+    "Add signed SQL/admin-agent/reviewer cases for changed role, agent assignment, historical catalogue and terminal snapshots. Then actual compiled browser profiles with lost replies, real file/tab/process replacement and immutable SQL/counts. Preserve544four30,543four20 and priorprofiles/unchanged20-minute CI.",
+    "Independently verify unsent facts and rejection reasons on cancelled/confirmed navigation, reload, private-access loss and actual departure. No ciphertext cleanup proof substitutes for unsent-fact navigation.",
+    "Whole05-7, all14launch gates and provider/native/crash/operator/cutover remain open until their own acceptance. Keep billing disabled and vendor/oldlive/474APK intact."
+  ],
+  "fileSha256Lf": {
+    "apps/admin/components/ReferenceReviewWorkspace.tsx": "ffcb791a07948e9bca141d6f487ba65505a3c46f12cd440aacedc87d5418edb6",
+    "apps/admin/lib/reference-moderation-workspace.ts": "96b21b0cf7ab4351050b10254c6a1cdd2b1160dce0f38d8277d78b61144759ff",
+    "apps/admin/lib/reference-moderation-client.ts": "b3ee8c0a8825425ac02304923a7978f009d42edc640f0d4aba3d45e0a3ef0fc0",
+    "apps/admin/lib/reference-moderation-screen.ts": "4a2f966c24e41bb007b2d7dfb313e5c1f0df182456d4473a9fa2de2c1208944b",
+    "apps/admin/lib/reference-submission-screen.ts": "011ecf321696de6fce8df24cc32fcf0b321c16b15eb4870b90dc00fd59adfe77",
+    "apps/admin/lib/reference-author-policy.ts": "964189803e7ca845c08ea7a1f82a911b56bf55a409d6702b074836348d7ac8ca",
+    "apps/admin/lib/reference-sealed-barrier.ts": "7cca2f5969d23acdac52eef13747cf81d049762c27c31e7d3d93e65e2b2ed09b",
+    "apps/admin/lib/private-recovery-contract.ts": "a46ae76c353b8ca4ca99d887ede9767badddd0d2303385a4d15c065dfc804614",
+    "apps/admin/lib/private-recovery-server.ts": "8e798fe053209c102e15155dbb0a7a432acda2ccd8c9634498e21c3aeb17f2f1",
+    "apps/admin/lib/use-sealed-recovery.ts": "b7c448006da8c39c3065b3c4d12d445cca858f0e8085684f9306d43eb9df038d"
+  },
+  "whole05_7Accepted": false,
+  "billingChanged": false
+}
