@@ -1,0 +1,13 @@
+# Encrypted submission and moderation originals
+
+Checkpoint 545, 16 December 2026. Local synthetic foundation only.
+
+A reference transition original now binds its author or reviewer purpose to the exact action, target revision, listing/revision versions, complete saved review, private rejection reason, photo metadata and selected historical catalogue. Author originals permit submission or withdrawal; reviewer originals permit approval or rejection. Surplus fields, getters, changed selected facts, noncanonical numeric wire values and oversized records are refused.
+
+The shared encrypted store, bounded recovery file and exact receipt validator support this original. The explicit, default-off BFF checks current staff identity, stable role, resource access, historical catalogue rows and the existing revision protocol before disclosing a decrypted original. Reviewer recovery requires current admin access. Author recovery permits current admin or assigned agent access. Terminal state does not erase historical recovery eligibility. A final current lease is checked before return.
+
+An explicit migration verifies complete encrypted readback before removing a known outstanding legacy original. Known legacy refusals remain untouched for separate settlement; they do not authorize encrypted release. Malformed, changed, conflicting, inaccessible and cancelled records remain preserved. Verified execution reads the entire original back before dispatch. Only its exact current-actor receipt can release ciphertext; missing or refused guesses cannot.
+
+Eight focused groups and four signed API/SQL journeys passed locally, covering approval, rejection, withdrawal and resubmission. Applied decisions with deliberately lost replies recover from exact historical receipts without a duplicate decision. Initial failed test assertions and the missing required test AbortSignal were corrected; their logs are retained. Full admin, canonical reference suite, production build and exact-source CI results are recorded separately when complete.
+
+ReferenceReviewWorkspace still uses the legacy consumer. No new moderation UI, actual moderation browser/file/process restart, known-refusal settlement, unsent-fact navigation, provider, native device, crash or complete 05-7 acceptance is claimed. Next: port both author and reviewer consumers, add immediate malformed-denial clearing and final screen authority checks, then verify actual browser recovery and independent unsent navigation. All existing browser profiles and the original 20-minute runtime deadline must remain intact. Overall completion remains 59/97 (61%); all 14 launch gates remain open. Billing stays disabled and vendor/live resources remain preserved.

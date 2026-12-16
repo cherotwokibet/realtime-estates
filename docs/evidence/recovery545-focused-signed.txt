@@ -1,0 +1,65 @@
+✔ signed encrypted transition admin/approve: historical migration, lost applied reply and exact terminal GET release (4246.8828ms)
+✔ signed encrypted transition admin/reject: historical migration, lost applied reply and exact terminal GET release (4773.6848ms)
+✔ signed encrypted transition admin/withdraw: historical migration, lost applied reply and exact terminal GET release (5299.7094ms)
+✖ signed encrypted transition agent/withdraw: historical migration, lost applied reply and exact terminal GET release (2870.0718ms)
+✔ sealed transitions preserve all four exact purpose/action/revision/reason/photo snapshots and isolate kind/scope (14.9452ms)
+✖ sealed transitions keep exact ciphertext file bytes and release only the current actor exact receipt (6.6292ms)
+✔ sealed transition execution requires full authorized decrypted original and cancellation/readback/storage refusal never dispatches (7.7684ms)
+✔ outstanding transition migration verifies historical encrypted readback before clearing only its known purpose/revision legacy slot (12.6208ms)
+✔ migration preserves refused, malformed, changed, cancelled, conflicting and inaccessible originals without plaintext fallback (12.4769ms)
+✔ transition BFF is default-off, reads selected historical catalogue/current resource/protocol and allows terminal original recovery (31.2091ms)
+✔ review requires current admin, author permits stable assigned agent, neither permits mid-check role loss or malformed denial bodies (29.4029ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 9
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 18167.4619
+
+✖ failing tests:
+
+test at apps\admin\integration-tests\reference-transition-sealed-flow.test.mjs:29:3
+✖ signed encrypted transition agent/withdraw: historical migration, lost applied reply and exact terminal GET release (2870.0718ms)
+  AssertionError [ERR_ASSERTION]: The validation function is expected to return "true". Received false
+  
+  Caught error:
+  
+  TypeError: signals[0] is not of type AbortSignal.
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-transition-sealed-flow.test.mjs:96:9)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: signals[0] is not of type AbortSignal.
+        at codedTypeError (node:internal/webidl:91:15)
+        at makeException (node:internal/webidl:106:10)
+        at node:internal/webidl:840:11
+        at Object.sequence<AbortSignal> (node:internal/webidl:815:24)
+        at AbortSignal.any (node:internal/abort_controller:313:61)
+        at request (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-client.js:8:36)
+        at Object.seal (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-client.js:67:53)
+        at referenceModerationSession (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-transition-sealed-flow.test.mjs:97:25)
+        at waitForActual (node:assert:632:21)
+        at strict.rejects (node:assert:769:31),
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+test at apps\admin\tests\reference-transition-sealed-recovery.test.mjs:116:1
+✖ sealed transitions keep exact ciphertext file bytes and release only the current actor exact receipt (6.6292ms)
+  Error [DomainError]: Invalid synthetic reference moderation facts.
+      at invalid (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-moderation.js:7:11)
+      at same (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-moderation.js:56:16)
+      at same (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-moderation.js:53:13)
+      at validateSyntheticReferenceTransitionReceipt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/domain/dist/listing-reference-moderation.js:346:5)
+      at recoveryReceipt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-contract.js:156:16)
+      at Object.releaseConfirmed (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/private-recovery-store.js:119:71)
+      at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-transition-sealed-recovery.test.mjs:135:11
+      at waitForActual (node:assert:632:21)
+      at strict.rejects (node:assert:769:31)
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-transition-sealed-recovery.test.mjs:134:16) {
+    code: 'INVALID_REFERENCE_MODERATION'
+  }

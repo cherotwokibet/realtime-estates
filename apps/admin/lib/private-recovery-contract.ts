@@ -1,4 +1,8 @@
 import {
+  referenceTransitionRecoveryOriginal,
+  type ReferenceTransitionRecoveryOriginal,
+} from './reference-transition-sealed-original.ts';
+import {
   referenceDraftRecoveryOriginal,
   type ReferenceDraftRecoveryOriginal,
 } from './reference-draft-sealed-original.ts';
@@ -15,6 +19,7 @@ import {
 } from '@realtor/api-client';
 import {
   validatePrivateOperationResolution,
+  validateSyntheticReferenceTransitionReceipt,
   validateSyntheticReferenceSuccessorReceipt,
   validateSyntheticReferenceCreationReceipt,
   validateSyntheticReferenceDraftReceipt,
@@ -48,6 +53,7 @@ import {
   type ListingReportDecisionCommand,
 } from '@realtor/domain';
 export type RecoveryKind =
+  | 'reference-transition'
   | 'reference-draft'
   | 'reference-creation'
   | 'reference-successor'
@@ -61,6 +67,7 @@ export type RecoveryKind =
   | 'capture-admin'
   | 'capture-agent';
 export type RecoveryCommand =
+  | ReferenceTransitionRecoveryOriginal
   | ReferenceDraftRecoveryOriginal
   | ReferenceCreationRecoveryOriginal
   | ReferenceSuccessorRecoveryOriginal
@@ -94,7 +101,8 @@ export function recoveryLimits(kind: RecoveryKind) {
     kind === 'allocation-successor' ||
     kind === 'reference-successor' ||
     kind === 'reference-creation' ||
-    kind === 'reference-draft'
+    kind === 'reference-draft' ||
+    kind === 'reference-transition'
     ? Object.freeze({ plain: 262144, wire: 360000, sealed: 350000 })
     : Object.freeze({
         plain: RECOVERY_MAX_PLAIN_BYTES,
@@ -132,6 +140,7 @@ export function recoveryKind(value: unknown): RecoveryKind {
       'reference-successor',
       'reference-creation',
       'reference-draft',
+      'reference-transition',
       'allocation-creation',
       'allocation-successor',
       'support-consent',
@@ -165,6 +174,12 @@ export function sameRecoveryScope(a: RecoveryScope, b: RecoveryScope) {
 }
 export function recoveryCommand(kind: RecoveryKind, input: unknown): RecoveryCommand {
   recoveryKind(kind);
+  if (kind === 'reference-transition') {
+    const original = referenceTransitionRecoveryOriginal(input);
+    if (new TextEncoder().encode(JSON.stringify(original)).byteLength > recoveryLimits(kind).plain)
+      throw Error('Recovery original too large.');
+    return original;
+  }
   if (kind === 'reference-draft') {
     const original = referenceDraftRecoveryOriginal(input);
     if (new TextEncoder().encode(JSON.stringify(original)).byteLength > recoveryLimits(kind).plain)
@@ -244,6 +259,15 @@ export function recoveryReceipt(
   receipt: unknown,
 ) {
   const command = recoveryCommand(kind, input);
+  if (kind === 'reference-transition') {
+    const original = referenceTransitionRecoveryOriginal(command);
+    return validateSyntheticReferenceTransitionReceipt(
+      receipt,
+      original.command,
+      original.catalogue,
+      scope.actorId,
+    );
+  }
   if (kind === 'reference-draft') {
     const original = referenceDraftRecoveryOriginal(command);
     return validateSyntheticReferenceDraftReceipt(

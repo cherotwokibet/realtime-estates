@@ -1,3 +1,8 @@
+import { parseReferenceModerationJson } from './reference-moderation-wire.ts';
+import {
+  referenceTransitionRecoveryOriginal,
+  selectedTransitionCatalogue,
+} from './reference-transition-sealed-original.ts';
 import { enquiryAccessLeaseConfiguration } from './enquiry-preview-server.ts';
 import { supportRecoveryRequest } from './support-recovery-server.ts';
 import {
@@ -65,6 +70,14 @@ export async function privateRecoveryRequest(
     });
   const captureRole =
     kind === 'capture-admin' ? 'admin' : kind === 'capture-agent' ? 'agent' : undefined;
+  if (
+    kind === 'reference-transition' &&
+    (env.PRIVATE_RECOVERY_REFERENCE_TRANSITION_MODE !==
+      'synthetic-reference-transition-original-v1' ||
+      env.STAFF_PREVIEW_REFERENCE !== 'synthetic-reference-draft-v1' ||
+      env.STAFF_PREVIEW_REFERENCE_MODERATION !== 'synthetic-reference-transition-v1')
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   if (
     kind === 'reference-draft' &&
     (env.PRIVATE_RECOVERY_REFERENCE_DRAFT_MODE !== 'synthetic-reference-draft-original-v1' ||
@@ -156,13 +169,21 @@ export async function privateRecoveryRequest(
     const options = { bearerToken: config.bearerToken, signal, timeoutMs: 5000 };
     const initial = await client.getCurrentStaffAccessLeaseV2(options);
     const expectedRole =
-      kind === 'reference-successor' || kind === 'reference-creation' || kind === 'reference-draft'
+      kind === 'reference-successor' ||
+      kind === 'reference-creation' ||
+      kind === 'reference-draft' ||
+      kind === 'reference-transition'
         ? initial.role
         : (captureRole ?? 'admin');
     if (initial.role !== expectedRole || (captureActorId && initial.actorId !== captureActorId))
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     const input = recoveryObject(
-      await readReferenceJson(request, recoveryLimits(kind).wire, signal),
+      await readReferenceJson(
+        request,
+        recoveryLimits(kind).wire,
+        signal,
+        kind === 'reference-transition' ? parseReferenceModerationJson : undefined,
+      ),
       action === 'check'
         ? ['scope']
         : ['scope', action === 'seal' || action === 'resolve' ? 'command' : 'envelope'],
@@ -212,7 +233,8 @@ export async function privateRecoveryRequest(
       (kind === 'allocation-successor' ||
         kind === 'reference-successor' ||
         kind === 'reference-creation' ||
-        kind === 'reference-draft') &&
+        kind === 'reference-draft' ||
+        kind === 'reference-transition') &&
       action !== 'check'
     ) {
       const command = recoveryCommand(kind, action === 'seal' ? input.command : value);
@@ -220,14 +242,23 @@ export async function privateRecoveryRequest(
       if (
         kind === 'reference-successor' ||
         kind === 'reference-creation' ||
-        kind === 'reference-draft'
+        kind === 'reference-draft' ||
+        kind === 'reference-transition'
       ) {
         const original =
-          kind === 'reference-draft'
-            ? referenceDraftRecoveryOriginal(command)
-            : kind === 'reference-creation'
-              ? referenceCreationRecoveryOriginal(command)
-              : referenceSuccessorRecoveryOriginal(command);
+          kind === 'reference-transition'
+            ? referenceTransitionRecoveryOriginal(command)
+            : kind === 'reference-draft'
+              ? referenceDraftRecoveryOriginal(command)
+              : kind === 'reference-creation'
+                ? referenceCreationRecoveryOriginal(command)
+                : referenceSuccessorRecoveryOriginal(command);
+        if (
+          original.policy === 'reference-transition-recovery-original-v1' &&
+          original.purpose === 'review' &&
+          current.role !== 'admin'
+        )
+          return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
         const referenceSession = await client.getSyntheticReferenceSessionV3(options);
         if (
           referenceSession.actorId !== current.actorId ||
@@ -235,15 +266,19 @@ export async function privateRecoveryRequest(
         )
           return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
         const historical = await client.getSyntheticReferenceCatalogueV3(
-          original.command.selection.catalogueVersion,
+          original.policy === 'reference-transition-recovery-original-v1'
+            ? original.command.review.attributes.catalogueVersion
+            : original.command.selection.catalogueVersion,
           options,
         );
         const selected =
-          original.policy === 'reference-draft-recovery-original-v1'
-            ? selectedDraftCatalogue(original.command, historical)
-            : original.policy === 'reference-creation-recovery-original-v1'
-              ? selectedCreationCatalogue(original.command, historical)
-              : selectedSuccessorCatalogue(original.command, historical);
+          original.policy === 'reference-transition-recovery-original-v1'
+            ? selectedTransitionCatalogue(original.command, historical)
+            : original.policy === 'reference-draft-recovery-original-v1'
+              ? selectedDraftCatalogue(original.command, historical)
+              : original.policy === 'reference-creation-recovery-original-v1'
+                ? selectedCreationCatalogue(original.command, historical)
+                : selectedSuccessorCatalogue(original.command, historical);
         if (JSON.stringify(selected) !== JSON.stringify(original.catalogue))
           return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
       }
@@ -258,6 +293,16 @@ export async function privateRecoveryRequest(
           options,
         );
       else await client.getStaffListingV2(command.listingId, options);
+      if (kind === 'reference-transition') {
+        const original = referenceTransitionRecoveryOriginal(command);
+        const protocol = await client.getRevisionProtocolV3(
+          command.listingId,
+          original.command.revision,
+          options,
+        );
+        if (protocol.protocol !== 'synthetic-reference-v1')
+          return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
+      }
       const final = await client.getCurrentStaffAccessLeaseV2(options);
       if (
         final.role !== current.role ||
