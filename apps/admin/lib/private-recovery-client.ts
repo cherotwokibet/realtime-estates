@@ -22,6 +22,7 @@ export function createPrivateRecoveryClient(
   inputScope: RecoveryScope,
   inputKind: RecoveryKind,
   transport: typeof fetch = fetch,
+  onAccessDenied?: () => void,
 ) {
   const scope = captureRecoveryScope(inputScope),
     kind = recoveryKind(inputKind);
@@ -51,6 +52,7 @@ export function createPrivateRecoveryClient(
               },
       ),
     });
+    if (response.status === 401 || response.status === 403) onAccessDenied?.();
     if (response.status !== 200 || response.redirected) {
       void response.body?.cancel().catch(() => {});
       throw new ApiClientError('HTTP', 'Recovery unavailable.', { status: response.status });

@@ -65,7 +65,8 @@ test('workflow runs every isolated test group and gates the required result on m
   const text = readFileSync(new URL('../../.github/workflows/ci.yml', import.meta.url), 'utf8');
   for (const name of suiteNames) assert.ok(text.includes(name));
   assert.match(text, /node scripts\/ci\/test-suite-group\.mjs/);
-  assert.match(text, /needs: \[plan, tests\]/);
+  assert.match(text, /needs: \[plan, tests, reference-transition-browser\]/);
+  assert.match(text, /TRANSITION_RESULT: \$\{\{ needs.reference-transition-browser.result \}\}/);
   assert.match(text, /TESTS_RESULT: \$\{\{ needs.tests.result \}\}/);
   assert.doesNotMatch(text, /continue-on-error:/);
 });

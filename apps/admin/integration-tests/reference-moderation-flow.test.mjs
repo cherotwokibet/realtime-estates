@@ -127,7 +127,7 @@ test('unmounted moderation browser adapter through BFF/SDK/API/restricted SQL pr
     database,
     verifyAuthorization: async (request) => {
       assert.equal(request.headers.get('authorization'), 'Bearer a.b.c');
-      return { actorId: id(actor) };
+      return { actorId: id(actor), expiresAt: Date.now() + 60000 };
     },
   });
   globalThis.fetch = async (url, init) => {

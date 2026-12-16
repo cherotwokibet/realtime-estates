@@ -23,7 +23,7 @@ export function referenceTransitionActions(
   );
 }
 /** A different saved draft original must be settled in its own recovery workspace first. */
-export function assertReferenceAuthorDraftClear(
+export function assertReferenceAuthorDraftDependenciesClear(
   store: {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
@@ -34,9 +34,18 @@ export function assertReferenceAuthorDraftClear(
   assertListingVideoClear(store, scope.instanceId, scope.listingId);
   assertFloorPlanClear(store, scope.instanceId, scope.listingId);
   const draft = referenceDraftSession(store, scope);
-  assertEncryptedReferenceClear(store, draft.scope);
+  assertEncryptedReferenceClear(store, draft.scope, ['reference-draft']);
   if (draft.load() !== null)
     throw Error('Finish the retained draft original before a submission or withdrawal.');
+}
+
+/** Initial transition preparation also requires the transition actor slot to be empty. */
+export function assertReferenceAuthorDraftClear(
+  store: Parameters<typeof referenceDraftSession>[0],
+  scope: ReferenceDraftScope,
+): void {
+  assertReferenceAuthorDraftDependenciesClear(store, scope);
+  assertEncryptedReferenceClear(store, scope, ['reference-transition']);
 }
 
 /** Reciprocally keep draft writes locked while a transition original is retained. Recovery stays separate. */

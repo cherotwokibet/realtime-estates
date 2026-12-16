@@ -62,6 +62,7 @@ function own(input: unknown, keys: readonly string[]): Record<string, unknown> {
 export function createReferenceModerationClient(
   input: ReferenceModerationScope,
   transport: typeof fetch = (...args) => globalThis.fetch(...args),
+  onAccessDenied?: () => void,
 ): ReferenceModerationClient {
   const r = own(input, ['instanceId', 'tenantId', 'actorId', 'listingId', 'revision']);
   const uuid = (v: unknown): string => {
@@ -95,6 +96,7 @@ export function createReferenceModerationClient(
       listingId: scope.listingId,
     },
     transport,
+    onAccessDenied,
   );
   async function request(path: string, command: unknown, caller?: AbortSignal) {
     if (caller !== undefined && !(caller instanceof AbortSignal)) return fail();
@@ -135,6 +137,7 @@ export function createReferenceModerationClient(
         () => {},
       );
       const response = await Promise.race([pending, cancelled]);
+      if (response.status === 401 || response.status === 403) onAccessDenied?.();
       if (signal.aborted) throw Error();
       const data = await readReferenceModerationJson(response, signal);
       if (!response.ok) {

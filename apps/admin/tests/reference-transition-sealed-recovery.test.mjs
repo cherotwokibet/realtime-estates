@@ -436,3 +436,24 @@ test('transition wire rejects duplicate keys, rounded revision/photo numbers, ov
   };
   assert.throws(() => validate(unselected));
 });
+
+test('explicit legacy refused recheck migration preserves intent without creating refusal proof or release authority', async () => {
+  const f = fixture('withdraw');
+  f.legacy.recordRefusal(f.original.command);
+  await assert.rejects(() => migrate(f.args));
+  const result = await migrate({
+    ...f.args,
+    policy: 'owned-synthetic-reference-transition-recheck-migration-v1',
+  });
+  assert.equal(result.operationId, f.original.operationId);
+  assert.equal(f.legacy.load(), null);
+  const store = createSealedRecoveryStore(f.storage, scope, kind, f.codec);
+  try {
+    assert.deepEqual(await store.load(), f.original);
+    const exported = await store.exportRetained();
+    assert.ok(!exported.includes('refusal-proof'));
+    assert.ok(f.map.size > 0);
+  } finally {
+    store.dispose();
+  }
+});

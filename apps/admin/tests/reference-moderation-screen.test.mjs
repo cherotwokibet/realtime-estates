@@ -4,6 +4,21 @@ import { readReferenceModerationScreen } from '../dist/tests/lib/reference-moder
 import { review, catalogue, id } from '../test-helpers/reference-moderation-fixture.mjs';
 const fixture = () => ({ review: review(), catalogue: catalogue() });
 
+const lease = (role = 'admin') => {
+  const now = Date.now();
+  return {
+    policy: 'staff-access-lease-v1',
+    tenantId: id(1),
+    actorId: id(10),
+    role,
+    checkedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 30000).toISOString(),
+  };
+};
+const authorized = (transport) => (url, init) =>
+  url.endsWith('/v2/staff/session-lease')
+    ? Promise.resolve(Response.json(lease()))
+    : transport(url, init);
 const env = {
   NODE_ENV: 'development',
   STAFF_PREVIEW_MODE: 'synthetic',
@@ -34,7 +49,7 @@ test('review loader derives current company/actor and historical catalogue witho
     '1',
     f.review.revisionVersion,
     env,
-    transport,
+    authorized(transport),
   );
   assert.deepEqual(result.context, context);
   assert.deepEqual(result.scope, {
@@ -77,7 +92,7 @@ test('review loader refuses disabled modes and noncanonical targets before trans
     ['not-an-id', '1', '3'],
   ])
     await assert.rejects(() =>
-      readReferenceModerationScreen(listing, revision, version, env, transport),
+      readReferenceModerationScreen(listing, revision, version, env, authorized(transport)),
     );
   assert.equal(calls, 0);
 });
@@ -110,7 +125,7 @@ test('review loader never returns malformed, nonpending, renamed or denied revie
         '1',
         f.review.revisionVersion,
         env,
-        transport,
+        authorized(transport),
       ),
     );
   }
@@ -130,9 +145,57 @@ test('a missing or advanced pending row leaves only a current-session recovery s
           headers: { 'x-request-id': id(900) },
         },
       );
-    const screen = await readReferenceModerationScreen(id(100), '1', '3', env, transport);
+    const screen = await readReferenceModerationScreen(
+      id(100),
+      '1',
+      '3',
+      env,
+      authorized(transport),
+    );
     assert.equal(screen.context, null);
     assert.equal(screen.scope.actorId, id(10));
     assert.ok(!JSON.stringify(screen).includes('a.b.c'));
+  }
+});
+
+test('review loader requires stable current admin before returning context or recovery shell', async () => {
+  for (const scenario of [
+    'initial-agent',
+    'final-agent',
+    'final-actor',
+    'final-denied',
+    'expired',
+  ]) {
+    let reads = 0;
+    const transport = async (url) => {
+      if (url.endsWith('/v2/staff/session-lease')) {
+        reads++;
+        const value = lease(
+          scenario === 'initial-agent' || (reads === 2 && scenario === 'final-agent')
+            ? 'agent'
+            : 'admin',
+        );
+        if (reads === 2 && scenario === 'final-actor') value.actorId = id(11);
+        if (scenario === 'expired') {
+          value.checkedAt = new Date(Date.now() - 31000).toISOString();
+          value.expiresAt = new Date(Date.now() - 1000).toISOString();
+        }
+        return reads === 2 && scenario === 'final-denied'
+          ? new Response('malformed', { status: 403 })
+          : Response.json(value);
+      }
+      return url.endsWith('/reference-session')
+        ? Response.json({
+            policy: 'synthetic-reference-session-v1',
+            tenantId: id(1),
+            actorId: id(10),
+          })
+        : Response.json({ policy: 'synthetic-reference-context-v1', ...fixture() });
+    };
+    await assert.rejects(
+      () => readReferenceModerationScreen(id(100), '1', '3', env, transport),
+      undefined,
+      scenario,
+    );
   }
 });

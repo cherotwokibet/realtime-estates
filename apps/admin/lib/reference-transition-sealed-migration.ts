@@ -16,7 +16,9 @@ import type { ListingReferenceCatalogue } from '@realtor/domain';
 
 /** Explicit migration of an outstanding original only. A legacy refusal never authorizes release. */
 export async function migrateLegacyReferenceTransitionOriginal(input: {
-  policy: 'owned-synthetic-reference-transition-migration-v1';
+  policy:
+    | 'owned-synthetic-reference-transition-migration-v1'
+    | 'owned-synthetic-reference-transition-recheck-migration-v1';
   storage: Parameters<typeof referenceModerationSession>[0];
   scope: RecoveryScope;
   listingId: string;
@@ -26,7 +28,12 @@ export async function migrateLegacyReferenceTransitionOriginal(input: {
   codec: ReturnType<typeof createPrivateRecoveryClient>;
   signal: AbortSignal;
 }) {
-  if (input.policy !== 'owned-synthetic-reference-transition-migration-v1')
+  if (
+    ![
+      'owned-synthetic-reference-transition-migration-v1',
+      'owned-synthetic-reference-transition-recheck-migration-v1',
+    ].includes(input.policy)
+  )
     throw Error('Explicit migration required.');
   const scope = captureRecoveryScope(input.scope),
     listingId = recoveryId(input.listingId);
@@ -60,7 +67,11 @@ export async function migrateLegacyReferenceTransitionOriginal(input: {
       'command',
       ...(input.purpose === 'author' ? ['outcome'] : []),
     ]);
-    if (input.purpose === 'author' && row.outcome !== 'outstanding')
+    if (
+      input.purpose === 'author' &&
+      row.outcome !== 'outstanding' &&
+      input.policy !== 'owned-synthetic-reference-transition-recheck-migration-v1'
+    )
       throw Error('Keep the known refusal for separate settlement.');
     const catalogue = await input.catalogue(retained.catalogueVersion, input.signal);
     active();

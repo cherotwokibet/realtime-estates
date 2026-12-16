@@ -259,3 +259,35 @@ test('browser abort before dispatch makes no request; late uncooperative respons
   assert.equal(cancelled, true);
   assert.equal(calls, 1);
 });
+
+test('raw moderation and catalogue denials clear private rendering before malformed body parsing', async () => {
+  for (const status of [401, 403])
+    for (const operation of ['catalogue', 'read', 'transition']) {
+      let cleared = 0,
+        read = false;
+      const response = new Response('malformed', { status });
+      const body = response.body;
+      Object.defineProperty(response, 'body', {
+        get() {
+          read = true;
+          return body;
+        },
+      });
+      const adapter = createReferenceModerationClient(
+        scope(),
+        async () => response,
+        () => {
+          assert.equal(read, false);
+          cleared++;
+        },
+      );
+      await assert.rejects(() =>
+        operation === 'catalogue'
+          ? adapter.catalogue('1')
+          : operation === 'read'
+            ? adapter.read('review', '3', catalogue())
+            : adapter.transition(command(), catalogue()),
+      );
+      assert.equal(cleared, 1);
+    }
+});

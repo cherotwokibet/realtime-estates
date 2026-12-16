@@ -4,18 +4,31 @@ import { ApiClientError } from '@realtor/api-client';
 import { validateSyntheticReferenceContext, formatKes, kesFromMinor } from '@realtor/domain';
 import type { ReferenceModerationScreen } from '../lib/reference-moderation-screen.ts';
 import { createReferenceModerationClient } from '../lib/reference-moderation-client.ts';
+import { referenceModerationSession } from '../lib/reference-moderation-workspace.ts';
+import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
+import { createPrivateRecoveryClient } from '../lib/private-recovery-client.ts';
+import { createSealedRecoveryStore } from '../lib/private-recovery-store.ts';
 import {
-  prepareReferenceModerationAttempt,
-  referenceModerationSession,
-  restoreReferenceModerationAttempt,
-  type ReferenceModerationAttempt,
-} from '../lib/reference-moderation-workspace.ts';
+  buildReferenceTransitionRecoveryOriginal,
+  referenceTransitionRecoveryOriginal,
+  type ReferenceTransitionRecoveryOriginal,
+} from '../lib/reference-transition-sealed-original.ts';
+import { migrateLegacyReferenceTransitionOriginal } from '../lib/reference-transition-sealed-migration.ts';
+import { executeVerifiedReferenceTransition } from '../lib/reference-transition-sealed-execute.ts';
+import { releaseVerifiedReferenceTransitionRefusal } from '../lib/reference-transition-refusal-release.ts';
+import type { ReferenceTransitionRefusalProof } from '../lib/reference-transition-refusal-contract.ts';
+import {
+  validateSyntheticReferenceTransitionReceipt,
+  type SyntheticReferenceTransitionReceipt,
+} from '@realtor/domain';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import ReviewImages from './ReviewImages.tsx';
 import PrivateWorkspaceBoundary, { usePrivateWorkspaceClear } from './PrivateWorkspaceBoundary.tsx';
 import ReviewListingVideo from './ReviewListingVideo.tsx';
 import {
   referenceTransitionActions,
   assertReferenceAuthorDraftClear,
+  assertReferenceAuthorDraftDependenciesClear,
   type ReferenceTransitionPurpose,
 } from '../lib/reference-author-policy.ts';
 import type { SyntheticReferenceAction } from '@realtor/domain';
@@ -64,193 +77,356 @@ function ReferenceReview(props: WorkspaceProps) {
           ),
     [props.context, props.scope.listingId, props.scope.revision, props.purpose],
   );
+  const purpose = props.purpose ?? 'review';
+  const recoveryScope = useMemo(
+    () => ({
+      instanceId: props.scope.instanceId,
+      tenantId: props.scope.tenantId,
+      actorId: props.scope.actorId,
+    }),
+    [props.scope.instanceId, props.scope.tenantId, props.scope.actorId],
+  );
+  const recovery = useSealedRecovery(recoveryScope, 'reference-transition');
+  const codec = useMemo(
+    () =>
+      createPrivateRecoveryClient(
+        recoveryScope,
+        'reference-transition',
+        undefined,
+        clearPrivateWorkspace,
+      ),
+    [recoveryScope, clearPrivateWorkspace],
+  );
   const client = useMemo(
-    () => createReferenceModerationClient(props.scope),
+    () => createReferenceModerationClient(props.scope, undefined, clearPrivateWorkspace),
     [
       props.scope.instanceId,
       props.scope.tenantId,
       props.scope.actorId,
       props.scope.listingId,
       props.scope.revision,
+      clearPrivateWorkspace,
     ],
   );
-  const current = useRef<ReferenceModerationAttempt | null>(null);
-  const session = useRef<ReturnType<typeof referenceModerationSession> | null>(null);
-  const flight = useRef(false),
-    generation = useRef(0),
-    abort = useRef<AbortController | null>(null);
-  const [phase, setPhase] = useState('restoring'),
-    [message, setMessage] = useState('Checking this tab for an original decision…');
+  const alive = useRef(true),
+    flight = useRef(false);
+  const [legacy, setLegacy] = useState<'checking' | 'empty' | 'original' | 'blocked'>('checking');
+  const [phase, setPhase] = useState('restoring');
+  const [message, setMessage] = useState('Checking this tab for an original decision…');
   const [reason, setReason] = useState(''),
-    [ack, setAck] = useState(false),
-    [retry, setRetry] = useState(0),
-    [denied, setDenied] = useState(false);
+    [ack, setAck] = useState(false);
+  const [received, setReceived] = useState<{
+    original: ReferenceTransitionRecoveryOriginal;
+    receipt: SyntheticReferenceTransitionReceipt;
+  } | null>(null);
+  const [refusal, setRefusal] = useState<{
+    original: ReferenceTransitionRecoveryOriginal;
+    proof: ReferenceTransitionRefusalProof;
+  } | null>(null);
   useEffect(() => {
-    const epoch = ++generation.current,
-      controller = new AbortController();
-    abort.current = controller;
-    current.current = null;
-    session.current = null;
-    flight.current = true;
-    setPhase('restoring');
-    setAck(false);
-    setReason('');
-    setMessage('Checking this tab for an original decision…');
-    (async () => {
-      try {
-        const saved = referenceModerationSession(window.sessionStorage, props.scope, props.purpose);
-        const original = await restoreReferenceModerationAttempt(client, saved, controller.signal);
-        if (epoch !== generation.current || controller.signal.aborted) return;
-        if (!original && props.purpose === 'author')
-          assertReferenceAuthorDraftClear(window.sessionStorage, {
-            instanceId: props.scope.instanceId,
-            tenantId: props.scope.tenantId,
-            actorId: props.scope.actorId,
-            listingId: props.scope.listingId,
-          });
-        session.current = saved;
-        current.current = original;
-        setPhase(original ? original.status : context ? 'ready' : 'unavailable');
-        setMessage(
-          original
-            ? original.status === 'rejected'
-              ? 'This retained action was explicitly refused before a write. Clear the settled original and inspect a fresh saved revision.'
-              : 'An original decision is retained. Check its result before taking another action.'
-            : context
-              ? props.purpose === 'author'
-                ? 'Inspect the exact saved content, historical references and photo metadata before submitting or withdrawing.'
-                : 'Inspect the complete saved content, historical references and verified photos before deciding.'
-              : props.purpose === 'author'
-                ? 'No draft or pending revision is available for a new action. Retained recovery is still checked first.'
-                : 'This saved review is no longer pending and this tab has no retained original. Return to pending reviews.',
-        );
-      } catch (error) {
-        if (epoch !== generation.current || controller.signal.aborted) return;
-        if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0)) {
-          setDenied(true);
-          clearPrivateWorkspace();
-        }
-        setPhase('locked');
-        setMessage(
-          props.purpose === 'author'
-            ? 'Finish any retained draft-save original in its editor. Keep saved data and retry after resolving access or storage problems.'
-            : 'The original decision could not be restored. Keep this tab’s saved data and retry when access returns.',
-        );
-      } finally {
-        if (epoch === generation.current) flight.current = false;
-      }
-    })();
+    alive.current = true;
     return () => {
-      generation.current++;
-      controller.abort();
+      alive.current = false;
     };
-  }, [client, context, retry]);
-  const reviewed = current.current?.original.review ?? context?.review;
-  const actions = referenceTransitionActions(props.purpose ?? 'review', context?.review.state);
-  async function decide(action: SyntheticReferenceAction) {
+  }, []);
+  useEffect(() => {
+    if (!recovery.ready) {
+      setLegacy('checking');
+      return;
+    }
+    try {
+      const saved = referenceModerationSession(window.sessionStorage, props.scope, purpose).load();
+      setLegacy(saved ? 'original' : 'empty');
+    } catch {
+      setLegacy('blocked');
+    }
+  }, [recovery.ready, recovery.pending, props.scope, purpose]);
+  const original = recovery.pending
+    ? referenceTransitionRecoveryOriginal(recovery.pending)
+    : (received?.original ?? null);
+  const targetConflict =
+    !!original &&
+    (original.listingId !== props.scope.listingId ||
+      original.command.revision !== props.scope.revision ||
+      original.purpose !== purpose);
+  const reviewed = targetConflict ? context?.review : (original?.command.review ?? context?.review);
+  const ready =
+    recovery.ready &&
+    !recovery.busy &&
+    legacy === 'empty' &&
+    !original &&
+    phase !== 'received' &&
+    phase !== 'settled';
+  const actions = referenceTransitionActions(purpose, context?.review.state);
+  useEffect(() => {
+    if (phase !== 'restoring' || !recovery.ready || legacy !== 'empty') return;
+    setPhase(recovery.pending ? 'uncertain' : context ? 'ready' : 'unavailable');
+    setMessage(
+      recovery.pending
+        ? 'An encrypted original is retained. Check its exact result before another decision.'
+        : context
+          ? 'Inspect this saved revision before taking an action.'
+          : 'No current saved review is available. Encrypted file recovery remains available.',
+    );
+  }, [phase, recovery.ready, recovery.pending, legacy, context]);
+
+  const receipt = received?.receipt;
+  const fileControls = (
+    <RecoveryFileControls
+      kind="reference-transition"
+      label="decision"
+      recovery={recovery}
+      busy={flight.current || legacy !== 'empty'}
+    />
+  );
+  function failed(error: unknown) {
+    if (!alive.current) return;
+    if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0))
+      clearPrivateWorkspace();
+    setPhase('uncertain');
+    setMessage(
+      'The original remains encrypted and retained. Check its exact result before another decision.',
+    );
+  }
+  async function migrate() {
     if (
       flight.current ||
-      phase !== 'ready' ||
-      !ack ||
-      !session.current ||
-      current.current ||
-      !context ||
-      !actions.includes(action)
+      !recovery.ready ||
+      recovery.busy ||
+      legacy !== 'original' ||
+      targetConflict
     )
       return;
     flight.current = true;
-    const epoch = generation.current;
+    setPhase('sending');
     try {
-      if (props.purpose === 'author')
-        assertReferenceAuthorDraftClear(window.sessionStorage, {
-          instanceId: props.scope.instanceId,
-          tenantId: props.scope.tenantId,
-          actorId: props.scope.actorId,
-          listingId: props.scope.listingId,
-        });
-      const attempt = prepareReferenceModerationAttempt(
-        client,
-        session.current,
-        {
-          policy: 'synthetic-reference-transition-v1',
-          operationId: crypto.randomUUID(),
-          action,
+      await recovery.read((signal) =>
+        migrateLegacyReferenceTransitionOriginal({
+          policy: 'owned-synthetic-reference-transition-recheck-migration-v1',
+          storage: window.sessionStorage,
+          scope: recoveryScope,
           listingId: props.scope.listingId,
           revision: props.scope.revision,
-          review: context.review,
-          reason: action === 'reject' ? reason : null,
-        },
-        context.catalogue,
+          purpose,
+          catalogue: (version, signal) => client.catalogue(version, signal),
+          codec,
+          signal,
+        }),
       );
-      current.current = attempt;
-      setPhase('sending');
-      setMessage('Submitting this exact decision once…');
-      await attempt.submit(abort.current?.signal);
-      if (epoch !== generation.current) return;
-      setPhase('received');
-      setMessage(
-        'The original decision is confirmed. Clear the settled original before leaving this workspace.',
-      );
-    } catch (error) {
-      if (epoch !== generation.current) return;
-      if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0)) {
-        setDenied(true);
-        clearPrivateWorkspace();
-      }
-      const state = current.current?.status;
-      setPhase(state === 'uncertain' ? 'uncertain' : state === 'rejected' ? 'rejected' : 'locked');
-      setMessage(
-        state === 'uncertain'
-          ? 'The decision may have committed. Check the original result; another decision is locked.'
-          : state === 'rejected'
-            ? 'The server refused this decision. Clear the settled original and load a fresh review.'
-            : 'The decision could not be prepared safely. Keep saved data and retry restoration.',
-      );
-    } finally {
-      if (epoch === generation.current) flight.current = false;
-    }
-  }
-  async function recover() {
-    if (flight.current || phase !== 'uncertain' || !current.current) return;
-    flight.current = true;
-    const epoch = generation.current;
-    setPhase('sending');
-    setMessage('Checking the exact retained original…');
-    try {
-      await current.current.recoverOriginal(abort.current?.signal);
-      if (epoch !== generation.current) return;
-      setPhase('received');
-      setMessage('The original result is confirmed. Clear the settled original before leaving.');
-    } catch (error) {
-      if (epoch !== generation.current) return;
-      if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0)) {
-        setDenied(true);
-        clearPrivateWorkspace();
-      }
+      if (!alive.current) return;
+      setLegacy('empty');
+      recovery.retry();
       setPhase('uncertain');
       setMessage(
-        'The original remains unconfirmed. Saved facts and the decision lock are retained.',
+        'Historical original encrypted after full readback. Its old outcome flag grants no release. Check the exact receipt or explicitly replay the identical original.',
       );
+    } catch (error) {
+      failed(error);
     } finally {
-      if (epoch === generation.current) flight.current = false;
+      flight.current = false;
     }
   }
-  function clear() {
-    if (flight.current || !current.current?.canDiscard || !['received', 'rejected'].includes(phase))
+  class RefusedDecision extends Error {
+    constructor(
+      readonly retained: ReferenceTransitionRecoveryOriginal,
+      readonly proof: ReferenceTransitionRefusalProof,
+    ) {
+      super('Exact refusal needs explicit settlement.');
+    }
+  }
+  async function run(mode: 'send' | 'recover' | 'replay', action?: SyntheticReferenceAction) {
+    if (flight.current || recovery.busy || !recovery.ready || legacy !== 'empty' || targetConflict)
       return;
+    if (mode === 'send' && (!ready || !ack || !context || !action || !actions.includes(action)))
+      return;
+    if (mode !== 'send' && !recovery.pending) return;
+    flight.current = true;
+    setPhase('sending');
+    setMessage(
+      mode === 'recover'
+        ? 'Checking the exact retained result…'
+        : 'Verifying and sending this exact decision once…',
+    );
     try {
-      current.current.discard();
-      setPhase('settled');
-      setMessage(
-        props.purpose === 'author'
-          ? 'Settled original cleared. Read the current draft before preparing another action.'
-          : 'Settled original cleared. Return to pending reviews and inspect a fresh saved revision.',
+      if (mode === 'send' && purpose === 'author')
+        assertReferenceAuthorDraftClear(window.sessionStorage, {
+          ...recoveryScope,
+          listingId: props.scope.listingId,
+        });
+      const candidate =
+        mode === 'send'
+          ? buildReferenceTransitionRecoveryOriginal(
+              purpose,
+              {
+                policy: 'synthetic-reference-transition-v1',
+                operationId: crypto.randomUUID(),
+                action,
+                listingId: props.scope.listingId,
+                revision: props.scope.revision,
+                review: context!.review,
+                reason: action === 'reject' ? reason : null,
+              },
+              context!.catalogue,
+            )
+          : referenceTransitionRecoveryOriginal(await recovery.inspectRetained());
+      const result = await recovery.execute(candidate, (command, signal) =>
+        executeVerifiedReferenceTransition({
+          storage: window.sessionStorage,
+          scope: recoveryScope,
+          original: referenceTransitionRecoveryOriginal(command),
+          codec,
+          signal,
+          task: async (saved, currentSignal) => {
+            if (
+              saved.purpose !== purpose ||
+              saved.listingId !== props.scope.listingId ||
+              saved.command.revision !== props.scope.revision
+            )
+              throw Error('Original target changed.');
+            if (mode === 'recover')
+              return client.recover(saved.command, saved.catalogue, currentSignal);
+            if (purpose === 'author')
+              assertReferenceAuthorDraftDependenciesClear(window.sessionStorage, {
+                ...recoveryScope,
+                listingId: saved.listingId,
+              });
+            const store = createSealedRecoveryStore(
+              window.sessionStorage,
+              recoveryScope,
+              'reference-transition',
+              codec,
+            );
+            try {
+              const envelope = JSON.parse(await store.exportRetained(currentSignal));
+              const outcome = await codec.executeTransition(saved, envelope, currentSignal);
+              if (outcome.outcome === 'refused') throw new RefusedDecision(saved, outcome.proof);
+              return outcome.receipt;
+            } finally {
+              store.dispose();
+            }
+          },
+        }),
       );
-    } catch {
-      setPhase('locked');
-      setMessage('The saved original changed. Keep it and retry restoration.');
+      const confirmed = validateSyntheticReferenceTransitionReceipt(
+        result,
+        candidate.command,
+        candidate.catalogue,
+        recoveryScope.actorId,
+      );
+      if (!alive.current) return;
+      setReceived({ original: candidate, receipt: confirmed });
+      setRefusal(null);
+      setAck(false);
+      setReason('');
+      setPhase('received');
+      setMessage(
+        'The exact result is confirmed and its encrypted original released. Read the current saved revision before another action.',
+      );
+    } catch (error) {
+      if (alive.current && error instanceof RefusedDecision) {
+        setRefusal({ original: error.retained, proof: error.proof });
+        setPhase('refused');
+        setMessage(
+          'The server authenticated this exact refusal. Explicitly verify and settle it before another decision.',
+        );
+      } else failed(error);
+    } finally {
+      flight.current = false;
     }
   }
+  async function settle() {
+    if (
+      flight.current ||
+      recovery.busy ||
+      !refusal ||
+      !recovery.pending ||
+      targetConflict ||
+      legacy !== 'empty'
+    )
+      return;
+    flight.current = true;
+    setPhase('sending');
+    try {
+      await recovery.read((signal) =>
+        releaseVerifiedReferenceTransitionRefusal({
+          storage: window.sessionStorage,
+          scope: recoveryScope,
+          original: refusal.original,
+          proof: refusal.proof,
+          codec,
+          signal,
+        }),
+      );
+      if (!alive.current) return;
+      setRefusal(null);
+      recovery.retry();
+      setPhase('settled');
+      setAck(false);
+      setReason('');
+      setMessage(
+        'The exact refusal was freshly verified and its encrypted original cleared. No decision was sent during settlement. Read the current revision before another action.',
+      );
+    } catch (error) {
+      failed(error);
+    } finally {
+      flight.current = false;
+    }
+  }
+  const recoveryControls = (
+    <>
+      {fileControls}
+      {targetConflict && original && (
+        <p role="alert">
+          A different original locks this decision.{' '}
+          <a
+            href={
+              original.purpose === 'author'
+                ? `/drafts/${original.listingId}/${original.command.revision}/submission`
+                : `/reviews/${original.listingId}/${original.command.revision}/references/${original.command.review.revisionVersion}`
+            }
+          >
+            Open its original workspace
+          </a>
+          .
+        </p>
+      )}
+      <p role="status">{recovery.error}</p>
+      {legacy === 'original' && (
+        <button
+          type="button"
+          disabled={recovery.busy || !recovery.ready || targetConflict}
+          onClick={() => void migrate()}
+        >
+          Encrypt historical decision for outcome check
+        </button>
+      )}
+      {(!recovery.ready || legacy === 'blocked') && (
+        <button type="button" onClick={() => recovery.retry()}>
+          Retry original restoration
+        </button>
+      )}
+      {recovery.pending && !targetConflict && legacy === 'empty' && (
+        <>
+          <button type="button" disabled={recovery.busy} onClick={() => void run('recover')}>
+            Check original result
+          </button>
+          <button type="button" disabled={recovery.busy} onClick={() => void run('replay')}>
+            Replay identical original
+          </button>
+          {refusal && (
+            <button type="button" disabled={recovery.busy} onClick={() => void settle()}>
+              Verify and settle exact refusal
+            </button>
+          )}
+        </>
+      )}
+      {recovery.busy && (
+        <button type="button" onClick={() => recovery.cancel()}>
+          Stop recovery wait
+        </button>
+      )}
+    </>
+  );
   const display = (value: unknown): string =>
     value === null
       ? 'Not supplied'
@@ -264,8 +440,7 @@ function ReferenceReview(props: WorkspaceProps) {
           .replace(/([A-Z])/g, ' $1')
           .toLowerCase()
           .replace(/^./, (c) => c.toUpperCase());
-  const receipt = current.current?.receipt;
-  if (!reviewed || denied)
+  if (!reviewed)
     return (
       <section
         className="reference-review draft-panel"
@@ -276,21 +451,8 @@ function ReferenceReview(props: WorkspaceProps) {
         <h1>
           {props.purpose === 'author' ? 'Submit or withdraw saved listing' : 'Review saved listing'}
         </h1>
-        <p role="status">
-          {denied
-            ? 'Current access is unavailable. Retained originals were kept; reload after access is restored.'
-            : message}
-        </p>
-        {denied && (
-          <button type="button" onClick={() => window.location.reload()}>
-            Reload current access
-          </button>
-        )}
-        {phase === 'locked' && !denied && (
-          <button type="button" onClick={() => setRetry((n) => n + 1)}>
-            Retry original restoration
-          </button>
-        )}
+        <p role="status">{message}</p>
+        {recoveryControls}
         {phase === 'unavailable' &&
           (props.purpose === 'author' ? (
             <a href={`/drafts/${props.scope.listingId}/${props.scope.revision}`}>
@@ -315,7 +477,7 @@ function ReferenceReview(props: WorkspaceProps) {
       <p role="status" aria-live="polite">
         {message}
       </p>
-      {props.purpose !== 'author' && context && props.video && (
+      {props.purpose !== 'author' && !original && context && props.video && (
         <ReviewListingVideo state={props.video} />
       )}
       <p>
@@ -427,20 +589,29 @@ function ReferenceReview(props: WorkspaceProps) {
           </li>
         ))}
       </ol>
-      {props.purpose !== 'author' && !['restoring', 'locked', 'settled'].includes(phase) && (
-        <ReviewImages
-          onDenied={clearPrivateWorkspace}
-          instanceId={props.scope.instanceId}
-          listingId={reviewed.listingId}
-          revision={reviewed.revision}
-          version={reviewed.revisionVersion}
-        />
-      )}
-      {current.current && (
+      {props.purpose !== 'author' &&
+        !original &&
+        recovery.ready &&
+        legacy === 'empty' &&
+        !targetConflict && (
+          <ReviewImages
+            onDenied={clearPrivateWorkspace}
+            instanceId={props.scope.instanceId}
+            listingId={reviewed.listingId}
+            revision={reviewed.revision}
+            version={reviewed.revisionVersion}
+          />
+        )}
+      {original && !targetConflict && (
         <p>
-          Retained action: {current.current.original.action}; reason:{' '}
-          {current.current.original.reason ?? 'None'}; operation:{' '}
-          {current.current.original.operationId}.
+          Retained photo metadata belongs to the original decision. Live pending-review images are
+          not requested during historical outcome recovery.
+        </p>
+      )}
+      {original && !targetConflict && (
+        <p>
+          Retained action: {original.command.action}; reason: {original.command.reason ?? 'None'};
+          operation: {original.operationId}.
         </p>
       )}
       {receipt && (
@@ -448,7 +619,7 @@ function ReferenceReview(props: WorkspaceProps) {
           Confirmed result: {receipt.state}; editorial version {receipt.revisionVersion}.
         </p>
       )}
-      <fieldset disabled={phase !== 'ready'}>
+      <fieldset disabled={!ready}>
         <legend>
           {props.purpose === 'author'
             ? 'Action on this exact saved revision'
@@ -466,7 +637,7 @@ function ReferenceReview(props: WorkspaceProps) {
           </label>
         )}
         {actions.includes('approve') && (
-          <button type="button" disabled={!ack} onClick={() => void decide('approve')}>
+          <button type="button" disabled={!ack} onClick={() => void run('send', 'approve')}>
             Approve saved review
           </button>
         )}
@@ -474,38 +645,24 @@ function ReferenceReview(props: WorkspaceProps) {
           <button
             type="button"
             disabled={!ack || reason.trim().length === 0 || reason !== reason.trim()}
-            onClick={() => void decide('reject')}
+            onClick={() => void run('send', 'reject')}
           >
             Reject with reason
           </button>
         )}
         {actions.includes('submit') && (
-          <button type="button" disabled={!ack} onClick={() => void decide('submit')}>
+          <button type="button" disabled={!ack} onClick={() => void run('send', 'submit')}>
             Submit saved revision for review
           </button>
         )}
         {actions.includes('withdraw') && (
-          <button type="button" disabled={!ack} onClick={() => void decide('withdraw')}>
+          <button type="button" disabled={!ack} onClick={() => void run('send', 'withdraw')}>
             Withdraw saved revision
           </button>
         )}
       </fieldset>
-      {phase === 'uncertain' && (
-        <button type="button" onClick={() => void recover()}>
-          Check original result
-        </button>
-      )}
-      {['received', 'rejected'].includes(phase) && (
-        <button type="button" onClick={clear}>
-          Clear settled original
-        </button>
-      )}
-      {phase === 'locked' && (
-        <button type="button" onClick={() => setRetry((n) => n + 1)}>
-          Retry original restoration
-        </button>
-      )}
-      {phase === 'settled' &&
+      {recoveryControls}
+      {['settled', 'received'].includes(phase) &&
         (props.purpose === 'author' ? (
           <a href={`/drafts/${props.scope.listingId}/${props.scope.revision}`}>
             Read current draft

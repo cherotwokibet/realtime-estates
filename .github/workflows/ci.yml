@@ -44,7 +44,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: node scripts/ci/test-suite-group.mjs '${{ matrix.suite }}'
   verify:
-    needs: [plan, tests]
+    needs: [plan, tests, reference-transition-browser]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -63,7 +63,8 @@ jobs:
           PLAN_RESULT: ${{ needs.plan.result }}
           EXPECT_TESTS: ${{ needs.plan.outputs.verify }}
           TESTS_RESULT: ${{ needs.tests.result }}
-        run: node -e "if(process.env.PLAN_RESULT!=='success'||!['true','false'].includes(process.env.EXPECT_TESTS)||(process.env.EXPECT_TESTS==='true'?process.env.TESTS_RESULT!=='success':process.env.TESTS_RESULT!=='skipped'))process.exit(1)"
+          TRANSITION_RESULT: ${{ needs.reference-transition-browser.result }}
+        run: node -e "if(process.env.PLAN_RESULT!=='success'||!['true','false'].includes(process.env.EXPECT_TESTS)||(process.env.EXPECT_TESTS==='true'?(process.env.TESTS_RESULT!=='success'||process.env.TRANSITION_RESULT!=='success'):(process.env.TESTS_RESULT!=='skipped'||process.env.TRANSITION_RESULT!=='skipped')))process.exit(1)"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7, Node 24 runtime
         if: steps.scope.outputs.verify == 'true'
         with:
@@ -194,3 +195,30 @@ jobs:
           node scripts/verify-runtime-containers.mjs "$bundle"
           cat "$RUNNER_TEMP/runtime-packages.json" >> "$GITHUB_STEP_SUMMARY"
           cat "$bundle/container-verification.json" >> "$GITHUB_STEP_SUMMARY"
+
+  reference-transition-browser:
+    name: Reference transition browser verification
+    needs: plan
+    if: needs.plan.outputs.verify == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:packages
+      - run: npm run build --workspace=@realtor/api
+      - run: npm run build --workspace=@realtor/admin
+      - run: npx tsc -p apps/admin/tsconfig.tests.json
+      - name: Verify exact encrypted author and reviewer decisions through compiled Next
+        run: |
+          node scripts/verify-reference-transition-browser.mjs admin approve
+          node scripts/verify-reference-transition-browser.mjs admin reject
+          node scripts/verify-reference-transition-browser.mjs admin withdraw
+          node scripts/verify-reference-transition-browser.mjs agent withdraw
+          node scripts/verify-reference-transition-browser.mjs admin refused

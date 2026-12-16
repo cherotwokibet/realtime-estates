@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ApiClientError } from '@realtor/api-client';
 import {
+  assertReferenceAuthorDraftDependenciesClear as dependenciesClear,
   referenceTransitionActions as actions,
   assertReferenceDraftAuthorClear as authorClear,
   assertReferenceAuthorDraftClear as draftClear,
@@ -204,4 +205,23 @@ test('failure to retain a known refusal never creates an unverified discardable 
   assert.equal(a.status, 'uncertain');
   assert.equal(a.canDiscard, false);
   assert.equal(JSON.parse([...st.data.values()][0]).outcome, 'outstanding');
+});
+
+test('post-retain author dependency guard permits its own transition slot and still blocks a competing encrypted draft', () => {
+  const scoped = { instanceId: id(9), tenantId: id(1), actorId: id(10), listingId: id(100) };
+  const map = new Map();
+  const storage = {
+    getItem: (k) => map.get(k) ?? null,
+    setItem: (k, v) => map.set(k, v),
+    removeItem: (k) => map.delete(k),
+  };
+  const key = (kind) =>
+    ['realtor.sealed-recovery.v1', kind, scoped.instanceId, scoped.tenantId, scoped.actorId].join(
+      ':',
+    );
+  map.set(key('reference-transition'), 'opaque-own-original');
+  assert.doesNotThrow(() => dependenciesClear(storage, scoped));
+  assert.throws(() => draftClear(storage, scoped));
+  map.set(key('reference-draft'), 'opaque-competing-draft');
+  assert.throws(() => dependenciesClear(storage, scoped));
 });

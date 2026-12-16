@@ -36,7 +36,12 @@ export async function readReferenceModerationScreen(
     ...(transport ? { fetch: transport } : {}),
   });
   const options = { bearerToken: config.bearerToken, timeoutMs: 10000 };
+  const initial = await client.getCurrentStaffAccessLeaseV2(options);
+  if (initial.role !== 'admin' || Date.now() >= Date.parse(initial.expiresAt))
+    throw Error('Current reviewer unavailable.');
   const current = await client.getSyntheticReferenceSessionV3(options);
+  if (current.actorId !== initial.actorId || current.tenantId !== initial.tenantId)
+    throw Error('Reviewer identity changed.');
   let context: SyntheticReferenceContext | null;
   try {
     context = await client.getSyntheticReferenceReviewContextV3(
@@ -56,6 +61,15 @@ export async function readReferenceModerationScreen(
       throw error;
     context = null;
   }
+  const final = await client.getCurrentStaffAccessLeaseV2(options);
+  if (
+    final.role !== 'admin' ||
+    final.actorId !== initial.actorId ||
+    final.tenantId !== initial.tenantId ||
+    Date.now() >= Date.parse(initial.expiresAt) ||
+    Date.now() >= Date.parse(final.expiresAt)
+  )
+    throw Error('Current reviewer changed.');
   return Object.freeze({
     scope: Object.freeze({
       instanceId: config.instanceId,

@@ -2,6 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readVideoReviewScreen } from '../dist/tests/lib/video-review-screen.js';
 import { review, catalogue, id } from '../test-helpers/reference-moderation-fixture.mjs';
+const lease = () => {
+  const now = Date.now();
+  return {
+    policy: 'staff-access-lease-v1',
+    tenantId: id(1),
+    actorId: id(10),
+    role: 'admin',
+    checkedAt: new Date(now).toISOString(),
+    expiresAt: new Date(now + 30000).toISOString(),
+  };
+};
 const env = {
   NODE_ENV: 'development',
   STAFF_PREVIEW_MODE: 'synthetic',
@@ -17,6 +28,7 @@ test('review video loader binds metadata to before/after current identity and ve
     context = { policy: 'synthetic-reference-context-v1', review: r, catalogue: catalogue() },
     calls = [];
   const transport = async (url) => {
+    if (url.endsWith('/v2/staff/session-lease')) return Response.json(lease());
     calls.push(url);
     return Response.json(
       url.endsWith('/reference-session')
@@ -48,6 +60,7 @@ test('video errors and changed current actor fail closed instead of supplying an
       context = { policy: 'synthetic-reference-context-v1', review: r, catalogue: catalogue() };
     let sessions = 0;
     const transport = async (url) => {
+      if (url.endsWith('/v2/staff/session-lease')) return Response.json(lease());
       if (url.includes('/video/'))
         return mode === 'error'
           ? Response.json(

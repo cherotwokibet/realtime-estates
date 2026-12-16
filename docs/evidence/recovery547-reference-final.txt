@@ -1,0 +1,103 @@
+
+> @realtor/admin@0.1.0 test:reference-integration
+> npm run build --workspace=@realtor/api && tsc -p tsconfig.tests.json && node --conditions=react-server --test integration-tests/reference-draft-flow.test.mjs integration-tests/reference-moderation-flow.test.mjs integration-tests/revision-protocol-flow.test.mjs integration-tests/reference-submission-flow.test.mjs integration-tests/listing-video-flow.test.mjs integration-tests/listing-video-publication-flow.test.mjs integration-tests/reference-sealed-recovery-flow.test.mjs integration-tests/reference-creation-sealed-flow.test.mjs integration-tests/reference-draft-sealed-flow.test.mjs integration-tests/reference-transition-sealed-flow.test.mjs integration-tests/reference-transition-refusal-flow.test.mjs
+
+
+> @realtor/api@0.1.0 build
+> tsc -p tsconfig.json
+
+✔ author loader/BFF/client/retained model connect signed video save, lost reply, reload, GET original and fresh removal (15836.2495ms)
+✔ post-save access loss stays uncertain while all BFF reads and originals use current signed scope (10231.2167ms)
+✔ signed reviewer and anonymous public video routes compose through JWKS and restricted SQL without provider requests (16104.7286ms)
+✔ video publication default is unavailable and unsupported startup mode is rejected (9281.0392ms)
+✔ non-null signed reviewer selection freezes on approval and remains anonymous public metadata (7532.2034ms)
+✔ signed sealed reference creation (admin): nonexistent target, canonical migration, lost committed composite reply and exact GET release (17238.6003ms)
+✔ signed sealed reference creation (agent): nonexistent target, canonical migration, lost committed composite reply and exact GET release (10280.0337ms)
+▶ mounted reference flow through browser adapter, BFF, SDK, API and restricted SQL retains originals
+  ✔ fresh initial mount facts come from exact authorized API workspace and catalogue (7.8381ms)
+  ✔ lost committed response leaves retained uncertain original and exactly one upstream save (92.169ms)
+  ✔ restore after catalogue activation uses original historical version and performs no write (123.3412ms)
+  ✔ rotated actor and revoked membership cannot recover or replace an original (75.6704ms)
+  ✔ restored current access recovers original, explicit clear permits fresh workspace version (150.2988ms)
+✔ mounted reference flow through browser adapter, BFF, SDK, API and restricted SQL retains originals (13458.7478ms)
+✔ signed sealed draft recovery (admin):  historical catalogue migration, lost applied reply, fresh store and exact GET release use real HTTP authority without extra writes (18226.566ms)
+✔ signed sealed draft recovery (agent):  historical catalogue migration, lost applied reply, fresh store and exact GET release use real HTTP authority without extra writes (10633.9968ms)
+▶ unmounted moderation browser adapter through BFF/SDK/API/restricted SQL preserves original decisions
+  ✔ exact private read and one committed submission with lost browser acknowledgement remain uncertain (410.5913ms)
+  ✔ browser recovery posts the original body only to BFF while every upstream recovery request is GET (135.4432ms)
+  ✖ historical catalogue refetch and admin review preserve original facts after catalogue activation (275.0315ms)
+  ✔ operational change makes displayed review stale and exact refreshed approval preserves pause (286.7722ms)
+  ✖ original approval GET settles only exact verified result and preserves approved historical snapshot (9.7443ms)
+  ✔ revoked current membership and actor rotation deny original recovery without sending another transition (55.8241ms)
+✖ unmounted moderation browser adapter through BFF/SDK/API/restricted SQL preserves original decisions (14418.8731ms)
+✔ signed reference recovery (admin):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (18154.7538ms)
+✔ signed reference recovery (agent):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (10152.1094ms)
+✔ author loader and retained browser adapter connect signed withdrawal/recovery/resubmission; incomplete photos refuse without mutation (11825.9291ms)
+✔ signed refusal settlement admin/approve/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (12492.1235ms)
+✔ signed refusal settlement admin/reject/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (7991.3476ms)
+✔ signed refusal settlement admin/withdraw/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (5037.342ms)
+✔ signed refusal settlement agent/withdraw/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (4910.6051ms)
+✔ signed refusal settlement admin/approve/applied-lost-reply: exact encrypted intent, real SQL outcome and no settlement POST (4481.8604ms)
+✔ signed encrypted transition admin/approve: historical migration, lost applied reply and exact terminal GET release (8330.7921ms)
+✔ signed encrypted transition admin/reject: historical migration, lost applied reply and exact terminal GET release (5234.5959ms)
+✔ signed encrypted transition admin/withdraw: historical migration, lost applied reply and exact terminal GET release (5248.9023ms)
+✔ signed encrypted transition agent/withdraw: historical migration, lost applied reply and exact terminal GET release (5480.6149ms)
+✔ server-only protocol context uses signed HTTP authority and follows explicit persisted adoption (6664.9396ms)
+✔ mixed-row server handoff crosses signed HTTP before adoption and preserves saved IDs plus read-only pending recovery (4337.9013ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 33
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52441.4377
+
+✖ failing tests:
+
+test at integration-tests\reference-moderation-flow.test.mjs:224:11
+✖ historical catalogue refetch and admin review preserve original facts after catalogue activation (275.0315ms)
+  Error [ApiClientError]: API request could not be completed.
+      at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4714:27
+      at async RealtorApiClient.request (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4729:20)
+      at async RealtorApiClient.getCurrentStaffAccessLeaseV2 (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:3080:22)
+      at async readReferenceModerationScreen (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/reference-moderation-screen.js:22:21)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-moderation-flow.test.mjs:256:23)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-moderation-flow.test.mjs:224:3)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    kind: 'HTTP',
+    status: 401,
+    serverCode: 'UNAUTHENTICATED',
+    requestId: 'f8938ff2-a956-4028-995f-990059eeb63a',
+    retryAfterSeconds: undefined,
+    submissionUncertain: false
+  }
+
+test at integration-tests\reference-moderation-flow.test.mjs:311:11
+✖ original approval GET settles only exact verified result and preserves approved historical snapshot (9.7443ms)
+  Error [ApiClientError]: API request could not be completed.
+      at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4714:27
+      at async RealtorApiClient.request (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:4729:20)
+      at async RealtorApiClient.getCurrentStaffAccessLeaseV2 (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/api-client/dist/index.js:3080:22)
+      at async readReferenceModerationScreen (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/dist/tests/lib/reference-moderation-screen.js:22:21)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-moderation-flow.test.mjs:315:21)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/integration-tests/reference-moderation-flow.test.mjs:311:3)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3) {
+    kind: 'HTTP',
+    status: 401,
+    serverCode: 'UNAUTHENTICATED',
+    requestId: 'ec061757-45f2-49a1-b0cf-5920e7704fa1',
+    retryAfterSeconds: undefined,
+    submissionUncertain: false
+  }
+npm error Lifecycle script `test:reference-integration` failed with error:
+npm error code 1
+npm error path C:\Users\BONIFACE\Realtime System\RealEstate\realtor-platform\apps\admin
+npm error workspace @realtor/admin@0.1.0
+npm error location C:\Users\BONIFACE\Realtime System\RealEstate\realtor-platform\apps\admin
+npm error command failed
+npm error command C:\WINDOWS\system32\cmd.exe /d /s /c npm run build --workspace=@realtor/api && tsc -p tsconfig.tests.json && node --conditions=react-server --test integration-tests/reference-draft-flow.test.mjs integration-tests/reference-moderation-flow.test.mjs integration-tests/revision-protocol-flow.test.mjs integration-tests/reference-submission-flow.test.mjs integration-tests/listing-video-flow.test.mjs integration-tests/listing-video-publication-flow.test.mjs integration-tests/reference-sealed-recovery-flow.test.mjs integration-tests/reference-creation-sealed-flow.test.mjs integration-tests/reference-draft-sealed-flow.test.mjs integration-tests/reference-transition-sealed-flow.test.mjs integration-tests/reference-transition-refusal-flow.test.mjs
