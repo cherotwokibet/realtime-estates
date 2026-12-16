@@ -4,6 +4,7 @@ import {
   startSupportRecoveryPreview,
   startAllocationRecoveryPreview,
   startReferenceRecoveryPreview,
+  startReferenceCreationRecoveryPreview,
 } from '../../../../scripts/settings-recovery-preview.mjs';
 import { ledgerTestProtection } from './recovery-ledger-protection.mjs';
 let preview,
@@ -16,13 +17,15 @@ process.on('message', (message) => {
       if (action === 'start' && !preview) {
         const { testWrappingKey, ...options } = message.options;
         const start =
-          options.policy === 'owned-reference-rehearsal-v1'
-            ? startReferenceRecoveryPreview
-            : options.policy === 'owned-support-rehearsal-v1'
-              ? startSupportRecoveryPreview
-              : options.policy === 'owned-allocation-rehearsal-v1'
-                ? startAllocationRecoveryPreview
-                : startSettingsRecoveryPreview;
+          options.policy === 'owned-reference-creation-rehearsal-v1'
+            ? startReferenceCreationRecoveryPreview
+            : options.policy === 'owned-reference-rehearsal-v1'
+              ? startReferenceRecoveryPreview
+              : options.policy === 'owned-support-rehearsal-v1'
+                ? startSupportRecoveryPreview
+                : options.policy === 'owned-allocation-rehearsal-v1'
+                  ? startAllocationRecoveryPreview
+                  : startSettingsRecoveryPreview;
         preview = await start({
           ...options,
           custodyOptions: ledgerTestProtection(testWrappingKey),

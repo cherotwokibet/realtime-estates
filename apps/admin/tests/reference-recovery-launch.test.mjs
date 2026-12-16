@@ -10,9 +10,30 @@ import {
 } from '../../api/dev/recovery-ledger-preview.mjs';
 import {
   startReferenceRecoveryPreview,
+  startReferenceCreationRecoveryPreview,
   startSettingsRecoveryPreview,
   startSupportRecoveryPreview,
 } from '../../../scripts/settings-recovery-preview.mjs';
+
+test('creation launcher requires a distinct policy and refuses cross-profile controls before opening custody or SQL', async () => {
+  const base = { policy: 'owned-reference-creation-rehearsal-v1', port: 49001, root: 'missing' };
+  for (const input of [
+    base,
+    { ...base, referenceAuthor: 'customer' },
+    { ...base, referenceAuthor: 'admin', allocation: 'creation' },
+    { ...base, referenceAuthor: 'agent', holdFirstSupportReply: true },
+    { ...base, referenceAuthor: 'admin', referenceAssignment: 'other-agent' },
+    { ...base, policy: 'owned-reference-rehearsal-v1', referenceAuthor: 'admin' },
+  ])
+    await assert.rejects(
+      () => startReferenceCreationRecoveryPreview(input),
+      /Owned settings recovery preview unavailable/,
+    );
+  await assert.rejects(
+    () => startReferenceRecoveryPreview({ ...base, referenceAuthor: 'admin' }),
+    /Owned settings recovery preview unavailable/,
+  );
+});
 
 test('owned reference profile rejects unknown authors and overlapping support/allocation before opening any ledger', async () => {
   for (const fields of [

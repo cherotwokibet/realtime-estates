@@ -1,9 +1,39 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { suiteNames, planTestGroups, groupCommands } from './test-suite-group.mjs';
 const script = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8'))
   .scripts.test;
+
+function checkSdkCoverage(scripts, files) {
+  const declared = [scripts.test, scripts['test:integration']].flatMap((command) =>
+    [...command.matchAll(/(?:^|\s)tests\/([^\s]+\.test\.mjs)(?=\s|$)/g)].map((m) => m[1]),
+  );
+  assert.equal(declared.length, new Set(declared).size, 'A SDK test must run exactly once.');
+  assert.deepEqual(
+    [...declared].sort(),
+    [...files].sort(),
+    'Every direct SDK test file must be canonical.',
+  );
+  assert.match(scripts['test:integration'], /--test-concurrency=1/);
+}
+test('every SDK test file is declared exactly once across canonical unit and serial integration suites', () => {
+  const scripts = JSON.parse(
+    readFileSync(new URL('../../packages/api-client/package.json', import.meta.url), 'utf8'),
+  ).scripts;
+  const files = readdirSync(new URL('../../packages/api-client/tests/', import.meta.url)).filter(
+    (n) => n.endsWith('.test.mjs'),
+  );
+  checkSdkCoverage(scripts, files);
+  for (const mutated of [files.slice(1), [...files, 'future-unregistered.test.mjs']])
+    assert.throws(() => checkSdkCoverage(scripts, mutated));
+  assert.throws(() =>
+    checkSdkCoverage(
+      { ...scripts, test: scripts.test + ' tests/reference-creation-recovery-access.test.mjs' },
+      files,
+    ),
+  );
+});
 test('parallel CI includes every canonical serial test command exactly once across isolated groups', () => {
   const { groups } = planTestGroups(script),
     serial = script.split(' && ').slice(1),

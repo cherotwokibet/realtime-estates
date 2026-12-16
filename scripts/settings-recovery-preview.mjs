@@ -60,7 +60,10 @@ export async function startAllocationRecoveryPreview(options) {
   return startOwnedRecoveryPreview(options, false, true);
 }
 export async function startReferenceRecoveryPreview(options) {
-  return startOwnedRecoveryPreview(options, false, false, true);
+  return startOwnedRecoveryPreview(options, false, false, 'successor');
+}
+export async function startReferenceCreationRecoveryPreview(options) {
+  return startOwnedRecoveryPreview(options, false, false, 'creation');
 }
 async function startOwnedRecoveryPreview(
   options,
@@ -71,13 +74,15 @@ async function startOwnedRecoveryPreview(
   if (
     process.env.NODE_ENV === 'production' ||
     options?.policy !==
-      (reference
-        ? 'owned-reference-rehearsal-v1'
-        : allocation
-          ? 'owned-allocation-rehearsal-v1'
-          : supportConsent
-            ? 'owned-support-rehearsal-v1'
-            : 'owned-settings-rehearsal-v1') ||
+      (reference === 'creation'
+        ? 'owned-reference-creation-rehearsal-v1'
+        : reference
+          ? 'owned-reference-rehearsal-v1'
+          : allocation
+            ? 'owned-allocation-rehearsal-v1'
+            : supportConsent
+              ? 'owned-support-rehearsal-v1'
+              : 'owned-settings-rehearsal-v1') ||
     !Number.isInteger(options.port) ||
     options.port < 1024 ||
     options.port > 65535
@@ -154,7 +159,7 @@ async function startOwnedRecoveryPreview(
       ...(allocation ? { allocation: options.allocation } : {}),
       ...(reference
         ? {
-            reference: 'successor',
+            reference,
             referenceAuthor: options.referenceAuthor,
             ...(options.referenceAssignment === undefined
               ? {}
@@ -208,7 +213,13 @@ async function startOwnedRecoveryPreview(
             ? {
                 STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
                 STAFF_PREVIEW_REFERENCE_MODERATION: 'synthetic-reference-transition-v1',
-                STAFF_PREVIEW_REFERENCE_SUCCESSOR: 'synthetic-reference-successor-v1',
+                ...(reference === 'creation'
+                  ? {
+                      STAFF_PREVIEW_REFERENCE_CREATION: 'synthetic-reference-creation-v1',
+                      PRIVATE_RECOVERY_REFERENCE_CREATION_MODE:
+                        'synthetic-reference-creation-original-v1',
+                    }
+                  : { STAFF_PREVIEW_REFERENCE_SUCCESSOR: 'synthetic-reference-successor-v1' }),
                 PRIVATE_RECOVERY_REFERENCE_MODE: 'synthetic-reference-original-v1',
               }
             : {}),
@@ -389,11 +400,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         'owned-support-rehearsal-v1',
         'owned-allocation-rehearsal-v1',
         'owned-reference-rehearsal-v1',
+        'owned-reference-creation-rehearsal-v1',
       ].includes(selectedMode)
     )
       fail();
     if (
-      selectedMode === 'owned-reference-rehearsal-v1'
+      ['owned-reference-rehearsal-v1', 'owned-reference-creation-rehearsal-v1'].includes(
+        selectedMode,
+      )
         ? !['admin', 'agent'].includes(flags.get('--reference-author'))
         : flags.has('--reference-author')
     )
@@ -417,13 +431,15 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
         custodyId: flags.get('--custody-id'),
       };
     const start =
-      selectedMode === 'owned-reference-rehearsal-v1'
-        ? startReferenceRecoveryPreview
-        : selectedMode === 'owned-support-rehearsal-v1'
-          ? startSupportRecoveryPreview
-          : selectedMode === 'owned-allocation-rehearsal-v1'
-            ? startAllocationRecoveryPreview
-            : startSettingsRecoveryPreview;
+      selectedMode === 'owned-reference-creation-rehearsal-v1'
+        ? startReferenceCreationRecoveryPreview
+        : selectedMode === 'owned-reference-rehearsal-v1'
+          ? startReferenceRecoveryPreview
+          : selectedMode === 'owned-support-rehearsal-v1'
+            ? startSupportRecoveryPreview
+            : selectedMode === 'owned-allocation-rehearsal-v1'
+              ? startAllocationRecoveryPreview
+              : startSettingsRecoveryPreview;
     preview = await start({
       ...bundle,
       policy: selectedMode,
