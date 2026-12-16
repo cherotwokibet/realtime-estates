@@ -156,6 +156,153 @@ export async function verifyReferenceCreationRecoveryFixture(db) {
     throw Error('Owned creation target unavailable.');
   return state;
 }
+/** Draft rehearsal owns one ordinary editable target; no synthetic creation/successor receipt. */
+export async function initializeReferenceDraftRecoveryFixture(db) {
+  await applyReferenceCandidate(db);
+  await db.exec(
+    "CREATE TABLE app_private.owned_reference_draft_rehearsal(policy text PRIMARY KEY CHECK(policy='owned-reference-draft-ledger-v1')); REVOKE ALL ON app_private.owned_reference_draft_rehearsal FROM PUBLIC,api_runtime; INSERT INTO app_private.owned_reference_draft_rehearsal VALUES('owned-reference-draft-ledger-v1');",
+  );
+  const c = command(100);
+  await asActor(db, id(1), id(11), () =>
+    seedGuardedListingDraft(db, {
+      listingId: c.listingId,
+      slug: c.slug,
+      content: c.content,
+      actorId: id(11),
+    }),
+  );
+  for (const [prior, version] of [
+    [0, '1'],
+    [1, '2'],
+  ])
+    await db.query('SELECT app_private.install_synthetic_reference_catalogue($1,$2::jsonb)', [
+      prior,
+      JSON.stringify(referenceRecoveryCatalogue(version)),
+    ]);
+}
+
+export async function inspectReferenceDraftRecoveryFixture(db) {
+  const rows = async (sql) => (await db.query(sql)).rows;
+  const drafts = await rows(
+    'SELECT * FROM app_private.synthetic_reference_draft_receipts ORDER BY operation_id',
+  );
+  const revisions = await rows(
+    'SELECT * FROM app_private.listing_revisions ORDER BY listing_id,revision_no',
+  );
+  const requests = await rows(
+    'SELECT * FROM app_private.listing_creation_requests ORDER BY operation_id',
+  );
+  const results = await rows(
+    'SELECT * FROM app_private.listing_creation_results ORDER BY operation_id',
+  );
+  const listings = await rows(
+    'SELECT id,version::text,assigned_agent_id,published_revision_no,publication_status FROM app_private.listings ORDER BY id',
+  );
+  const catalogues = await rows(
+    'SELECT version::text,payload FROM app_private.synthetic_reference_catalogues ORDER BY version',
+  );
+  const current = (
+    await rows('SELECT version::text FROM app_private.synthetic_reference_catalogue_current')
+  )[0]?.version;
+  const other = (
+    await rows(
+      'SELECT (SELECT count(*) FROM app_private.listing_successor_requests)+(SELECT count(*) FROM app_private.synthetic_reference_successor_receipts)+(SELECT count(*) FROM app_private.synthetic_reference_creation_receipts)+(SELECT count(*) FROM app_private.synthetic_reference_transitions) AS count',
+    )
+  )[0].count;
+  return {
+    count: drafts.length,
+    requestCount: requests.length,
+    resultCount: results.length,
+    revisionCount: revisions.length,
+    listingCount: listings.length,
+    otherCount: Number(other),
+    catalogueVersions: catalogues.map((c) => c.version),
+    currentCatalogueVersion: current,
+    listings,
+    receiptDigest: createHash('sha256')
+      .update(
+        JSON.stringify({
+          drafts,
+          revisions,
+          requests,
+          results,
+          catalogues,
+          current,
+          listings: listings.map(({ version, assigned_agent_id, ...pointer }) => pointer),
+        }),
+      )
+      .digest('hex'),
+  };
+}
+
+/** Resume never installs missing functions, repairs data or adopts another profile. */
+export async function verifyReferenceDraftRecoveryFixture(db) {
+  const available = (
+    await db.query(
+      "SELECT to_regclass('app_private.owned_reference_draft_rehearsal') IS NOT NULL AS marker, to_regclass('app_private.synthetic_reference_draft_receipts') IS NOT NULL AS draft, to_regprocedure('app_api.save_synthetic_reference_draft(uuid,integer,bigint,uuid,jsonb,jsonb)') IS NOT NULL AS command, to_regprocedure('app_api.read_synthetic_reference_draft(uuid,uuid)') IS NOT NULL AS receipt, to_regprocedure('app_api.read_synthetic_reference_draft_context(uuid,uuid)') IS NOT NULL AS context",
+    )
+  ).rows[0];
+  if (!available || !Object.values(available).every((x) => x === true))
+    throw Error('Owned draft ledger unavailable.');
+  const markers = (await db.query('SELECT policy FROM app_private.owned_reference_draft_rehearsal'))
+    .rows;
+  const state = await inspectReferenceDraftRecoveryFixture(db);
+  if (
+    markers.length !== 1 ||
+    markers[0].policy !== 'owned-reference-draft-ledger-v1' ||
+    state.otherCount !== 0
+  )
+    throw Error('Owned draft profile unavailable.');
+  if (
+    state.count > 1 ||
+    state.requestCount !== 1 ||
+    state.resultCount !== 1 ||
+    state.revisionCount !== 1 ||
+    state.listingCount !== 1 ||
+    state.listings[0]?.id !== id(100) ||
+    state.listings[0]?.published_revision_no !== null ||
+    JSON.stringify(state.catalogueVersions) !==
+      JSON.stringify(state.count === 1 ? ['1', '2', '3'] : ['1', '2']) ||
+    state.currentCatalogueVersion !== (state.count === 1 ? '3' : '2')
+  )
+    throw Error('Owned draft history unavailable.');
+  const revision = (
+    await db.query(
+      'SELECT revision_no,state,synthetic_reference_operation,synthetic_reference_attributes FROM app_private.listing_revisions',
+    )
+  ).rows[0];
+  if (
+    revision.revision_no !== 1 ||
+    revision.state !== 'draft' ||
+    (state.count === 0
+      ? revision.synthetic_reference_operation !== null ||
+        revision.synthetic_reference_attributes !== null
+      : revision.synthetic_reference_operation === null ||
+        revision.synthetic_reference_attributes === null)
+  )
+    throw Error('Owned draft revision unavailable.');
+  for (const version of state.catalogueVersions) {
+    const match = (
+      await db.query(
+        'SELECT payload=$2::jsonb AS valid FROM app_private.synthetic_reference_catalogues WHERE version=$1::bigint',
+        [version, JSON.stringify(referenceRecoveryCatalogue(version))],
+      )
+    ).rows;
+    if (match.length !== 1 || match[0].valid !== true)
+      throw Error('Owned draft catalogue unavailable.');
+  }
+  if (state.count === 1) {
+    const match = (
+      await db.query(
+        "SELECT d.listing_id=$1 AND d.revision_no=1 AND d.selection->>'catalogueVersion'='2' AND d.operation_id=r.synthetic_reference_operation AND d.receipt->>'revisionVersion'=r.version::text AND d.receipt->'attributes'=r.synthetic_reference_attributes AS valid FROM app_private.synthetic_reference_draft_receipts d JOIN app_private.listing_revisions r ON (r.tenant_id,r.listing_id,r.revision_no)=(d.tenant_id,d.listing_id,d.revision_no)",
+        [id(100)],
+      )
+    ).rows;
+    if (match.length !== 1 || match[0].valid !== true)
+      throw Error('Owned draft receipt unavailable.');
+  }
+  return state;
+}
 export async function initializeReferenceRecoveryFixture(db) {
   await applyReferenceCandidate(db);
   const historical = catalogue();

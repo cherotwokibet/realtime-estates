@@ -11,6 +11,7 @@ import {
 import {
   startReferenceRecoveryPreview,
   startReferenceCreationRecoveryPreview,
+  startReferenceDraftRecoveryPreview,
   startSettingsRecoveryPreview,
   startSupportRecoveryPreview,
 } from '../../../scripts/settings-recovery-preview.mjs';
@@ -104,3 +105,24 @@ test(
     }
   },
 );
+
+test('draft launcher requires its distinct policy and rejects creation/successor controls before custody', async () => {
+  const base = { policy: 'owned-reference-draft-rehearsal-v1', port: 49001, root: 'missing' };
+  for (const input of [
+    base,
+    { ...base, referenceAuthor: 'customer' },
+    { ...base, referenceAuthor: 'admin', allocation: 'creation' },
+    { ...base, referenceAuthor: 'agent', holdFirstSupportReply: true },
+    { ...base, referenceAuthor: 'admin', referenceAssignment: 'other-agent' },
+    { ...base, policy: 'owned-reference-creation-rehearsal-v1', referenceAuthor: 'admin' },
+  ])
+    await assert.rejects(
+      () => startReferenceDraftRecoveryPreview(input),
+      /Owned settings recovery preview unavailable/,
+    );
+  for (const start of [startReferenceCreationRecoveryPreview, startReferenceRecoveryPreview])
+    await assert.rejects(
+      () => start({ ...base, referenceAuthor: 'admin' }),
+      /Owned settings recovery preview unavailable/,
+    );
+});
