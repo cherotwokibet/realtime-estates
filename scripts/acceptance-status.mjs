@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceTransitionRefusal546: {
+    path: 'docs/evidence/2026-12-16-recovery546.json',
+    counts: null,
+    commit: 'bf8601a3b9ece4a5d221d1886638d6157ae9597c',
+    observedDate: '2026-12-16',
+    environment:
+      'All seven exact-source CI49890244906 jobs passed. Server-authenticated exact-original refusal proof and explicit fresh-authorized settlement verified by six focused groups and five signed API/SQL journeys. Full decrypted original checked before dispatch; malformed/server/lost/denied replies retain ciphertext. Later applied receipt prevents negative release; settlement sends no business transition POST. Windows797core/59UI, Linux793plus4Windows-only skips/59UI, reference36 and SDK359 passed. All prior browser profiles and PostgreSQL75 preserved; runtime1045.236252seconds within unchanged20-minute deadline. Mechanism only: moderation UI, legacy-refused recheck, refusal-proof file persistence, new moderation browser/process and unsent navigation remain open. No durable SQL negative tombstone or global concurrent-device exclusion claimed. No provider/native/crash/operator/cutover acceptance.',
+  },
   referenceTransitionFoundation545: {
     path: 'docs/evidence/2026-12-16-recovery545.json',
     counts: null,
@@ -1968,6 +1976,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceTransitionRefusal546',
       'referenceTransitionFoundation545',
       'referenceDraftProcess544',
       'referenceDraftBrowser543',
