@@ -1,0 +1,34 @@
+{
+  "checkpoint": 542,
+  "policy": "reference-draft-consumer-source-audit-v1",
+  "sourceCommit": "2b8cc46746e235da7f123557000d28eebef8e2bb",
+  "sourceReviewOnly": true,
+  "implemented": false,
+  "findings": [
+    "ReferenceDraftEditor prepares review in memory and legacy session.retain occurs only on explicit submit. Preserve review semantics.",
+    "Current editor uses synchronous legacy attempt session and receipt discard. Replace persistence with useSealedRecovery, exact original capture/readback executor, exact receipt release and RecoveryFileControls; do not use a plaintext in-memory storage adapter that can silently write browser storage.",
+    "Actor-scoped encrypted slot can refer to a different listing. Compare target and expose deliberate original-target navigation; never overwrite or authorize from presence.",
+    "readMixedDraftScreen requires current catalogue before presenting an adopted historical reference screen; readReferenceDraftScreen requires an editable draft and current catalogue. Recovery needs an explicitly authorized mount when current catalogue is unavailable or revision is terminal. Never fall back to ordinary editor or synthesize editable facts.",
+    "page.tsx key currently dereferences catalogue.version. Any nullable current catalogue contract must update entry routes, keys, rendered tests and signed handoff tests together.",
+    "Keep current private boundary and generation/abort guards; current access denial must clear mounted private facts while retaining ciphertext.",
+    "Unsent form navigation remains separate unfinished acceptance, including untouched/prepared/sending/restored/imported variants."
+  ],
+  "nextCheckpoint": [
+    "Wire encrypted draft UI with new versus explicit legacy recovery, same actor and resource boundaries; keep new review in memory.",
+    "Run focused model/rendered and signed HTTP tests for current/historical/terminal/missing-current/access-denied/readback/quota/cancellation/competing-original paths.",
+    "Add actual admin/agent new/legacy draft browser-file/process profiles only after consumer ports; preserve prior creation/successor/ordinary/settings profiles and unchanged CI deadline.",
+    "Then migrate moderation consumers and complete unsent-fact navigation acceptance."
+  ],
+  "fileSha256": {
+    "apps/admin/components/ReferenceDraftEditor.tsx": "1c836714d3f6914fe2e2b447df4bdebe3fe7088e936fbed155743d657b410d2b",
+    "apps/admin/components/ReferenceDraftWorkspace.tsx": "57e516972ccadff988ef064fc0c689a4637052d0b6f1e6701dd88ec1c2e3ebd6",
+    "apps/admin/lib/reference-draft-workspace.ts": "b94b89f87e16e3f32e39ba39d48bb3b2d1481b4ef8d4c03f2322da4cca80595e",
+    "apps/admin/lib/reference-draft-screen.ts": "5911623c7946d8f7a9715098e335eec3f6b495c85d310620c6f28fcb7f035af2",
+    "apps/admin/lib/mixed-draft-screen.ts": "b0b339fbfa211d5aab46d39d04503ce652ae7e682592a8cf0b85b67cc6c4c1dc",
+    "apps/admin/app/drafts/[id]/[revision]/page.tsx": "618ecaf0b871518ec43a08e85aa9a0b1b14fb99792dc3791806f6ca70928bd91",
+    "apps/admin/components/ReferenceCreationWorkspace.tsx": "fe2e1a89ca0ac5b612c9da3d1b4aaf01b454cad5a0eedb831c2178fe283ed5f3",
+    "apps/admin/lib/use-sealed-recovery.ts": "b7c448006da8c39c3065b3c4d12d445cca858f0e8085684f9306d43eb9df038d"
+  },
+  "whole05_7Accepted": false,
+  "billingChanged": false
+}
