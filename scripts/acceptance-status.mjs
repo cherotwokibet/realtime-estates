@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanSqlRevocation552: {
+    path: 'docs/evidence/2026-12-17-recovery552.json',
+    counts: null,
+    commit: '2f0c1261125e7cb70e3043fb06f7bfe9a2472e2f',
+    observedDate: '2026-12-17',
+    environment:
+      'Verified that delayed private floor-plan images are refused after current SQL membership changes. An owned local HTTP relay held genuine authorized image bytes while an owner-admin signed revocation committed. The BFF then returned HTTP 403 and the same author/reviewer document cleared before any lease denial, without a logout notification or late image insertion. Exact membership receipts and signed restoration were checked; fresh authorized views decoded the original image, with attachment/version unchanged and no browser business POST. The new Windows Chrome profile passed 10 checks; the previous six-check native image profile also passed. Linux core 809 plus 4 Windows-only skips, UI 59 and reference integration 36 and all eight exact-source CI jobs passed. Existing profiles and both 20-minute limits remain intact. Pending floor-plan originals still need sealed recovery migration; no physical-device/provider/whole05-7 acceptance. Completion stays 59/97 (61%); all 14 launch gates remain open and billing stays disabled.',
+  },
   privateFloorPlanImages551: {
     path: 'docs/evidence/2026-12-17-recovery551.json',
     counts: null,
@@ -2016,6 +2024,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanSqlRevocation552',
       'privateFloorPlanImages551',
       'referenceStoredReviewImages550',
       'referenceUnsentDeparture549',
