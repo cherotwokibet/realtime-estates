@@ -22,7 +22,7 @@ const reply = (status: number, submissionUncertain = false) =>
     { status, headers },
   );
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
-/** Unmounted default-off loopback candidate. Browser scope/catalogue hints never supply API authority. */
+/** Default-off loopback adapter. Browser scope/catalogue hints never supply API authority. */
 export async function referenceModerationRequest(request: Request): Promise<Response> {
   let config: ReturnType<typeof previewConfiguration>;
   try {

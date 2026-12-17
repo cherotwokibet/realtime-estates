@@ -68,6 +68,9 @@ export async function startReferenceCreationRecoveryPreview(options) {
 export async function startReferenceDraftRecoveryPreview(options) {
   return startOwnedRecoveryPreview(options, false, false, 'draft');
 }
+export async function startReferenceTransitionRecoveryPreview(options) {
+  return startOwnedRecoveryPreview(options, false, false, 'transition');
+}
 async function startOwnedRecoveryPreview(
   options,
   supportConsent,
@@ -77,17 +80,19 @@ async function startOwnedRecoveryPreview(
   if (
     process.env.NODE_ENV === 'production' ||
     options?.policy !==
-      (reference === 'draft'
-        ? 'owned-reference-draft-rehearsal-v1'
-        : reference === 'creation'
-          ? 'owned-reference-creation-rehearsal-v1'
-          : reference
-            ? 'owned-reference-rehearsal-v1'
-            : allocation
-              ? 'owned-allocation-rehearsal-v1'
-              : supportConsent
-                ? 'owned-support-rehearsal-v1'
-                : 'owned-settings-rehearsal-v1') ||
+      (reference === 'transition'
+        ? 'owned-reference-transition-rehearsal-v1'
+        : reference === 'draft'
+          ? 'owned-reference-draft-rehearsal-v1'
+          : reference === 'creation'
+            ? 'owned-reference-creation-rehearsal-v1'
+            : reference
+              ? 'owned-reference-rehearsal-v1'
+              : allocation
+                ? 'owned-allocation-rehearsal-v1'
+                : supportConsent
+                  ? 'owned-support-rehearsal-v1'
+                  : 'owned-settings-rehearsal-v1') ||
     !Number.isInteger(options.port) ||
     options.port < 1024 ||
     options.port > 65535

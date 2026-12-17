@@ -27,6 +27,11 @@ import {
   verifyReferenceDraftRecoveryFixture,
   inspectReferenceDraftRecoveryFixture,
 } from './reference-recovery-fixture.mjs';
+import {
+  initializeReferenceTransitionRecoveryFixture,
+  verifyReferenceTransitionRecoveryFixture,
+  inspectReferenceTransitionRecoveryFixture,
+} from './reference-transition-recovery-fixture.mjs';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const marker = 'owned-disposable-recovery-ledger-v1\n';
 export async function ownedLedgerRoot(root) {
@@ -56,7 +61,7 @@ const closeServer = (s) =>
 export async function startRecoveryLedgerFixture(input) {
   if (
     input.reference !== undefined &&
-    (!['creation', 'successor', 'draft'].includes(input.reference) ||
+    (!['creation', 'successor', 'draft', 'transition'].includes(input.reference) ||
       input.supportConsent === true ||
       input.allocation !== undefined)
   )
@@ -69,7 +74,7 @@ export async function startRecoveryLedgerFixture(input) {
     throw Error('Unsupported owned reference author.');
   if (
     input.referenceAssignment !== undefined &&
-    (!['creation', 'successor', 'draft'].includes(input.reference) ||
+    (!['creation', 'successor', 'draft', 'transition'].includes(input.reference) ||
       input.referenceAuthor !== 'agent' ||
       !['author', 'other-agent'].includes(input.referenceAssignment))
   )
@@ -145,6 +150,7 @@ export async function startRecoveryLedgerFixture(input) {
       if (input.reference === 'successor') await initializeReferenceRecoveryFixture(db);
       if (input.reference === 'creation') await initializeReferenceCreationRecoveryFixture(db);
       if (input.reference === 'draft') await initializeReferenceDraftRecoveryFixture(db);
+      if (input.reference === 'transition') await initializeReferenceTransitionRecoveryFixture(db);
       if (input.allocation === 'successor') {
         const content = {
           title: 'Synthetic allocation predecessor',
@@ -222,6 +228,15 @@ export async function startRecoveryLedgerFixture(input) {
       ).rows[0]?.draft
     )
       throw Error('Owned draft profile cannot be adopted.');
+    if (
+      input.reference !== 'transition' &&
+      (
+        await db.query(
+          "SELECT to_regclass('app_private.owned_reference_transition_rehearsal') IS NOT NULL AS transition",
+        )
+      ).rows[0]?.transition
+    )
+      throw Error('Owned transition profile cannot be adopted.');
     if (input.supportConsent === true) {
       const exists = await db.query(
         "SELECT to_regprocedure('app_api.platform_support_state(uuid)') IS NOT NULL AS installed",
@@ -231,6 +246,7 @@ export async function startRecoveryLedgerFixture(input) {
     if (input.reference === 'successor') await verifyReferenceRecoveryFixture(db);
     if (input.reference === 'creation') await verifyReferenceCreationRecoveryFixture(db);
     if (input.reference === 'draft') await verifyReferenceDraftRecoveryFixture(db);
+    if (input.reference === 'transition') await verifyReferenceTransitionRecoveryFixture(db);
     const selectedSubject = input.referenceAuthor === 'agent' ? 11 : (input.subject ?? 10);
     if (input.referenceAssignment !== undefined) {
       const row = (
@@ -411,15 +427,19 @@ export async function startRecoveryLedgerFixture(input) {
               ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-creation-operations\/[0-9a-f-]+$/.test(
                   path,
                 )
-              : input.reference === 'draft'
-                ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-draft-operations\/[0-9a-f-]+$/.test(
+              : input.reference === 'transition'
+                ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-transition-operations\/[0-9a-f-]+$/.test(
                     path,
                   )
-                : input.allocation
-                  ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                : input.reference === 'draft'
+                  ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-draft-operations\/[0-9a-f-]+$/.test(
                       path,
                     )
-                  : path.startsWith('/v2/staff/company-settings/operations/'));
+                  : input.allocation
+                    ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                        path,
+                      )
+                    : path.startsWith('/v2/staff/company-settings/operations/'));
       if (isWrite) writeRequests++;
       const response = await (support && path.startsWith('/v1/company/')
         ? support(request)
@@ -430,7 +450,7 @@ export async function startRecoveryLedgerFixture(input) {
         // Owned fixture transition only: make the committed original historical before its
         // deliberately lost reply. Runtime callers cannot install a catalogue.
         const advance = queue.then(async () => {
-          if (['creation', 'draft'].includes(input.reference)) {
+          if (['creation', 'draft', 'transition'].includes(input.reference)) {
             const current = (
               await db.query(
                 'SELECT version::text FROM app_private.synthetic_reference_catalogue_current',
@@ -568,6 +588,7 @@ export async function startRecoveryLedgerFixture(input) {
         if (input.reference === 'successor') return inspectReferenceRecoveryFixture(db);
         if (input.reference === 'creation') return inspectReferenceCreationRecoveryFixture(db);
         if (input.reference === 'draft') return inspectReferenceDraftRecoveryFixture(db);
+        if (input.reference === 'transition') return inspectReferenceTransitionRecoveryFixture(db);
         if (input.allocation) {
           const prefix = input.allocation === 'creation' ? 'listing_creation' : 'listing_successor';
           // Prefix is an allowlisted fixture constant, never caller SQL.

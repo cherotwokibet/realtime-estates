@@ -222,3 +222,9 @@ jobs:
           node scripts/verify-reference-transition-browser.mjs admin withdraw
           node scripts/verify-reference-transition-browser.mjs agent withdraw
           node scripts/verify-reference-transition-browser.mjs admin refused
+      - name: Verify encrypted moderation file transfer and full process replacement
+        run: |
+          node scripts/verify-reference-transition-recovery-browser.mjs admin withdraw
+          node scripts/verify-reference-transition-recovery-browser.mjs agent withdraw
+          node scripts/verify-reference-transition-recovery-browser.mjs admin approve
+          node scripts/verify-reference-transition-recovery-browser.mjs admin reject

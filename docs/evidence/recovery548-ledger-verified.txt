@@ -1,0 +1,24 @@
+✔ transition launcher rejects another profile policy, missing author and foreign controls before opening custody (1.2005ms)
+✔ transition resume refuses missing, ordinary and draft profiles and never reseeds an existing ledger (4347.7673ms)
+✖ signed owned moderation receipt survives fresh API/JWKS/SQL objects and current membership/assignment denial without another transition POST (5193.5027ms)
+✔ missing transition marker is not repaired on resume (5347.8965ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 3
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 15284.0132
+
+✖ failing tests:
+
+test at apps\admin\tests\reference-transition-recovery-ledger.test.mjs:82:1
+✖ signed owned moderation receipt survives fresh API/JWKS/SQL objects and current membership/assignment denial without another transition POST (5193.5027ms)
+  Error: Owned transition outcome unavailable.
+      at verifyReferenceTransitionRecoveryFixture (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/reference-transition-recovery-fixture.mjs:180:11)
+      at async startRecoveryLedgerFixture (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/recovery-ledger-preview.mjs:249:43)
+      at async open (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-transition-recovery-ledger.test.mjs:91:17)
+      at async TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/reference-transition-recovery-ledger.test.mjs:132:11)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
