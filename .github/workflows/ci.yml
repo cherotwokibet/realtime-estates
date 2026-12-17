@@ -228,3 +228,9 @@ jobs:
           node scripts/verify-reference-transition-recovery-browser.mjs agent withdraw
           node scripts/verify-reference-transition-recovery-browser.mjs admin approve
           node scripts/verify-reference-transition-recovery-browser.mjs admin reject
+      - name: Verify native unsent property and acknowledgement departure dialogs
+        run: |
+          node scripts/verify-reference-unsent-browser.mjs admin draft
+          node scripts/verify-reference-unsent-browser.mjs agent draft
+          node scripts/verify-reference-unsent-browser.mjs admin author
+          node scripts/verify-reference-unsent-browser.mjs agent author

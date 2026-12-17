@@ -22,6 +22,7 @@ import {
   type SyntheticReferenceTransitionReceipt,
 } from '@realtor/domain';
 import RecoveryFileControls from './RecoveryFileControls.tsx';
+import { useDepartureWarning } from '../lib/use-departure-warning.ts';
 import ReviewImages from './ReviewImages.tsx';
 import PrivateWorkspaceBoundary, { usePrivateWorkspaceClear } from './PrivateWorkspaceBoundary.tsx';
 import ReviewListingVideo from './ReviewListingVideo.tsx';
@@ -144,6 +145,8 @@ function ReferenceReview(props: WorkspaceProps) {
   const original = recovery.pending
     ? referenceTransitionRecoveryOriginal(recovery.pending)
     : (received?.original ?? null);
+  const unsent = !original && !received && (reason.length > 0 || ack);
+  useDepartureWarning(unsent);
   const targetConflict =
     !!original &&
     (original.listingId !== props.scope.listingId ||
@@ -490,6 +493,9 @@ function ReferenceReview(props: WorkspaceProps) {
             Return to draft recovery
           </a>
         </p>
+      )}
+      {unsent && (
+        <p role="status">These edits have not been sent. Leaving this page may discard them.</p>
       )}
       <h2>Complete private content</h2>
       <dl className="reference-review-facts">

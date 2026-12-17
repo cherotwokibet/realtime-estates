@@ -25,6 +25,7 @@ import {
 } from '../lib/reference-draft-workspace.ts';
 import { useSealedRecovery } from '../lib/use-sealed-recovery.ts';
 import RecoveryFileControls from './RecoveryFileControls.tsx';
+import { useDepartureWarning } from '../lib/use-departure-warning.ts';
 import { createPrivateRecoveryClient } from '../lib/private-recovery-client.ts';
 import {
   buildReferenceDraftRecoveryOriginal,
@@ -91,8 +92,7 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
     [needsRefresh, setNeedsRefresh] = useState(false),
     [message, setMessage] = useState('Checking encrypted and legacy draft originals...');
   const alive = useRef(true),
-    flight = useRef(false),
-    safeToLeave = useRef(false);
+    flight = useRef(false);
   useEffect(() => {
     alive.current = true;
     return () => {
@@ -164,18 +164,26 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
     !props.client ||
     props.editingDisabled === true ||
     !catalogue;
-  safeToLeave.current =
-    recovery.ready && !recovery.busy && !working && legacy === 'empty' && !pending && !prepared;
-  useEffect(() => {
-    const leave = (event: BeforeUnloadEvent) => {
-      if (!safeToLeave.current) {
-        event.preventDefault();
-        event.returnValue = '';
-      }
-    };
-    window.addEventListener('beforeunload', leave);
-    return () => window.removeEventListener('beforeunload', leave);
-  }, []);
+  const fingerprint = (value: DraftForm, selection: ListingReferenceSelection) =>
+    JSON.stringify({
+      form: value,
+      catalogueVersion: selection.catalogueVersion,
+      location: selection.location,
+      amenityIds: [...selection.amenityIds].sort(),
+    });
+  const baseline = useRef(fingerprint(draftToForm(props.content), initialSelection));
+  const unsent = !pending && !received && fingerprint(form, selected) !== baseline.current;
+  useDepartureWarning(
+    unsent ||
+      !(
+        recovery.ready &&
+        !recovery.busy &&
+        !working &&
+        legacy === 'empty' &&
+        !pending &&
+        !prepared
+      ),
+  );
   const choose = (kind: 'countyId' | 'localityId' | 'neighbourhoodId', value: string) =>
     setSelected((old) => ({
       ...old,
@@ -361,6 +369,9 @@ export default function ReferenceDraftEditor(props: ReferenceDraftEditorProps) {
   return (
     <section className="draft-panel" aria-label="Reference draft editor">
       <h2>Property, location and amenities</h2>
+      {unsent && (
+        <p role="status">These edits have not been sent. Leaving this page may discard them.</p>
+      )}
       {props.editingDisabled && (
         <p role="status">
           Fresh editing is unavailable for this saved snapshot. Retained original recovery remains
