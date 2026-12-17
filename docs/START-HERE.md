@@ -1,3 +1,15 @@
+## Checkpoint 552 local verification - 17 December 2026 EAT
+
+Extended the owned Windows native floor-plan browser harness with explicit --membership-revocation mode. The local HTTP relay forwards only genuine signed API GET replies, bounds reads to10MiB and buffers an authorized image for at most10seconds. No browser interception, fabricated image/status, privileged SQL mutation or synthetic logout event. Maintained owner-admin membership commands and exact immutable receipt GETs deactivate/restore the assigned author and a separately promoted reviewer while preserving last-admin safeguards.
+
+New actual compiled Chrome profile passed10groups: genuine supervised PNG preparation/SQL attachment; both documents begin with successful signed leases and held200 image bytes matching stored SHA/length; committed membership loss rejects unchanged JWT; releasing old bytes yields current BFF403 before any lease denial, clears the same document and inserts no late image; signed restoration plus fresh render decodes original bytes. Attachment/revision remain immutable, zero browser business POSTs. Existing default notification-clear profile6groups also passed; focusedfloor12 and planner14 passed. Linux native/physical-device/provider acceptance unverified. Application source is unchanged from551; previous Windows813core/59UI baseline was not rerun locally in552. Exact-source CI will verify current Linux suites.
+
+Next collect exact-source CI, proof/index235 and publish owner-private dashboard453 preserving1192notes/manual27. Keep every previous profile/deadline, billing disabled/vendoroldlive/474APK.59/97(61%),all14gates open. Next553 audit evidence/recovery552-next-floor-plan-originals-audit.json identifies legacy plaintext pending floor-plan originals and missing sealed recovery kinds; no encrypted migration or UI port is claimed.
+
+## Checkpoint 552 started - 17 December 2026 EAT
+
+Clean00552ab with verified product2d7a835/dashboard452. Extend only the explicitly owned Windows floor-plan browser rehearsal with a labelled genuine-byte HTTP relay and maintained signed membership changes. Prove current SQL revocation during author/reviewer image IO clears the same document without logout notification, late image insertion or attachment/revision mutation; verify explicit signed restoration. Preserve default551profile, supervisor admission, last-admin safeguards, existing CI profiles/deadlines and1192prior browsernotes/manual27. No vendor/live/provider/billing/physical-device changes;59/97(61%),all14gates open.
+
 ## Checkpoint 551 published and preserved - 17 December 2026 EAT
 
 Product 2d7a835766de77f709672458bfbf4c9cf1c3bbf8 passed all eight CI50037885352 jobs. Private floor-plan author/reviewer reads now work through the Next adapter that removes Content-Length. The BFF supplies an exact validated byte count; browser reads retain saved length/SHA checks and reject missing/conflicting counts, partial/range/encoded/corrupt bytes. Typed image access denial clears the private boundary.

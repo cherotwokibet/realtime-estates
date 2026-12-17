@@ -1,0 +1,31 @@
+{
+  "checkpoint": 552,
+  "auditedSource": "working552-after00552ab",
+  "nextCheckpoint": 553,
+  "finding": "Floor-plan image revocation is now exercised, but pending floor-plan preparation/attachment originals still use the legacy plaintext sessionStorage adapter. They are not yet consumers of the shared sealed recovery controller.",
+  "evidence": [
+    "apps/admin/lib/floor-plan-session.ts floorPlanSession.write JSON.stringify(scope,command,outcome,receipt) then store.setItem",
+    "apps/admin/lib/floor-plan-original-key.ts synthetic-floor-plan-original-v1 listing slot",
+    "apps/admin/components/FloorPlanWorkspace.tsx constructs legacy adapter with window.sessionStorage",
+    "apps/admin/lib/private-recovery-contract.ts RecoveryKind allowlist currently omits floor-plan preparation/attachment",
+    "apps/admin/lib/reference-draft-sealed-migration.ts prior guarded migration pattern"
+  ],
+  "nextActions": [
+    "Define complete strictly validated floor-plan preparation/attachment recovery originals with stable requestId/operationId mapping and exact scope/version; never persist image bytes or invent an unavailable original input fingerprint.",
+    "Add explicit default-off shared recovery kind/authority validation and owned migration that proves sealed readback before removing the exact legacy entry. Unknown/refused/uncertain originals remain locked until exact authorized outcome checks.",
+    "Retain native supervisor bounds, explicit upload/attach semantics, GET-only uncertain preparation recovery and no automatic replay. Preserve all legacy cross-operation barriers until full consumer port verification.",
+    "Test malformed/foreign/corrupt originals, exact replacement, storage failure, current authority denial and encrypted-only persistence. Record contract/foundation verification separately from mounted UI/native browser acceptance.",
+    "Then port FloorPlanWorkspace and preparation-to-attachment handoff to the sealed controller, verifying actual lost replies, denial clearing and fresh authorized recovery."
+  ],
+  "notVerified": [
+    "sealed floor-plan original contract",
+    "floor-plan legacy plaintext migration",
+    "mounted sealed floor-plan capture/recovery",
+    "arbitrary SPA/history interception",
+    "refusal-proof file persistence",
+    "managed provider/physical device/operator/cutover"
+  ],
+  "acceptedTasks": 59,
+  "acceptedReleaseGates": 0,
+  "billingChanged": false
+}

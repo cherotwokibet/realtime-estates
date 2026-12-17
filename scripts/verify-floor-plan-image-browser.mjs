@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
+import { createServer as createHttpServer } from 'node:http';
 import { mkdtemp, mkdir, access, readFile, readdir, lstat, unlink, rmdir } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -17,22 +18,31 @@ assert.equal(
   'win32',
   'Supervised Windows fixture required; no silent native skip.',
 );
-assert.equal(process.argv.length, 2);
+const revocation = process.argv[2] === '--membership-revocation';
+assert.ok(process.argv.length === 2 || (process.argv.length === 3 && revocation));
 assert.ok(process.env.REALTOR_TEST_POWERSHELL, 'Explicit installed PowerShell required.');
 await access(process.env.REALTOR_TEST_POWERSHELL);
 const sourceRoot = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(join(tmpdir(), 'realtor-floor-browser551-'));
+const root = await mkdtemp(
+  join(tmpdir(), revocation ? 'realtor-floor-browser552-' : 'realtor-floor-browser551-'),
+);
 let fixture,
   next,
   chrome,
   socket,
   session,
   serial = 0,
-  origin;
+  origin,
+  relay,
+  apiOrigin;
+let armed = false,
+  held = null,
+  releaseHeld = () => {};
 const pending = new Map(),
   checks = [],
   wire = [],
-  mutations = [];
+  mutations = [],
+  revocationEvidence = [];
 async function until(fn, label, ms = 45000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -78,7 +88,7 @@ async function startNext(actor, p) {
         NEXT_TELEMETRY_DISABLED: '1',
         TENANT_SLUG: 'realtime-estates',
         STAFF_PREVIEW_MODE: 'synthetic',
-        STAFF_PREVIEW_API_ORIGIN: fixture.origin,
+        STAFF_PREVIEW_API_ORIGIN: apiOrigin ?? fixture.origin,
         STAFF_PREVIEW_TOKEN: fixture.floorPlanStaff[actor].bearerToken,
         STAFF_PREVIEW_INSTANCE: instance,
         STAFF_PREVIEW_REFERENCE: 'synthetic-reference-draft-v1',
@@ -131,8 +141,73 @@ try {
     floorPlanReferenceJourney: 'synthetic-floor-plan-reference-journey-v1',
     referenceModerationMode: 'synthetic-reference-transition-v1',
     referencePublicMode: 'synthetic-reference-public-v1',
+    ...(revocation ? { staffMembershipMode: 'synthetic-existing-members-v1' } : {}),
   });
   assert.equal(fixture.nativeFloorPlan, true);
+  if (revocation) {
+    // An explicitly owned transport buffer, not an intercepted browser request
+    // or fabricated API reply. Business mutations use the original signed API.
+    relay = createHttpServer(async (incoming, outgoing) => {
+      try {
+        if (incoming.method !== 'GET') {
+          outgoing.writeHead(405);
+          outgoing.end();
+          return;
+        }
+        const headers = new Headers();
+        for (const name of ['authorization', 'x-revision-version']) {
+          const value = incoming.headers[name];
+          if (typeof value === 'string') headers.set(name, value);
+        }
+        const response = await fetch(fixture.origin + incoming.url, {
+          headers,
+          redirect: 'error',
+          cache: 'no-store',
+          signal: AbortSignal.timeout(15000),
+        });
+        assert.ok(!response.headers.has('content-encoding'));
+        const chunks = [];
+        let total = 0;
+        for await (const chunk of response.body ?? []) {
+          total += chunk.byteLength;
+          assert.ok(total <= 10485760);
+          chunks.push(Buffer.from(chunk));
+        }
+        const body = Buffer.concat(chunks, total);
+        if (armed && response.status === 200 && /\/floor-plan-image(?:s)?\//.test(incoming.url)) {
+          armed = false;
+          held = {
+            path: incoming.url,
+            status: response.status,
+            bytes: body.length,
+            sha256: createHash('sha256').update(body).digest('hex'),
+          };
+          const captured = held;
+          await new Promise((resolve) => {
+            const timer = setTimeout(() => {
+              captured.expired = true;
+              resolve();
+            }, 10000);
+            releaseHeld = () => {
+              captured.releasedByOwner = true;
+              clearTimeout(timer);
+              resolve();
+            };
+          });
+        }
+        const copied = Object.fromEntries(response.headers);
+        delete copied['transfer-encoding'];
+        outgoing.writeHead(response.status, copied);
+        outgoing.end(body);
+      } catch {
+        if (!outgoing.headersSent) outgoing.writeHead(502);
+        outgoing.end();
+      }
+    });
+    relay.listen(0, '127.0.0.1');
+    await once(relay, 'listening');
+    apiOrigin = `http://127.0.0.1:${relay.address().port}`;
+  }
   const api = new RealtorApiClient({
     baseUrl: fixture.origin,
     allowLoopbackHttp: true,
@@ -264,7 +339,11 @@ try {
         mutations.push({ path: u.pathname, method: m.params.request.method });
     } else if (m.method === 'Network.responseReceived') {
       const u = new URL(m.params.response.url);
-      if (u.origin === origin && u.pathname.includes('/floor-plan-images/'))
+      if (
+        u.origin === origin &&
+        (u.pathname.includes('/floor-plan-images/') ||
+          u.pathname === '/api/private-workspace/lease/staff')
+      )
         wire.push({
           path: u.pathname,
           status: m.params.response.status,
@@ -285,6 +364,131 @@ try {
   await send('Page.enable');
   await send('Runtime.enable');
   await send('Network.enable');
+  const memberId = fixture.floorPlanStaff.agent.actorId;
+  async function changeMembership(role, active) {
+    const current = await api.getStaffMembership(memberId, admin);
+    const command = {
+      policy: 'staff-membership-command-v1',
+      operationId: randomUUID(),
+      memberId,
+      expectedVersion: current.version,
+      requestedRole: role,
+      active,
+      reason: 'Owned synthetic floor-plan revocation rehearsal.',
+    };
+    const receipt = await api.saveStaffMembership(command, admin);
+    assert.equal(receipt.outcome, 'applied');
+    assert.deepEqual(await api.getStaffMembershipOperation(command.operationId, admin), receipt);
+    const after = await api.getStaffMembership(memberId, admin);
+    assert.equal(after.active, active);
+    assert.equal(after.role, role);
+    assert.equal(after.version, receipt.version);
+    return receipt;
+  }
+  async function verifyRevocation(path, audience, role) {
+    const snapshot = await api.getFloorPlan(fixture.listingId, 1, admin);
+    const start = wire.length;
+    held = null;
+    armed = true;
+    await send('Page.navigate', { url: origin + path });
+    await until(() => held !== null, audience + ' genuine image held by owned relay');
+    await until(
+      () => evaluate('!!document.querySelector(\'[aria-label="Private floor plan"]\')'),
+      audience + ' current private lease ready',
+    );
+    assert.equal(held.status, 200);
+    assert.equal(held.bytes, prepared.bytes);
+    assert.equal(held.sha256, prepared.sha256);
+    assert.ok(
+      wire
+        .slice(start)
+        .some((r) => r.path === '/api/private-workspace/lease/staff' && r.status === 200),
+    );
+    await evaluate('globalThis.__floor552Document=crypto.randomUUID()');
+    const marker = await evaluate('globalThis.__floor552Document');
+    checks.push(
+      audience +
+        ' real authorized upstream image is fully read and hash/length checked in an explicitly owned HTTP relay while the current document has a successful signed lease. No browser interception or reply fabrication.',
+    );
+    const deactivation = await changeMembership(role, false);
+    await assert.rejects(
+      () => api.getCurrentStaffSessionV2(options),
+      (e) => e.status === 403,
+    );
+    checks.push(
+      audience +
+        ' owner-admin signed membership deactivation commits and exact immutable receipt GET matches; unchanged credential is now refused by current SQL. Last-admin safeguards remain intact.',
+    );
+    releaseHeld();
+    assert.equal(held.releasedByOwner, true);
+    assert.ok(!held.expired);
+    await until(
+      () =>
+        evaluate(
+          "document.body.innerText.includes('Private view closed') && document.querySelectorAll('img,input').length===0",
+        ),
+      audience + ' image-denial driven clear',
+    );
+    assert.equal(await evaluate('globalThis.__floor552Document'), marker);
+    const events = wire.slice(start),
+      denied = events.findIndex((r) => r.path.includes('/floor-plan-images/') && r.status === 403);
+    assert.ok(denied >= 0, 'Current BFF image denial required.');
+    assert.ok(
+      !events
+        .slice(0, denied)
+        .some((r) => r.path === '/api/private-workspace/lease/staff' && r.status >= 400),
+      'A prior lease denial must not substitute for image-driven clear.',
+    );
+    assert.deepEqual(await api.getFloorPlan(fixture.listingId, 1, admin), snapshot);
+    checks.push(
+      audience +
+        ' releasing genuine old bytes produces a current BFF403 after its authority recheck; same document clears without a logout event or preceding lease denial, and no late image is inserted. Attachment/version are immutable.',
+    );
+    const restoration = await changeMembership(role, true);
+    await send('Page.navigate', { url: origin + path });
+    await until(
+      () =>
+        evaluate(
+          '(()=>{const i=document.querySelector(\'[aria-label="Saved private floor plan"] img\');return !!i&&i.complete&&i.naturalWidth===256&&i.naturalHeight===256})()',
+        ),
+      audience + ' fresh restored image',
+    );
+    const restored = await evaluate(
+      "(async()=>{const b=await(await fetch(document.querySelector('[aria-label=\"Saved private floor plan\"] img').src)).arrayBuffer();return {bytes:b.byteLength,sha:[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(v=>v.toString(16).padStart(2,'0')).join('')}})()",
+    );
+    assert.equal(restored.bytes, prepared.bytes);
+    assert.equal(restored.sha, prepared.sha256);
+    assert.deepEqual(await api.getFloorPlan(fixture.listingId, 1, admin), snapshot);
+    revocationEvidence.push({
+      audience,
+      role,
+      originalApiImage: {
+        path: held.path,
+        status: held.status,
+        bytes: held.bytes,
+        sha256: held.sha256,
+      },
+      bffImageStatus: events[denied].status,
+      precedingLeaseDenied: false,
+      releasedBeforeBufferDeadline: !held.expired,
+      documentChangedBeforeClear: false,
+      deactivation: {
+        operationId: deactivation.operationId,
+        version: deactivation.version,
+        outcome: deactivation.outcome,
+      },
+      restoration: {
+        operationId: restoration.operationId,
+        version: restoration.version,
+        outcome: restoration.outcome,
+      },
+      unchangedAttachmentVersion: snapshot.version,
+    });
+    checks.push(
+      audience +
+        ' signed membership restoration is confirmed by exact receipt; a fresh authorized document decodes original bytes with matching SHA/length and unchanged attachment/version. No browser business POST.',
+    );
+  }
   async function verifyImage(path, audience) {
     await send('Page.navigate', { url: origin + path });
     await until(
@@ -299,7 +503,7 @@ try {
     );
     assert.equal(data.bytes, prepared.bytes);
     assert.equal(data.sha256, prepared.sha256);
-    const response = wire.at(-1);
+    const response = wire.findLast((r) => r.path.includes('/floor-plan-images/'));
     assert.equal(response.status, 200);
     assert.equal(response.standardLength, null);
     assert.equal(response.boundedLength, String(prepared.bytes));
@@ -329,7 +533,9 @@ try {
     );
     await evaluate('globalThis.__floor551Channel.close()');
   }
-  await verifyImage(`/drafts/${fixture.listingId}/1/floor-plan`, 'Assigned author');
+  if (revocation)
+    await verifyRevocation(`/drafts/${fixture.listingId}/1/floor-plan`, 'Assigned author', 'agent');
+  else await verifyImage(`/drafts/${fixture.listingId}/1/floor-plan`, 'Assigned author');
   const before = await api.getRevisionProtocolV3(fixture.listingId, 1, options);
   assert.equal(
     (
@@ -367,8 +573,20 @@ try {
     options,
   );
   await api.getReviewFloorPlan(fixture.listingId, 1, submitted.revisionVersion, admin);
-  await startNext('admin', p);
-  await verifyImage(`/reviews/${fixture.listingId}/1/floor-plan`, 'Current admin reviewer');
+  if (revocation) {
+    await changeMembership('admin', true);
+    // A separate owner admin remains active; no last-admin or self-revocation bypass.
+    await startNext('agent', p);
+    await verifyRevocation(
+      `/reviews/${fixture.listingId}/1/floor-plan`,
+      'Promoted current admin reviewer',
+      'admin',
+    );
+    await changeMembership('agent', true);
+  } else {
+    await startNext('admin', p);
+    await verifyImage(`/reviews/${fixture.listingId}/1/floor-plan`, 'Current admin reviewer');
+  }
   const after = await api.getReviewFloorPlan(
     fixture.listingId,
     1,
@@ -383,14 +601,22 @@ try {
   );
   console.log(
     JSON.stringify({
-      policy: 'owned-next-supervised-floor-plan-browser-v1',
+      policy: revocation
+        ? 'owned-next-supervised-floor-plan-sql-revocation-browser-v1'
+        : 'owned-next-supervised-floor-plan-browser-v1',
       platform: process.platform,
       browser: (await send('Browser.getVersion', {}, null)).product,
       tests: checks,
       nativeFloorPreparationVerified: true,
       actualCompiledAuthorAndReviewerImagesVerified: true,
-      sameDocumentAccountNotificationClearVerified: true,
-      signedSqlMembershipRevocationVerified: false,
+      sameDocumentAccountNotificationClearVerified: !revocation,
+      signedSqlMembershipRevocationVerified: revocation,
+      ownedGenuineHttpBufferingUsed: revocation,
+      imageDenialPrecedesLeaseDenialVerified: revocation,
+      explicitSignedRestorationVerified: revocation,
+      ...(revocation
+        ? { revocationEvidence, syntheticLogoutNotificationUsed: false, bufferDeadlineMs: 10000 }
+        : {}),
       propertyAndPhotoMetadataSeeded: true,
       networkInterceptionUsed: false,
       managedProviderVerified: false,
@@ -405,12 +631,17 @@ try {
     } catch {}
   throw error;
 } finally {
+  releaseHeld();
   if (socket?.readyState === WebSocket.OPEN) {
     await send('Browser.close', {}, null).catch(() => {});
     socket.close();
   }
   await stop(chrome);
   await stop(next);
+  if (relay) {
+    relay.closeAllConnections();
+    await new Promise((resolve) => relay.close(resolve));
+  }
   await fixture?.close();
   for (const p of pending.values()) {
     clearTimeout(p.timer);
