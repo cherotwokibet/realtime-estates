@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceTransitionUi547: {
+    path: 'docs/evidence/2026-12-17-recovery547.json',
+    counts: null,
+    commit: 'edd12eee8cda78a8b4881cddcfa0993d6fd3d700',
+    observedDate: '2026-12-17',
+    environment:
+      'All eight exact-source CI49935620522 jobs passed. Author/reviewer consumers use encrypted originals, complete readback, exact receipt recovery, explicit identical replay, authenticated refusal settlement and file controls. Raw moderation/catalogue denials clear before parse; reviewer loader checks stable currentadmin lease. Explicit legacy refused migration preserves intent for recheck without promoting old flags to proof. Five actual compiled Next/signed API/JWKS/PGlite browser profiles28checks passed on Windows and Linux: fresh admin/agent withdrawal; reviewer encrypted-file import and explicit approval/rejection replay with lost reply/reload/exact receipt; imported stale refusal explicit settlement preserving a competing saved result. Reviewer profiles do not establish fresh approval with real image bytes. Windows801core/59UI, Linux797plus4Windows-only skips/59UI, reference36 and SDK359 passed. All previous profiles and PostgreSQL75 preserved; runtime1042.032118seconds within unchanged20minutes. Separate bounded20-minute browser job gates verify. Full moderation tab/process transfer, proof-file persistence, fresh reviewer images and unsent navigation remain open. No provider/native/crash/operator/cutover or whole05-7 acceptance.',
+  },
   referenceTransitionRefusal546: {
     path: 'docs/evidence/2026-12-16-recovery546.json',
     counts: null,
@@ -1976,6 +1984,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceTransitionUi547',
       'referenceTransitionRefusal546',
       'referenceTransitionFoundation545',
       'referenceDraftProcess544',
