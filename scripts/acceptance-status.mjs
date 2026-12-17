@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanImages551: {
+    path: 'docs/evidence/2026-12-17-recovery551.json',
+    counts: null,
+    commit: '2d7a835766de77f709672458bfbf4c9cf1c3bbf8',
+    observedDate: '2026-12-17',
+    environment:
+      'Private floor plans now render for both author and reviewer through compiled Next, while preserving saved byte-count and SHA checks. The BFF supplies an exact count after checking stored bytes and current metadata; missing, conflicting, partial, encoded and corrupt images are refused. A denied image clears the private workspace. A Windows Chrome rehearsal passed six checks using a real synthetic PNG processed by the existing supervised worker, followed by signed SQL attachment and decoded author/reviewer images. Both views cleared and revoked image URLs on account notification; this is not SQL membership-revocation or physical-device evidence. Windows admin 813, Linux 809 plus four Windows-only skips, UI 59, reference 36 and all eight exact-source CI jobs passed. All prior browser/runtime profiles and both 20-minute limits are preserved. Completion stays 59 of 97 tasks (61%); all 14 launch gates remain open. Billing stays disabled.',
+  },
   referenceStoredReviewImages550: {
     path: 'docs/evidence/2026-12-17-recovery550.json',
     counts: null,
@@ -2008,6 +2016,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanImages551',
       'referenceStoredReviewImages550',
       'referenceUnsentDeparture549',
       'referenceTransitionProcess548',
