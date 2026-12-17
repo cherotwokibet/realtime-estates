@@ -1,4 +1,9 @@
 import {
+  floorPlanRecoveryOriginal,
+  type FloorPlanRecoveryOriginal,
+} from './floor-plan-sealed-original.ts';
+import { validatePreparedFloorPlan, validateFloorPlanAttachmentRecord } from '@realtor/domain';
+import {
   referenceTransitionRecoveryOriginal,
   type ReferenceTransitionRecoveryOriginal,
 } from './reference-transition-sealed-original.ts';
@@ -53,6 +58,7 @@ import {
   type ListingReportDecisionCommand,
 } from '@realtor/domain';
 export type RecoveryKind =
+  | 'floor-plan'
   | 'reference-transition'
   | 'reference-draft'
   | 'reference-creation'
@@ -67,6 +73,7 @@ export type RecoveryKind =
   | 'capture-admin'
   | 'capture-agent';
 export type RecoveryCommand =
+  | FloorPlanRecoveryOriginal
   | ReferenceTransitionRecoveryOriginal
   | ReferenceDraftRecoveryOriginal
   | ReferenceCreationRecoveryOriginal
@@ -137,6 +144,7 @@ export function recoveryId(value: unknown): string {
 export function recoveryKind(value: unknown): RecoveryKind {
   if (
     ![
+      'floor-plan',
       'reference-successor',
       'reference-creation',
       'reference-draft',
@@ -174,6 +182,7 @@ export function sameRecoveryScope(a: RecoveryScope, b: RecoveryScope) {
 }
 export function recoveryCommand(kind: RecoveryKind, input: unknown): RecoveryCommand {
   recoveryKind(kind);
+  if (kind === 'floor-plan') return floorPlanRecoveryOriginal(input);
   if (kind === 'reference-transition') {
     const original = referenceTransitionRecoveryOriginal(input);
     if (new TextEncoder().encode(JSON.stringify(original)).byteLength > recoveryLimits(kind).plain)
@@ -259,6 +268,14 @@ export function recoveryReceipt(
   receipt: unknown,
 ) {
   const command = recoveryCommand(kind, input);
+  if (kind === 'floor-plan') {
+    const original = floorPlanRecoveryOriginal(command);
+    if (original.command.policy === 'synthetic-floor-plan-preparation-command-v1')
+      return validatePreparedFloorPlan(receipt, original.command);
+    const record = validateFloorPlanAttachmentRecord(receipt, original.command);
+    if (record.actorId !== scope.actorId) throw Error('Receipt actor changed.');
+    return record;
+  }
   if (kind === 'reference-transition') {
     const original = referenceTransitionRecoveryOriginal(command);
     return validateSyntheticReferenceTransitionReceipt(

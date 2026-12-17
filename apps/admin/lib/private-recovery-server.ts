@@ -1,3 +1,4 @@
+import { floorPlanRecoveryOriginal } from './floor-plan-sealed-original.ts';
 import {
   issueTransitionRefusal,
   confirmTransitionRefusal,
@@ -81,6 +82,13 @@ export async function privateRecoveryRequest(
     ['execute-transition', 'settle-refusal'].includes(action) &&
     env.PRIVATE_RECOVERY_REFERENCE_TRANSITION_EXECUTION_MODE !==
       'synthetic-reference-transition-execution-v1'
+  )
+    return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
+  if (
+    kind === 'floor-plan' &&
+    (env.PRIVATE_RECOVERY_FLOOR_PLAN_MODE !== 'synthetic-floor-plan-original-v1' ||
+      env.STAFF_PREVIEW_REFERENCE !== 'synthetic-reference-draft-v1' ||
+      env.STAFF_PREVIEW_FLOOR_PLAN !== 'synthetic-private-floor-plan-v1')
   )
     return reply(503, { error: 'RECOVERY_UNAVAILABLE' });
   const captureRole =
@@ -184,12 +192,15 @@ export async function privateRecoveryRequest(
     const options = { bearerToken: config.bearerToken, signal, timeoutMs: 5000 };
     const initial = await client.getCurrentStaffAccessLeaseV2(options);
     const expectedRole =
+      kind === 'floor-plan' ||
       kind === 'reference-successor' ||
       kind === 'reference-creation' ||
       kind === 'reference-draft' ||
       kind === 'reference-transition'
         ? initial.role
         : (captureRole ?? 'admin');
+    if (kind === 'floor-plan' && !['admin', 'agent'].includes(initial.role))
+      return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     if (initial.role !== expectedRole || (captureActorId && initial.actorId !== captureActorId))
       return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
     const input = recoveryObject(
@@ -320,6 +331,25 @@ export async function privateRecoveryRequest(
         if (protocol.protocol !== 'synthetic-reference-v1')
           return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
       }
+      const final = await client.getCurrentStaffAccessLeaseV2(options);
+      if (
+        final.role !== current.role ||
+        final.actorId !== current.actorId ||
+        final.tenantId !== current.tenantId ||
+        Date.now() >= Date.parse(final.expiresAt)
+      )
+        return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
+    }
+    if (kind === 'floor-plan' && action !== 'check') {
+      const original = floorPlanRecoveryOriginal(action === 'seal' ? input.command : value);
+      await client.getStaffListingV2(original.listingId, options);
+      const protocol = await client.getRevisionProtocolV3(
+        original.listingId,
+        original.command.revision,
+        options,
+      );
+      if (protocol.protocol !== 'synthetic-reference-v1')
+        return reply(403, { error: 'RECOVERY_UNAVAILABLE' });
       const final = await client.getCurrentStaffAccessLeaseV2(options);
       if (
         final.role !== current.role ||

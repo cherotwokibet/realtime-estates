@@ -1,0 +1,54 @@
+
+> @realtor/admin@0.1.0 test:reference-integration
+> npm run build --workspace=@realtor/api && tsc -p tsconfig.tests.json && node --conditions=react-server --test integration-tests/reference-draft-flow.test.mjs integration-tests/reference-moderation-flow.test.mjs integration-tests/revision-protocol-flow.test.mjs integration-tests/reference-submission-flow.test.mjs integration-tests/listing-video-flow.test.mjs integration-tests/listing-video-publication-flow.test.mjs integration-tests/reference-sealed-recovery-flow.test.mjs integration-tests/reference-creation-sealed-flow.test.mjs integration-tests/reference-draft-sealed-flow.test.mjs integration-tests/reference-transition-sealed-flow.test.mjs integration-tests/reference-transition-refusal-flow.test.mjs
+
+
+> @realtor/api@0.1.0 build
+> tsc -p tsconfig.json
+
+✔ author loader/BFF/client/retained model connect signed video save, lost reply, reload, GET original and fresh removal (42402.9508ms)
+✔ post-save access loss stays uncertain while all BFF reads and originals use current signed scope (30879.6194ms)
+✔ signed reviewer and anonymous public video routes compose through JWKS and restricted SQL without provider requests (45734.1645ms)
+✔ video publication default is unavailable and unsupported startup mode is rejected (29637.8418ms)
+✔ non-null signed reviewer selection freezes on approval and remains anonymous public metadata (13148.4228ms)
+✔ signed sealed reference creation (admin): nonexistent target, canonical migration, lost committed composite reply and exact GET release (43911.3737ms)
+✔ signed sealed reference creation (agent): nonexistent target, canonical migration, lost committed composite reply and exact GET release (34168.8589ms)
+▶ mounted reference flow through browser adapter, BFF, SDK, API and restricted SQL retains originals
+  ✔ fresh initial mount facts come from exact authorized API workspace and catalogue (40.8818ms)
+  ✔ lost committed response leaves retained uncertain original and exactly one upstream save (159.1991ms)
+  ✔ restore after catalogue activation uses original historical version and performs no write (185.6244ms)
+  ✔ rotated actor and revoked membership cannot recover or replace an original (146.0596ms)
+  ✔ restored current access recovers original, explicit clear permits fresh workspace version (283.8271ms)
+✔ mounted reference flow through browser adapter, BFF, SDK, API and restricted SQL retains originals (38545.8142ms)
+✔ signed sealed draft recovery (admin):  historical catalogue migration, lost applied reply, fresh store and exact GET release use real HTTP authority without extra writes (45501.7125ms)
+✔ signed sealed draft recovery (agent):  historical catalogue migration, lost applied reply, fresh store and exact GET release use real HTTP authority without extra writes (33547.98ms)
+▶ unmounted moderation browser adapter through BFF/SDK/API/restricted SQL preserves original decisions
+  ✔ exact private read and one committed submission with lost browser acknowledgement remain uncertain (743.3505ms)
+  ✔ browser recovery posts the original body only to BFF while every upstream recovery request is GET (277.0563ms)
+  ✔ historical catalogue refetch and admin review preserve original facts after catalogue activation (622.3239ms)
+  ✔ operational change makes displayed review stale and exact refreshed approval preserves pause (422.7645ms)
+  ✔ original approval GET settles only exact verified result and preserves approved historical snapshot (375.7064ms)
+  ✔ revoked current membership and actor rotation deny original recovery without sending another transition (132.2428ms)
+✔ unmounted moderation browser adapter through BFF/SDK/API/restricted SQL preserves original decisions (40910.9918ms)
+✔ signed reference recovery (admin):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (50754.0455ms)
+✔ signed reference recovery (agent):  historical catalogue migration, lost composite reply, fresh store and exact GET release use real HTTP authority without extra writes (29786.325ms)
+✔ author loader and retained browser adapter connect signed withdrawal/recovery/resubmission; incomplete photos refuse without mutation (36172.2218ms)
+✔ signed refusal settlement admin/approve/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (37356.1685ms)
+✔ signed refusal settlement admin/reject/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (9206.2823ms)
+✔ signed refusal settlement admin/withdraw/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (7908.845ms)
+✔ signed refusal settlement agent/withdraw/known-conflict: exact encrypted intent, real SQL outcome and no settlement POST (7899.9646ms)
+✔ signed refusal settlement admin/approve/applied-lost-reply: exact encrypted intent, real SQL outcome and no settlement POST (5828.9871ms)
+✔ signed encrypted transition admin/approve: historical migration, lost applied reply and exact terminal GET release (13405.3938ms)
+✔ signed encrypted transition admin/reject: historical migration, lost applied reply and exact terminal GET release (7672.1412ms)
+✔ signed encrypted transition admin/withdraw: historical migration, lost applied reply and exact terminal GET release (8800.874ms)
+✔ signed encrypted transition agent/withdraw: historical migration, lost applied reply and exact terminal GET release (7598.9646ms)
+✔ server-only protocol context uses signed HTTP authority and follows explicit persisted adoption (9523.2317ms)
+✔ mixed-row server handoff crosses signed HTTP before adoption and preserves saved IDs plus read-only pending recovery (6703.0604ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 117334.3306

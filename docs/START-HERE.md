@@ -1,3 +1,7 @@
+## Checkpoint 553 started - 17 December 2026 EAT
+
+Implement strictly validated command-only encrypted floor-plan recovery originals and explicit default-off server authority. Guard legacy migration with exact ciphertext readback and byte-identical legacy comparison before removal; all outcomes require authorized receipt GET recheck. No image bytes, invented digest, upload replay or mounted UI migration claimed. Preserve worker admission, CI deadlines, billing disabled, vendor/live and 1194 browser notes/manual27. Acceptance remains59/97(61%), all14 gates open.
+
 ## Checkpoint 552 published and preserved - 17 December 2026 EAT
 
 Source 2f0c1261125e7cb70e3043fb06f7bfe9a2472e2f passed all eight CI50048195244 jobs. Added an explicit owned Windows --membership-revocation rehearsal, without application changes. An HTTP relay forwards genuine signed API GET replies with bounded10MiB reads,15-second fetch and10-second hold limits. Owner-admin signed membership mutations and exact immutable receipt GETs revoke/restore the assigned author and a separately promoted reviewer; last-admin safeguards are intact. Holding a genuine200 image while current SQL revocation commits causes a current BFF403 before any lease denial, clearing the same document without logout notification or late image insertion. Fresh signed restoration renders original bytes; attachment/revision remain unchanged and browser business POSTs are zero.

@@ -13,7 +13,7 @@ export function assertEncryptedReferenceClear(
     tenantId: input.tenantId,
     actorId: input.actorId,
   });
-  for (const kind of kinds) {
+  for (const kind of new Set(['floor-plan', ...kinds])) {
     const key = [
       'realtor.sealed-recovery.v1',
       kind,
