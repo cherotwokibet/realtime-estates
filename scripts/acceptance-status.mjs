@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceTransitionProcess548: {
+    path: 'docs/evidence/2026-12-17-recovery548.json',
+    counts: null,
+    commit: '030b1b94e07ace56a319bd6eeef501594da337b0',
+    observedDate: '2026-12-17',
+    environment:
+      'All eight exact-source CI49947335272 jobs passed. Four actual encrypted moderation recovery profiles27checks passed on Windows DPAPI and Linux disposable wrapping, after actual tab closure/file import and full launcher/Next/API/JWKS/file-backed SQL replacement. Current SQL membership and agent assignment denial/restoration preserve ciphertext, immutable receipts, revision attributes and committed public pointer; exact historical recovery sends no second executor POST. Explicit owned transition marker refuses missing/foreign profiles and never reseeds on resume. Mounted default-off saved-snapshot GET checks no-store, forged actor and POST refusal. Windows805core/59UI, Linux801plus4Windows-only skips/59UI, reference36, SDK359 and all prior moderation5/28/runtime profiles/PostgreSQL75 preserved. Both20-minute job bounds unchanged. Fresh reviewer real image bytes, refusal-proof persistence, unsent-edit navigation, provider/native/crash/operator/cutover and whole05-7 remain open.',
+  },
   referenceTransitionUi547: {
     path: 'docs/evidence/2026-12-17-recovery547.json',
     counts: null,
@@ -1984,6 +1992,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceTransitionProcess548',
       'referenceTransitionUi547',
       'referenceTransitionRefusal546',
       'referenceTransitionFoundation545',
