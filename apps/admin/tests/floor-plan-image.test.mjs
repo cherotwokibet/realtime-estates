@@ -8,6 +8,7 @@ import {
 import {
   loadFloorPlanImage,
   loadReviewFloorPlanImage,
+  FloorPlanImageAccessDenied,
 } from '../dist/tests/lib/floor-plan-image.js';
 import { syntheticPng } from '../../../packages/media/tests/fixtures.mjs';
 import { convertSyntheticFloorPlan } from '../../../packages/media/dist/index.js';
@@ -118,6 +119,7 @@ test('image BFF verifies actual byte hash and saved attachment across both metad
   assert.equal(r.status, 200);
   assert.deepEqual(Buffer.from(await r.arrayBuffer()), converted.data);
   assert.equal(r.headers.get('content-type'), 'image/webp');
+  assert.equal(r.headers.get('x-preview-bytes'), String(meta.bytes));
   assert.equal(r.headers.get('content-disposition'), 'inline; filename="floor-plan.webp"');
   assert.equal(r.headers.get('cache-control'), 'private, no-store, max-age=0');
   assert.equal(f.seen.filter((x) => x.url.includes('/floor-plan-images/')).length, 1);
@@ -150,6 +152,7 @@ test('wrong cache/type/hash/length and current access denial never become image 
     () => image(Buffer.alloc(meta.bytes)),
     () => image(converted.data.subarray(0, -1)),
     () => image(converted.data, { 'content-length': '10485761' }),
+    () => image(converted.data, { 'content-range': `bytes 0-${meta.bytes - 1}/${meta.bytes}` }),
   ])
     assert.equal(
       (await floorPlanImageRequest(req(), env, harness({ response }).transport)).status,
@@ -179,12 +182,66 @@ test('browser reader uses only same-origin tuple/stamps and returns verified Web
   assert.equal(blob.type, 'image/webp');
   assert.deepEqual(Buffer.from(await blob.arrayBuffer()), converted.data);
 });
+test('both browser audiences accept exact Next byte counts and reject conflicts or changed bytes', async () => {
+  for (const [load, saved] of [
+    [loadFloorPlanImage, state],
+    [loadReviewFloorPlanImage, { ...state, state: 'pending' }],
+  ]) {
+    for (const [count, framed, data, ok] of [
+      [String(meta.bytes), null, converted.data, true],
+      [String(meta.bytes), String(meta.bytes), converted.data, true],
+      [null, null, converted.data, false],
+      ['0', null, converted.data, false],
+      ['10485761', null, converted.data, false],
+      [String(meta.bytes), '1', converted.data, false],
+      [String(meta.bytes), null, converted.data.subarray(0, -1), false],
+      [String(meta.bytes), null, Buffer.alloc(meta.bytes), false],
+    ]) {
+      const r = image(data);
+      r.headers.delete('content-length');
+      if (framed !== null) r.headers.set('content-length', framed);
+      if (count !== null) r.headers.set('x-preview-bytes', count);
+      let calls = 0;
+      const read = () =>
+        load(scope, saved, new AbortController().signal, async () => {
+          calls++;
+          return r;
+        });
+      if (ok) assert.deepEqual(Buffer.from(await (await read()).arrayBuffer()), converted.data);
+      else await assert.rejects(read);
+      assert.equal(calls, 1);
+    }
+  }
+});
+
+test('both audiences distinguish current access denial from stale or unavailable images', async () => {
+  for (const [load, saved] of [
+    [loadFloorPlanImage, state],
+    [loadReviewFloorPlanImage, { ...state, state: 'pending' }],
+  ]) {
+    for (const status of [401, 403, 404, 409, 503]) {
+      let calls = 0;
+      await assert.rejects(
+        () =>
+          load(scope, saved, new AbortController().signal, async () => {
+            calls++;
+            return new Response(null, { status });
+          }),
+        (e) => e instanceof FloorPlanImageAccessDenied === [401, 403, 404].includes(status),
+      );
+      assert.equal(calls, 1);
+    }
+  }
+});
+
 test('browser reader refuses corrupted/cached/oversize/truncated payloads without retry', async () => {
   for (const response of [
     () => image(Buffer.alloc(meta.bytes)),
     () => image(converted.data, { 'cache-control': 'public' }),
     () => image(Buffer.alloc(meta.bytes + 1)),
     () => image(converted.data.subarray(0, -1)),
+    () => image(converted.data, { 'content-range': `bytes 0-${meta.bytes - 1}/${meta.bytes}` }),
+    () => new Response(converted.data, { status: 206, headers: image().headers }),
   ]) {
     let n = 0;
     await assert.rejects(

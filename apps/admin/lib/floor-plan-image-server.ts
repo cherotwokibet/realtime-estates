@@ -126,6 +126,8 @@ async function imageRequest(
     }
     if (
       response.redirected ||
+      response.status !== 200 ||
+      response.headers.has('content-range') ||
       response.headers.get('content-type') !== 'image/webp' ||
       response.headers.get('cache-control') !== 'private, no-store' ||
       response.headers.get('x-content-type-options') !== 'nosniff' ||
@@ -154,6 +156,7 @@ async function imageRequest(
         ...headers,
         'Content-Type': 'image/webp',
         'Content-Length': String(bytes.length),
+        'X-Preview-Bytes': String(bytes.length),
         'Content-Disposition': 'inline; filename="floor-plan.webp"',
       },
     });

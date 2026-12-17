@@ -2,7 +2,12 @@
 import { useEffect, useState } from 'react';
 import type { FloorPlanState } from '@realtor/domain';
 import type { VideoScope } from '../lib/listing-video-session.ts';
-import { loadFloorPlanImage, loadReviewFloorPlanImage } from '../lib/floor-plan-image.ts';
+import {
+  loadFloorPlanImage,
+  loadReviewFloorPlanImage,
+  FloorPlanImageAccessDenied,
+} from '../lib/floor-plan-image.ts';
+import { usePrivateWorkspaceClear } from './PrivateWorkspaceBoundary.tsx';
 export default function FloorPlanImage({
   scope,
   state,
@@ -12,6 +17,7 @@ export default function FloorPlanImage({
   state: FloorPlanState;
   audience?: 'author' | 'reviewer';
 }) {
+  const clearPrivateWorkspace = usePrivateWorkspaceClear();
   const [url, setUrl] = useState<string | null>(null),
     [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -31,8 +37,11 @@ export default function FloorPlanImage({
           owned = URL.createObjectURL(blob);
           setUrl(owned);
         },
-        () => {
-          if (live) setFailed(true);
+        (error) => {
+          if (live) {
+            if (error instanceof FloorPlanImageAccessDenied) clearPrivateWorkspace();
+            else setFailed(true);
+          }
         },
       );
     return () => {
@@ -40,7 +49,7 @@ export default function FloorPlanImage({
       controller.abort();
       if (owned) URL.revokeObjectURL(owned);
     };
-  }, [scope, state, audience]);
+  }, [scope, state, audience, clearPrivateWorkspace]);
   if (!state.floorPlan) return null;
   return (
     <figure aria-label="Saved private floor plan" style={{ margin: '1rem 0' }}>
