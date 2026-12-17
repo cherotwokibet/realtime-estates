@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceUnsentDeparture549: {
+    path: 'docs/evidence/2026-12-17-recovery549.json',
+    counts: null,
+    commit: 'de5a9edfa4e4b2519a02d96024fe3789296800d1',
+    observedDate: '2026-12-17',
+    environment:
+      'All eight exact-source CI49988917309 jobs passed. Native unsent departure warnings now cover all reference property fields/location/amenity selections and moderation acknowledgement/rejection text. Reversion restores the clean baseline; verified saved results settle edits; current denial unmount clears private state and warning without unsent plaintext storage. Four actual native Chrome profiles28checks/30beforeunload dialogs passed on Windows DPAPI and Linux disposable wrapping for admin/assigned-agent reference editing and author acknowledgement. Cancel/confirm cross-document link/reload/departure, exact field/reference reversion, no POST/unchanged SQL and membership denial/clean restoration verified. Fresh reviewer rejection reason with real image bytes and arbitrary SPA/history interception remain unverified. Windows807core/59UI,Linux803plus4Windows-only skips/59UI,reference36,SDK359,allprior moderationUI5/28 and process4/27/runtime profiles/PostgreSQL75 preserved; both20-minute bounds unchanged. No provider/native-device/crash/operator/cutover or whole05-7 acceptance.',
+  },
   referenceTransitionProcess548: {
     path: 'docs/evidence/2026-12-17-recovery548.json',
     counts: null,
@@ -1992,6 +2000,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceUnsentDeparture549',
       'referenceTransitionProcess548',
       'referenceTransitionUi547',
       'referenceTransitionRefusal546',
