@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  referenceStoredReviewImages550: {
+    path: 'docs/evidence/2026-12-17-recovery550.json',
+    counts: null,
+    commit: 'e0d3e4561667e333b5e61f29828ed842d62438be',
+    observedDate: '2026-12-17',
+    environment:
+      'Private review photos now render correctly through compiled Next, with exact bounded byte counts even when the framework removes Content-Length. Four real independently encoded synthetic images match SQL hashes in Chrome. Fresh approval and rejection survive lost replies, encrypted file import and full process replacement; exact historical GET recovery sends no second business request. Rejection text has verified native leave/stay protection. Current admin loss clears unsent fields and revokes all image URLs in the same document. Three new profiles passed 17 checks and four native dialogs on Windows and Linux. This is stored-byte delivery proof with seeded SQL provenance; native upload and supervised worker admission remain unverified. Windows admin 811, Linux 807 plus four Windows-only skips, UI 59, reference 36 and all eight exact-source CI jobs passed. All earlier moderation/runtime profiles and both 20-minute bounds remain intact. Completion stays 59 of 97 tasks (61%); all 14 launch gates remain open. Billing stays disabled.',
+  },
   referenceUnsentDeparture549: {
     path: 'docs/evidence/2026-12-17-recovery549.json',
     counts: null,
@@ -2000,6 +2008,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'referenceStoredReviewImages550',
       'referenceUnsentDeparture549',
       'referenceTransitionProcess548',
       'referenceTransitionUi547',

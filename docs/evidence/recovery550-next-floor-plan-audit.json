@@ -1,0 +1,27 @@
+{
+  "checkpoint": 550,
+  "auditedSource": "e0d3e4561667e333b5e61f29828ed842d62438be",
+  "nextCheckpoint": 551,
+  "finding": "The maintained Next Node response adapter removes Content-Length. The separate private floor-plan browser reader still requires that header exactly, so source inspection identifies the same route-adapter incompatibility beyond the photo reader fixed in550. No floor-plan browser pass is claimed.",
+  "evidence": [
+    "node_modules/next/dist/server/send-response.js FORBIDDEN_HEADERS includes content-length",
+    "apps/admin/lib/floor-plan-image.ts requires response content-length equal validated metadata bytes",
+    "apps/admin/lib/floor-plan-image-server.ts supplies only standard Content-Length",
+    "apps/admin/components/FloorPlanImage.tsx composes that reader for author and reviewer"
+  ],
+  "nextActions": [
+    "Implement bounded BFF byte-count handling for author/reviewer floor-plan reads without changing exact metadata byte count or SHA validation.",
+    "Add meaningful missing/mismatch/oversize/redirect/denial tests and actual compiled Next positive image evidence.",
+    "Use existing native floor-plan launcher only with its real supervised resource admission; do not label privileged seeded storage as upload processing.",
+    "Audit denial lifecycle for private floor-plan view/image URLs; preserve prior photo/recovery profiles and deadlines."
+  ],
+  "otherRemaining": [
+    "arbitrary SPA/history interception",
+    "refusal-proof persistence",
+    "native upload admission",
+    "managed provider, physical native devices, operator UAT and cutover approval"
+  ],
+  "acceptedTasks": 59,
+  "acceptedReleaseGates": 0,
+  "billingChanged": false
+}
