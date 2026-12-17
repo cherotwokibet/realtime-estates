@@ -221,6 +221,30 @@ test('wrong version/type/framing/byte count and invalid WebP remain unavailable 
     f.batch.close();
   }
 });
+test('Next route byte count replaces removed framing and rejects ambiguous or incorrect counts', async () => {
+  for (const [bounded, framed, ready] of [
+    ['24', null, true],
+    ['24', '24', true],
+    [null, null, false],
+    ['23', null, false],
+    ['25', null, false],
+    ['0', null, false],
+    ['10485761', null, false],
+    ['24', '25', false],
+    ['24, 24', null, false],
+  ]) {
+    const r = response();
+    r.headers.delete('content-length');
+    if (framed !== null) r.headers.set('content-length', framed);
+    if (bounded !== null) r.headers.set('x-preview-bytes', bounded);
+    const f = fixture([resource(0)], { fetch: async () => r });
+    f.batch.start();
+    await until(() => f.states.some((s) => s.phase === (ready ? 'ready' : 'unavailable')));
+    assert.equal(f.created.length, ready ? 1 : 0);
+    f.batch.close();
+  }
+});
+
 test('stale response revokes existing URLs, aborts in-flight/queued work and emits one scoped conflict', async () => {
   const pending = [];
   const f = fixture(

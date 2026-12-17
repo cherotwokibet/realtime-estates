@@ -112,6 +112,7 @@ test('fixed reviewer media proxies preserve private bounded version and server c
       assert.equal(r.status, 200);
       privateHeaders(r);
       assert.equal(r.headers.get('x-revision-version'), '7');
+      assert.equal(r.headers.get('x-preview-bytes'), String(webp().byteLength));
       assert.deepEqual(Buffer.from(await r.arrayBuffer()), webp());
       assert.equal(
         calls[0].url,

@@ -7,6 +7,7 @@ import {
   startReferenceCreationRecoveryPreview,
   startReferenceDraftRecoveryPreview,
   startReferenceTransitionRecoveryPreview,
+  startReferenceReviewMediaPreview,
 } from '../../../../scripts/settings-recovery-preview.mjs';
 import { ledgerTestProtection } from './recovery-ledger-protection.mjs';
 let preview,
@@ -19,25 +20,29 @@ process.on('message', (message) => {
       if (action === 'start' && !preview) {
         const { testWrappingKey, ...options } = message.options;
         const start =
-          options.policy === 'owned-reference-transition-rehearsal-v1'
-            ? startReferenceTransitionRecoveryPreview
-            : options.policy === 'owned-reference-draft-rehearsal-v1'
-              ? startReferenceDraftRecoveryPreview
-              : options.policy === 'owned-reference-creation-rehearsal-v1'
-                ? startReferenceCreationRecoveryPreview
-                : options.policy === 'owned-reference-rehearsal-v1'
-                  ? startReferenceRecoveryPreview
-                  : options.policy === 'owned-support-rehearsal-v1'
-                    ? startSupportRecoveryPreview
-                    : options.policy === 'owned-allocation-rehearsal-v1'
-                      ? startAllocationRecoveryPreview
-                      : startSettingsRecoveryPreview;
+          options.policy === 'owned-reference-review-media-rehearsal-v1'
+            ? startReferenceReviewMediaPreview
+            : options.policy === 'owned-reference-transition-rehearsal-v1'
+              ? startReferenceTransitionRecoveryPreview
+              : options.policy === 'owned-reference-draft-rehearsal-v1'
+                ? startReferenceDraftRecoveryPreview
+                : options.policy === 'owned-reference-creation-rehearsal-v1'
+                  ? startReferenceCreationRecoveryPreview
+                  : options.policy === 'owned-reference-rehearsal-v1'
+                    ? startReferenceRecoveryPreview
+                    : options.policy === 'owned-support-rehearsal-v1'
+                      ? startSupportRecoveryPreview
+                      : options.policy === 'owned-allocation-rehearsal-v1'
+                        ? startAllocationRecoveryPreview
+                        : startSettingsRecoveryPreview;
         preview = await start({
           ...options,
           custodyOptions: ledgerTestProtection(testWrappingKey),
         });
         value = { ...preview.current, launcherPid: process.pid };
-      } else if (action === 'inspect' && preview)
+      } else if (action === 'review-media-membership' && preview)
+        value = await preview.setReviewMediaMembershipRole(message.role);
+      else if (action === 'inspect' && preview)
         value = { ...(await preview.inspect()), writes: preview.writes() };
       else if (action === 'resource-usage' && preview)
         value = {

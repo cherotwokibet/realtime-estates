@@ -127,12 +127,17 @@ async function collect(
       )
         throw new ImageFailure();
     }
-    const declared = response.headers.get('content-length');
+    // Next's Node route adapter removes Content-Length. The same-origin BFF
+    // supplies its own exact count after the SDK has validated upstream bytes.
+    const framed = response.headers.get('content-length'),
+      bounded = response.headers.get('x-preview-bytes'),
+      declared = bounded ?? framed;
     if (
       response.status !== 200 ||
       response.headers.get('content-type') !== 'image/webp' ||
       response.headers.get('x-revision-version') !== resource.version ||
       !declared ||
+      (bounded !== null && framed !== null && bounded !== framed) ||
       !/^[1-9]\d*$/.test(declared) ||
       Number(declared) > MAX_BYTES ||
       response.headers.has('content-encoding') ||

@@ -71,6 +71,9 @@ export async function startReferenceDraftRecoveryPreview(options) {
 export async function startReferenceTransitionRecoveryPreview(options) {
   return startOwnedRecoveryPreview(options, false, false, 'transition');
 }
+export async function startReferenceReviewMediaPreview(options) {
+  return startOwnedRecoveryPreview(options, false, false, 'review-media');
+}
 async function startOwnedRecoveryPreview(
   options,
   supportConsent,
@@ -80,24 +83,27 @@ async function startOwnedRecoveryPreview(
   if (
     process.env.NODE_ENV === 'production' ||
     options?.policy !==
-      (reference === 'transition'
-        ? 'owned-reference-transition-rehearsal-v1'
-        : reference === 'draft'
-          ? 'owned-reference-draft-rehearsal-v1'
-          : reference === 'creation'
-            ? 'owned-reference-creation-rehearsal-v1'
-            : reference
-              ? 'owned-reference-rehearsal-v1'
-              : allocation
-                ? 'owned-allocation-rehearsal-v1'
-                : supportConsent
-                  ? 'owned-support-rehearsal-v1'
-                  : 'owned-settings-rehearsal-v1') ||
+      (reference === 'review-media'
+        ? 'owned-reference-review-media-rehearsal-v1'
+        : reference === 'transition'
+          ? 'owned-reference-transition-rehearsal-v1'
+          : reference === 'draft'
+            ? 'owned-reference-draft-rehearsal-v1'
+            : reference === 'creation'
+              ? 'owned-reference-creation-rehearsal-v1'
+              : reference
+                ? 'owned-reference-rehearsal-v1'
+                : allocation
+                  ? 'owned-allocation-rehearsal-v1'
+                  : supportConsent
+                    ? 'owned-support-rehearsal-v1'
+                    : 'owned-settings-rehearsal-v1') ||
     !Number.isInteger(options.port) ||
     options.port < 1024 ||
     options.port > 65535
   )
     fail();
+  if (reference === 'review-media' && options.referenceAuthor !== 'admin') fail();
   if (
     reference
       ? !['admin', 'agent'].includes(options.referenceAuthor)
@@ -330,6 +336,10 @@ async function startOwnedRecoveryPreview(
     inspect: () => fixture?.inspect(),
     diagnostics: () => structuredClone(diagnostics),
     writes: () => fixture?.writeRequests(),
+    setReviewMediaMembershipRole: (role) => {
+      if (reference !== 'review-media') fail();
+      return fixture.setReviewMediaMembershipRole(role);
+    },
     heldSupportReply: () => fixture?.heldSupportReply() ?? false,
     releaseSupportReply: () => fixture?.releaseSupportReply() ?? false,
     armBufferedOperatorReply: () => fixture?.armBufferedOperatorReply(),

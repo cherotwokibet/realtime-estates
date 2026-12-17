@@ -32,6 +32,13 @@ import {
   verifyReferenceTransitionRecoveryFixture,
   inspectReferenceTransitionRecoveryFixture,
 } from './reference-transition-recovery-fixture.mjs';
+import {
+  initializeReferenceReviewMediaFixture,
+  verifyReferenceReviewMediaFixture,
+  inspectReferenceReviewMediaFixture,
+  openReferenceReviewMediaStores,
+} from './reference-review-media-fixture.mjs';
+import { createDevelopmentMediaPreviewPair } from '../dist/media-preview.js';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const marker = 'owned-disposable-recovery-ledger-v1\n';
 export async function ownedLedgerRoot(root) {
@@ -61,7 +68,7 @@ const closeServer = (s) =>
 export async function startRecoveryLedgerFixture(input) {
   if (
     input.reference !== undefined &&
-    (!['creation', 'successor', 'draft', 'transition'].includes(input.reference) ||
+    (!['creation', 'successor', 'draft', 'transition', 'review-media'].includes(input.reference) ||
       input.supportConsent === true ||
       input.allocation !== undefined)
   )
@@ -74,7 +81,7 @@ export async function startRecoveryLedgerFixture(input) {
     throw Error('Unsupported owned reference author.');
   if (
     input.referenceAssignment !== undefined &&
-    (!['creation', 'successor', 'draft', 'transition'].includes(input.reference) ||
+    (!['creation', 'successor', 'draft', 'transition', 'review-media'].includes(input.reference) ||
       input.referenceAuthor !== 'agent' ||
       !['author', 'other-agent'].includes(input.referenceAssignment))
   )
@@ -109,6 +116,8 @@ export async function startRecoveryLedgerFixture(input) {
       input.operatorCredentialLifetimeSeconds > 120)
   )
     throw Error('Unsupported owned operator control.');
+  if (input.reference === 'review-media' && input.referenceAuthor !== 'admin')
+    throw Error('Owned review media requires an explicit admin.');
   const root = await ownedLedgerRoot(input.root),
     path = join(root, 'pgdata'),
     servers = [];
@@ -131,6 +140,7 @@ export async function startRecoveryLedgerFixture(input) {
       throw Error('Recovery ledger missing.');
   }
   const db = new PGlite(path);
+  let mediaStores, previewImages;
   try {
     if (input.initialize === true) {
       await applyTestMigrations(db);
@@ -151,6 +161,7 @@ export async function startRecoveryLedgerFixture(input) {
       if (input.reference === 'creation') await initializeReferenceCreationRecoveryFixture(db);
       if (input.reference === 'draft') await initializeReferenceDraftRecoveryFixture(db);
       if (input.reference === 'transition') await initializeReferenceTransitionRecoveryFixture(db);
+      if (input.reference === 'review-media') await initializeReferenceReviewMediaFixture(db, root);
       if (input.allocation === 'successor') {
         const content = {
           title: 'Synthetic allocation predecessor',
@@ -237,6 +248,15 @@ export async function startRecoveryLedgerFixture(input) {
       ).rows[0]?.transition
     )
       throw Error('Owned transition profile cannot be adopted.');
+    if (
+      input.reference !== 'review-media' &&
+      (
+        await db.query(
+          "SELECT to_regclass('app_private.owned_reference_review_media_rehearsal') IS NOT NULL AS present",
+        )
+      ).rows[0].present
+    )
+      throw Error('Owned stored reviewer profile cannot be adopted.');
     if (input.supportConsent === true) {
       const exists = await db.query(
         "SELECT to_regprocedure('app_api.platform_support_state(uuid)') IS NOT NULL AS installed",
@@ -247,6 +267,7 @@ export async function startRecoveryLedgerFixture(input) {
     if (input.reference === 'creation') await verifyReferenceCreationRecoveryFixture(db);
     if (input.reference === 'draft') await verifyReferenceDraftRecoveryFixture(db);
     if (input.reference === 'transition') await verifyReferenceTransitionRecoveryFixture(db);
+    if (input.reference === 'review-media') await verifyReferenceReviewMediaFixture(db);
     const selectedSubject = input.referenceAuthor === 'agent' ? 11 : (input.subject ?? 10);
     if (input.referenceAssignment !== undefined) {
       const row = (
@@ -381,6 +402,20 @@ export async function startRecoveryLedgerFixture(input) {
             },
           })
         : null;
+    const scopedDatabase = {
+      transaction: (context, fn) => {
+        const run = queue.then(() =>
+          asActor(db, context.tenantId, context.actorId, async () => {
+            await db.query("SELECT set_config('realtor.correlation_id',$1,true)", [
+              context.correlationId,
+            ]);
+            return fn(db);
+          }),
+        );
+        queue = run.catch(() => {});
+        return run;
+      },
+    };
     const service = createApiService({
       ...(input.reference !== undefined
         ? {
@@ -398,104 +433,110 @@ export async function startRecoveryLedgerFixture(input) {
       privateOperationResolutionMode: 'synthetic-serialized-original-v1',
       verifyAuthorization: (r) =>
         verify(parseBearerHeader(r.headers.get('authorization') ?? undefined)),
-      database: {
-        transaction: (context, fn) => {
-          const run = queue.then(() =>
-            asActor(db, context.tenantId, context.actorId, async () => {
-              await db.query("SELECT set_config('realtor.correlation_id',$1,true)", [
-                context.correlationId,
-              ]);
-              return fn(db);
-            }),
-          );
-          queue = run.catch(() => {});
-          return run;
-        },
-      },
+      database: scopedDatabase,
     });
-    const server = createDevelopmentServer(async (request, source) => {
-      const path = new URL(request.url).pathname;
-      const isWrite =
-        request.method === 'POST' &&
-        (input.supportConsent === true
-          ? /^\/v1\/company\/support\/[0-9a-f-]+$/.test(path)
-          : input.reference === 'successor'
-            ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-successor-operations\/[0-9a-f-]+$/.test(
-                path,
-              )
-            : input.reference === 'creation'
-              ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-creation-operations\/[0-9a-f-]+$/.test(
+    if (input.reference === 'review-media') {
+      mediaStores = await openReferenceReviewMediaStores(db, root);
+      previewImages = createDevelopmentMediaPreviewPair({
+        tenant: {
+          tenantId: id(1),
+          slug: 'realtime-estates',
+          hostnames: ['127.0.0.1', 'localhost'],
+        },
+        database: scopedDatabase,
+        verifyBearer: verify,
+        processingRequests: mediaStores.requests,
+        outputStore: mediaStores.output,
+      });
+    }
+    const server = createDevelopmentServer(
+      async (request, source) => {
+        const path = new URL(request.url).pathname;
+        const isWrite =
+          request.method === 'POST' &&
+          (input.supportConsent === true
+            ? /^\/v1\/company\/support\/[0-9a-f-]+$/.test(path)
+            : input.reference === 'successor'
+              ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-successor-operations\/[0-9a-f-]+$/.test(
                   path,
                 )
-              : input.reference === 'transition'
-                ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-transition-operations\/[0-9a-f-]+$/.test(
+              : input.reference === 'creation'
+                ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-creation-operations\/[0-9a-f-]+$/.test(
                     path,
                   )
-                : input.reference === 'draft'
-                  ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-draft-operations\/[0-9a-f-]+$/.test(
+                : ['transition', 'review-media'].includes(input.reference)
+                  ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-transition-operations\/[0-9a-f-]+$/.test(
                       path,
                     )
-                  : input.allocation
-                    ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                  : input.reference === 'draft'
+                    ? /^\/v3\/staff\/listings\/[0-9a-f-]+\/reference-draft-operations\/[0-9a-f-]+$/.test(
                         path,
                       )
-                    : path.startsWith('/v2/staff/company-settings/operations/'));
-      if (isWrite) writeRequests++;
-      const response = await (support && path.startsWith('/v1/company/')
-        ? support(request)
-        : operator && path.startsWith('/v1/platform/')
-          ? operator(request)
-          : service(request, source));
-      if (input.reference !== undefined && isWrite && response.status === 200) {
-        // Owned fixture transition only: make the committed original historical before its
-        // deliberately lost reply. Runtime callers cannot install a catalogue.
-        const advance = queue.then(async () => {
-          if (['creation', 'draft', 'transition'].includes(input.reference)) {
-            const current = (
-              await db.query(
-                'SELECT version::text FROM app_private.synthetic_reference_catalogue_current',
-              )
-            ).rows[0]?.version;
-            if (current === '3') return; // Exact receipt replay cannot reinstall/advance history.
-            if (current !== '2') throw Error('Owned reference catalogue unavailable.');
-          }
-          await advanceReferenceRecoveryCatalogue(db);
-        });
-        queue = advance.catch(() => {});
-        await advance;
-      }
-      if (
-        holdNextOperatorReply &&
-        request.method === 'GET' &&
-        (path === '/v1/platform/tenants' || /^\/v1\/platform\/support\/[0-9a-f-]+$/.test(path)) &&
-        response.status === 200
-      ) {
-        holdNextOperatorReply = false;
-        await new Promise((resolve) => {
-          heldOperatorRelease = resolve;
-        });
+                    : input.allocation
+                      ? /^\/v2\/staff\/listings\/[0-9a-f-]+\/(creation|revision)-operations\/[0-9a-f-]+$/.test(
+                          path,
+                        )
+                      : path.startsWith('/v2/staff/company-settings/operations/'));
+        if (isWrite) writeRequests++;
+        const response = await (support && path.startsWith('/v1/company/')
+          ? support(request)
+          : operator && path.startsWith('/v1/platform/')
+            ? operator(request)
+            : service(request, source));
+        if (input.reference !== undefined && isWrite && response.status === 200) {
+          // Owned fixture transition only: make the committed original historical before its
+          // deliberately lost reply. Runtime callers cannot install a catalogue.
+          const advance = queue.then(async () => {
+            if (['creation', 'draft', 'transition', 'review-media'].includes(input.reference)) {
+              const current = (
+                await db.query(
+                  'SELECT version::text FROM app_private.synthetic_reference_catalogue_current',
+                )
+              ).rows[0]?.version;
+              if (current === '3') return; // Exact receipt replay cannot reinstall/advance history.
+              if (current !== '2') throw Error('Owned reference catalogue unavailable.');
+            }
+            await advanceReferenceRecoveryCatalogue(db);
+          });
+          queue = advance.catch(() => {});
+          await advance;
+        }
+        if (
+          holdNextOperatorReply &&
+          request.method === 'GET' &&
+          (path === '/v1/platform/tenants' || /^\/v1\/platform\/support\/[0-9a-f-]+$/.test(path)) &&
+          response.status === 200
+        ) {
+          holdNextOperatorReply = false;
+          await new Promise((resolve) => {
+            heldOperatorRelease = resolve;
+          });
+          return response;
+        }
+        if (holdNextSupportReply && isWrite && response.status === 200) {
+          holdNextSupportReply = false;
+          await new Promise((resolve) => {
+            heldSupportRelease = resolve;
+          });
+          return response;
+        }
+        if (corrupt && isWrite && response.status === 200) {
+          corrupt = false;
+          await response.body?.cancel();
+          return Response.json(
+            { syntheticReplyCorruption: true },
+            {
+              status: input.supportConsent === true ? 503 : 200,
+              headers: { 'Cache-Control': 'no-store' },
+            },
+          );
+        }
         return response;
-      }
-      if (holdNextSupportReply && isWrite && response.status === 200) {
-        holdNextSupportReply = false;
-        await new Promise((resolve) => {
-          heldSupportRelease = resolve;
-        });
-        return response;
-      }
-      if (corrupt && isWrite && response.status === 200) {
-        corrupt = false;
-        await response.body?.cancel();
-        return Response.json(
-          { syntheticReplyCorruption: true },
-          {
-            status: input.supportConsent === true ? 503 : 200,
-            headers: { 'Cache-Control': 'no-store' },
-          },
-        );
-      }
-      return response;
-    });
+      },
+      new WeakMap(),
+      undefined,
+      previewImages ? (request) => previewImages.handle(request) : undefined,
+    );
     servers.push(server);
     const origin = await listen(server);
     let bufferedRelease = null,
@@ -583,12 +624,25 @@ export async function startRecoveryLedgerFixture(input) {
       },
       signingFingerprint: createHash('sha256').update(JSON.stringify(jwk)).digest('hex'),
       writeRequests: () => writeRequests,
+      setReviewMediaMembershipRole: (role) => {
+        if (input.reference !== 'review-media' || !['admin', 'customer'].includes(role))
+          throw Error('Owned stored reviewer authority control unavailable.');
+        const work = queue.then(() =>
+          db.query(
+            'UPDATE app_private.memberships SET role=$1,active=true,revoked_at=NULL WHERE tenant_id=$2 AND user_id=$3',
+            [role, id(1), id(10)],
+          ),
+        );
+        queue = work.catch(() => {});
+        return work.then(() => ({ changed: true }));
+      },
       inspect: async () => {
         await queue;
         if (input.reference === 'successor') return inspectReferenceRecoveryFixture(db);
         if (input.reference === 'creation') return inspectReferenceCreationRecoveryFixture(db);
         if (input.reference === 'draft') return inspectReferenceDraftRecoveryFixture(db);
         if (input.reference === 'transition') return inspectReferenceTransitionRecoveryFixture(db);
+        if (input.reference === 'review-media') return inspectReferenceReviewMediaFixture(db);
         if (input.allocation) {
           const prefix = input.allocation === 'creation' ? 'listing_creation' : 'listing_successor';
           // Prefix is an allowlisted fixture constant, never caller SQL.
@@ -648,12 +702,16 @@ export async function startRecoveryLedgerFixture(input) {
         heldSupportRelease = null;
         release?.();
         for (const s of servers.reverse()) await closeServer(s);
+        await previewImages?.close();
+        await mediaStores?.close();
         await queue;
         await db.close();
       },
     };
   } catch (e) {
     for (const s of servers.reverse()) await closeServer(s);
+    await previewImages?.close();
+    await mediaStores?.close();
     await db.close();
     throw e;
   }

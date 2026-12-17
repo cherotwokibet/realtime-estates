@@ -135,6 +135,7 @@ export async function imagePreviewRequest(
         ...headers,
         'Content-Type': 'image/webp',
         'Content-Length': String(data.byteLength),
+        'X-Preview-Bytes': String(data.byteLength),
         'X-Revision-Version': version,
       },
     });

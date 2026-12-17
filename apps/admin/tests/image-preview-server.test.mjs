@@ -110,6 +110,7 @@ test('private image proxy and GET route retain exact loopback scope, bounded rea
       privateHeaders(response);
       assert.equal(response.headers.get('content-type'), 'image/webp');
       assert.equal(response.headers.get('content-length'), '20');
+      assert.equal(response.headers.get('x-preview-bytes'), '20');
       assert.equal(response.headers.get('x-revision-version'), '3');
       assert.deepEqual(new Uint8Array(await response.arrayBuffer()), fixture);
       assert.equal(calls.length, 1);

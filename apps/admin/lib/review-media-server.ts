@@ -131,6 +131,7 @@ async function handle(
         ...headers,
         'Content-Type': 'image/webp',
         'Content-Length': String(bytes.byteLength),
+        'X-Preview-Bytes': String(bytes.byteLength),
         'X-Revision-Version': version,
       },
     });
