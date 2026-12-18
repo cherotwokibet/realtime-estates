@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedFloorPlanRuntimeDatabase560: {
+    path: 'docs/evidence/2026-12-18-recovery560.json',
+    counts: null,
+    commit: '52d81f83233106003f5a1076f7bc3098a7fa7af3',
+    observedDate: '2026-12-18',
+    environment:
+      'Shared SQL and native processing services now support the owned floor-plan fixture without duplicating business logic. Owner verification shares the restricted API/media queue; stale handles refuse under a later owner login, and shutdown drains active transactions before releasing SQL ownership. A genuine supervised224,553-byte synthetic PNG produced a196,688-byte WebP; exact image bytes, IDs and registration/attachment receipts survived same-process SQL/resource reopen with no duplicate registration or attachment and no second supervisor. Original live retirement and idle worker were verified. The native test uses a disposable test key and direct role-isolated SQL, separately from real DPAPI SQL and signed fresh-native HTTP tests. Local ownedSQL22, pool7, nativeAPI8, planner14 and formatting passed; all8exact-sourceCIjobs passed. Protected native handoff and complete authority/Next/browser restart remain unverified.59/97(61%),all14gates open; billing unchanged.',
+  },
   privateOwnedFloorPlanResourceAdmission559: {
     path: 'docs/evidence/2026-12-18-recovery559.json',
     counts: null,
@@ -2080,6 +2088,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedFloorPlanRuntimeDatabase560',
       'privateOwnedFloorPlanResourceAdmission559',
       'privateOwnedFloorPlanSql558',
       'privateFloorPlanResourceCustody557',
