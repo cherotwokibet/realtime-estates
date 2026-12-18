@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanExplicitRetry555: {
+    path: 'docs/evidence/2026-12-18-recovery555.json',
+    counts: null,
+    commit: 'eae8a71c6807c336f4eecd19d49cd667aa6e4397',
+    observedDate: '2026-12-18',
+    environment:
+      'Unsent floor-plan attachments can now be resumed with an explicit retry of the same saved request. The retry checks for an existing receipt first; a missing receipt never erases the original. Fresh authority, exact ciphertext, other pending requests and the existing server version/idempotency checks remain required. Real Windows Chrome profiles passed for agent and admin authors: encrypted export, actual tab closure, fresh-tab import, read-only missing-receipt check, one exact-operation retry, lost reply recovery and explicit removal. Each used one real supervised upload and two attachment writes including removal. Existing sealed recovery, native image and signed revocation profiles also passed. Windows 835 core and 60 UI tests, Linux 831 core plus four Windows-only skips, 60 UI and 36 reference integration tests, 22 focused floor-plan tests, planner14, build, formatting and all eight exact-source CI jobs passed. API request limits and both CI deadlines are unchanged. Full-process key custody, devices and launch acceptance remain open. Completion stays 59/97 (61%); all 14 launch gates remain open and billing stays disabled.',
+  },
   privateFloorPlanSealedController554: {
     path: 'docs/evidence/2026-12-18-recovery554.json',
     counts: null,
@@ -2040,6 +2048,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanExplicitRetry555',
       'privateFloorPlanSealedController554',
       'privateFloorPlanSealedOriginals553',
       'privateFloorPlanSqlRevocation552',
