@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanSealedController554: {
+    path: 'docs/evidence/2026-12-18-recovery554.json',
+    counts: null,
+    commit: '022791a4335f8aee5851919817bc8c5824115f90',
+    observedDate: '2026-12-18',
+    environment:
+      'The floor-plan screen now uses encrypted recovery and a guarded preparation-to-attachment handoff. A real Windows Chrome rehearsal passed six checks using a supervised PNG upload and signed SQL attachment. Both first replies were lost; fresh documents recovered the exact results with only one upload and one attachment write. Encrypted download/import, saved image SHA and length, signed membership loss clearing the screen, and fresh authorized restoration were verified. The prior native image six-check and signed SQL revocation ten-check rehearsals also passed. Windows 830 core and 60 UI tests, Linux 826 core plus four Windows-only skips, 60 UI and 36 reference integration tests, 17 focused floor-plan tests, 14 planner tests, production build, formatting and all eight exact-source CI jobs passed. Existing profiles and both 20-minute limits remain intact. Explicit resume of an unapplied attachment, full launcher/key-custody restart, admin/removal rehearsal, physical devices and launch acceptance remain open. Completion stays 59/97 (61%); all 14 launch gates remain open and billing stays disabled.',
+  },
   privateFloorPlanSealedOriginals553: {
     path: 'docs/evidence/2026-12-17-recovery553.json',
     counts: null,
@@ -2032,6 +2040,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanSealedController554',
       'privateFloorPlanSealedOriginals553',
       'privateFloorPlanSqlRevocation552',
       'privateFloorPlanImages551',
