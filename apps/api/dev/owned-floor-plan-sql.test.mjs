@@ -7,10 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID, createHash, createCipheriv, createDecipheriv } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
-import { createFloorPlanResources } from '@realtor/media/floor-plan-resources';
+import {
+  createFloorPlanResources,
+  reopenFloorPlanResources,
+} from '@realtor/media/floor-plan-resources';
 import { createSyntheticRecoveryCustody } from '../../../scripts/private-recovery-custody.mjs';
 import { sealOwnedFloorPlanResources } from '../../../scripts/floor-plan-resource-custody.mjs';
-import { openOwnedFloorPlanSql } from './owned-floor-plan-sql.mjs';
+import { openOwnedFloorPlanSql, admitOwnedFloorPlanResources } from './owned-floor-plan-sql.mjs';
 import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const mode = {
@@ -65,6 +68,7 @@ async function fixture(t, actual = false, actorId = id(11)) {
   await sealOwnedFloorPlanResources(capsuleInput, r.identity, mode, options);
   return {
     root,
+    identity: r.identity,
     capsuleInput,
     options,
     async open(initialize = false, overrides = {}) {
@@ -349,4 +353,166 @@ test('tampered SQL ciphertext and a resource capsule cannot substitute for the p
   }
   await writeFile(file, raw);
   assert.equal((await f.open()).binding.databaseId, first.binding.databaseId);
+});
+
+test('original live SQL session admits its exact protected resources once and retains exclusive SQL ownership', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true),
+    before = await facts(session.db);
+  const pending = admitOwnedFloorPlanResources(session);
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  const admitted = await pending;
+  assert.deepEqual(admitted.identity, f.identity);
+  assert.equal(admitted.databaseId, session.binding.databaseId);
+  assert.equal(admitted.resourceDigest, session.binding.resourceDigest);
+  assert.deepEqual(Object.keys(admitted), [
+    'policy',
+    'identity',
+    'databaseId',
+    'resourceDigest',
+    'close',
+  ]);
+  assert.deepEqual(await facts(session.db), before);
+  await assert.rejects(f.open());
+  await Promise.all([admitted.close(), admitted.close(), session.close()]);
+  const reopened = await f.open();
+  assert.equal(reopened.binding.databaseId, admitted.databaseId);
+  assert.deepEqual((await admitOwnedFloorPlanResources(reopened)).identity, admitted.identity);
+});
+
+test('forged, copied, proxy and closed SQL handles cannot grant resource admission', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  const before = await tree(f.root);
+  for (const value of [{}, { ...session }, new Proxy(session, {}), null])
+    await assert.rejects(admitOwnedFloorPlanResources(value));
+  assert.deepEqual(await tree(f.root), before);
+  await session.close();
+  const after = await tree(f.root);
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  assert.deepEqual(await tree(f.root), after);
+});
+
+test('resource admission rechecks current membership after SQL opening without reseeding or changing business facts', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  // Privileged synthetic fixture mutation; not signed membership workflow evidence.
+  await session.db.query(
+    'UPDATE app_private.memberships SET active=false,revoked_at=now() WHERE user_id=$1',
+    [id(11)],
+  );
+  const before = await facts(session.db);
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  assert.deepEqual(await facts(session.db), before);
+});
+
+test('missing protected resource capsule during live SQL admission never creates replacements', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true),
+    held = f.capsuleInput.file + '.held';
+  await rename(f.capsuleInput.file, held);
+  const before = await tree(f.root);
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  assert.deepEqual(await tree(f.root), before);
+  await rename(held, f.capsuleInput.file);
+});
+
+test('uncertain original worker and journal remain blocked and byte-identical after refused admission', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true),
+    resources = await reopenFloorPlanResources(f.identity);
+  const binding = {
+    jobId: randomUUID(),
+    claimId: randomUUID(),
+    attempt: 1,
+    leaseNonce: randomUUID(),
+  };
+  const reservation = await resources.worker.reserve({
+    jobId: binding.jobId,
+    claimId: binding.claimId,
+  });
+  const attempt = await resources.journal.reserve(binding);
+  await resources.worker.arm(reservation.permit, attempt);
+  await resources.close();
+  const before = await tree(f.capsuleInput.nativeRoot);
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  await session.close();
+  assert.deepEqual(await tree(f.capsuleInput.nativeRoot), before);
+  const original = await reopenFloorPlanResources(f.identity);
+  try {
+    assert.equal((await original.worker.inspect()).state, 'blocked');
+    assert.deepEqual((await original.journal.inspect(binding)).intent, attempt.intent);
+    assert.throws(() => original.journal.consumeLaunchTicket(attempt.ticket));
+  } finally {
+    await original.close();
+  }
+});
+
+test('SQL close drains an already admitted custody read before releasing its ownership lock', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  const originalOpen = f.options.testProtection.open;
+  let enter, release;
+  const entered = new Promise((resolve) => {
+    enter = resolve;
+  });
+  const released = new Promise((resolve) => {
+    release = resolve;
+  });
+  t.after(() => release());
+  f.options.testProtection.open = async (bytes) => {
+    enter();
+    await released;
+    return originalOpen(bytes);
+  };
+  const admission = admitOwnedFloorPlanResources(session);
+  await entered;
+  let closed = false;
+  const closing = session.close().then(() => {
+    closed = true;
+  });
+  await Promise.resolve();
+  await Promise.resolve();
+  assert.equal(closed, false);
+  assert.ok((await readdir(f.root)).includes('floor-plan-sql.lock'));
+  await assert.rejects(admitOwnedFloorPlanResources(session));
+  release();
+  const admitted = await admission;
+  await closing;
+  await admitted.close();
+  assert.equal(closed, true);
+  assert.ok(!(await readdir(f.root)).includes('floor-plan-sql.lock'));
+  assert.equal((await f.open()).binding.databaseId, admitted.databaseId);
+});
+
+test('membership revoked while custody authentication is pending refuses after original resources reopen', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  const originalOpen = f.options.testProtection.open;
+  let enter, release;
+  const entered = new Promise((resolve) => {
+    enter = resolve;
+  });
+  const released = new Promise((resolve) => {
+    release = resolve;
+  });
+  t.after(() => release());
+  f.options.testProtection.open = async (bytes) => {
+    enter();
+    await released;
+    return originalOpen(bytes);
+  };
+  const pending = admitOwnedFloorPlanResources(session);
+  await entered;
+  await session.db.query(
+    'UPDATE app_private.memberships SET active=false,revoked_at=now() WHERE user_id=$1',
+    [id(11)],
+  );
+  const before = await tree(f.capsuleInput.nativeRoot);
+  release();
+  await assert.rejects(pending);
+  await session.close();
+  assert.deepEqual(await tree(f.capsuleInput.nativeRoot), before);
+  assert.ok(!(await readdir(f.root)).includes('floor-plan-sql.lock'));
 });

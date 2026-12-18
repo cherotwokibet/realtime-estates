@@ -4,6 +4,7 @@ import { isProxy } from 'node:util/types';
 import { lstat, mkdir, open, realpath, unlink } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
+import { reopenFloorPlanResources } from '@realtor/media/floor-plan-resources';
 import { initializeOwnedFloorPlanSqlFixture } from './staff-preview.mjs';
 import {
   loadOwnedFloorPlanResources,
@@ -11,6 +12,40 @@ import {
   loadOwnedFloorPlanSqlBinding,
 } from '../../../scripts/floor-plan-resource-custody.mjs';
 const policy = 'owned-floor-plan-sql-fixture-v1';
+const liveSessions = new WeakMap();
+
+/** Original-session admission only. This is not permission to restart native work.
+ * The SQL lock remains held until all admitted resources have drained successfully.
+ */
+export function admitOwnedFloorPlanResources(session) {
+  const state = liveSessions.get(session);
+  if (!state || state.closing || state.admission)
+    return Promise.reject(Error('Owned floor-plan resource admission unavailable.'));
+  // Fence concurrent admission synchronously, before custody or filesystem I/O.
+  state.admission = (async () => {
+    await state.verify();
+    const loaded = await loadOwnedFloorPlanResources(state.input, state.env, state.options);
+    if (loaded.resourceDigest !== session.binding.resourceDigest) fail();
+    const resources = await reopenFloorPlanResources(loaded.identity);
+    state.resources = resources;
+    if ((await resources.worker.inspect()).state !== 'idle') fail();
+    await state.verify();
+    let closing;
+    // Never export worker/store handles as a native launch grant. A later runtime
+    // must independently admit prior containment and assemble its own supervisor.
+    return Object.freeze({
+      policy: 'owned-floor-plan-resource-admission-v1',
+      identity: resources.identity,
+      databaseId: session.binding.databaseId,
+      resourceDigest: loaded.resourceDigest,
+      close: () => (closing ??= resources.close()),
+    });
+  })();
+  // Keep a rejected attempt fenced. Its retained resources still belong to this
+  // SQL session and must be drained before releasing the SQL ownership lock.
+  state.admission.catch(() => {});
+  return state.admission;
+}
 function capsuleSnapshot(value) {
   const keys = [
     'file',
@@ -214,7 +249,16 @@ export async function openOwnedFloorPlanSql(
       db = new PGlite(databaseDirectory);
       await verify(db, scope, binding);
     }
-    return Object.freeze({
+    const state = {
+      input: capsuleInput,
+      env: Object.freeze({ ...env }),
+      options,
+      closing: false,
+      admission: null,
+      resources: null,
+      verify: () => verify(db, scope, binding),
+    };
+    const session = Object.freeze({
       policy,
       scope,
       binding,
@@ -223,10 +267,17 @@ export async function openOwnedFloorPlanSql(
       db,
       close: () =>
         (closing ??= (async () => {
+          state.closing = true;
+          // Admission failure is not containment evidence. Drain the resources
+          // actually opened by this original session, including a blocked slot.
+          await state.admission?.catch(() => {});
+          await state.resources?.close();
           await db.close();
           await release();
         })()),
     });
+    liveSessions.set(session, state);
+    return session;
   } catch (e) {
     try {
       await db?.close();

@@ -1,0 +1,63 @@
+✔ exclusive owned SQL initialization shares the maintained guarded bootstrap; resume preserves original identities, adoption and business facts (7064.9397ms)
+✔ concurrent adoption refuses while the original SQL handle owns its lock and concurrent close releases only once (6855.3795ms)
+✔ missing PG_VERSION, database directory, SQL capsule or resource capsule never creates replacement state (12999.8674ms)
+✔ wrong owner scope and unsupported mode refuse before any database or lock mutation (7571.1167ms)
+✔ foreign original database is refused by its immutable protected owner binding and is never reseeded (12060.5187ms)
+✔ current membership and assignment denial remain denied on resume instead of restoring seeded authority (7760.3262ms)
+✔ owner sentinel rejects UPDATE/DELETE and is unavailable to api_runtime (5537.4124ms)
+✔ admin ownership uses the same protected SQL identity while preserving a separately assigned agent (6034.6642ms)
+✔ resume of an unenrolled SQL fixture refuses before creating a database or lock (400.7427ms)
+✔ actual new Windows process authenticates DPAPI SQL custody and reads the exact original floor-plan registration without another command (17785.6047ms)
+ℹ {"ownedFloorPlanSql":{"actualNewWindowsProcess":true,"protectedOwnerKey":"windows-current-user-dpapi-v1","originalDatabaseIdPreserved":true,"originalRegistrationReceiptPreserved":true,"extraRegistrationCommands":0,"seedRerun":false,"nativeDecoderRun":false,"httpOrBrowserRestartVerified":false}}
+✔ tampered SQL ciphertext and a resource capsule cannot substitute for the protected SQL binding before database IO (11110.875ms)
+✔ original live SQL session admits its exact protected resources once and retains exclusive SQL ownership (7282.0822ms)
+✔ forged, copied, proxy and closed SQL handles cannot grant resource admission (10337.1479ms)
+✖ resource admission rechecks current membership after SQL opening without reseeding or changing business facts (6767.3303ms)
+✔ missing protected resource capsule during live SQL admission never creates replacements (6880.937ms)
+✔ uncertain original worker and journal remain blocked and byte-identical after refused admission (5750.5917ms)
+✔ SQL close drains an already admitted custody read before releasing its ownership lock (6337.9318ms)
+ℹ tests 17
+ℹ suites 0
+ℹ pass 16
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 139653.9432
+
+✖ failing tests:
+
+test at apps\api\dev\owned-floor-plan-sql.test.mjs:396:1
+✖ resource admission rechecks current membership after SQL opening without reseeding or changing business facts (6767.3303ms)
+  error: new row for relation "memberships" violates check constraint "memberships_check"
+      at pe.Ue (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/chunk-2BOC2OMW.js:1:17959)
+      at pe.tt (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/chunk-2BOC2OMW.js:1:15347)
+      at pe.parse (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/chunk-2BOC2OMW.js:1:14021)
+      at N.qe (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/index.js:5:1762)
+      at file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/node_modules/@electric-sql/pglite/dist/index.js:5:1155
+      at wasm://wasm/0267bb86:wasm-function[10930]:0x5a5ccf
+      at wasm://wasm/0267bb86:wasm-function[3585]:0x27eaeb
+      at wasm://wasm/0267bb86:wasm-function[3627]:0x2869d1
+      at wasm://wasm/0267bb86:wasm-function[3637]:0x286c2d
+      at wasm://wasm/0267bb86:wasm-function[9914]:0x54fd4d {
+    length: 335,
+    severity: 'ERROR',
+    code: '23514',
+    detail: 'Failing row contains (00000000-0000-4000-8000-000000000001, 00000000-0000-4000-8000-000000000011, agent, f, 2026-12-18 15:24:59.001+03, null, 1).',
+    hint: undefined,
+    position: undefined,
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: 'app_private',
+    table: 'memberships',
+    column: undefined,
+    dataType: undefined,
+    constraint: 'memberships_check',
+    file: 'execMain.c',
+    line: '2081',
+    routine: 'ExecConstraints',
+    query: 'UPDATE app_private.memberships SET active=false WHERE user_id=$1',
+    params: [ '00000000-0000-4000-8000-000000000011' ],
+    queryOptions: undefined
+  }
