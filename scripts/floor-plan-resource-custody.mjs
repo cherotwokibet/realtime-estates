@@ -51,7 +51,7 @@ function uuid(value) {
     fail();
   return value;
 }
-function capture(input, env) {
+function capture(input, env, fileName = 'floor-plan-resources.sealed.json') {
   if (
     process.env.NODE_ENV === 'production' ||
     env.NODE_ENV === 'production' ||
@@ -75,7 +75,7 @@ function capture(input, env) {
     nativeRoot = absolute(r.nativeRoot),
     parent = path.dirname(file);
   if (
-    path.basename(file) !== 'floor-plan-resources.sealed.json' ||
+    path.basename(file) !== fileName ||
     path.dirname(custodyFile) !== parent ||
     file === custodyFile ||
     nativeRoot !== path.join(parent, 'native-floor-plan')
@@ -120,7 +120,7 @@ async function sameParent(before) {
   )
     fail();
 }
-async function keyAndScope(c, env, options) {
+async function keyAndScope(c, env, options, purpose = policy) {
   const owner = await loadSyntheticRecoveryCustody(
     c.custodyFile,
     c.tenantSlug,
@@ -129,7 +129,7 @@ async function keyAndScope(c, env, options) {
     options,
   );
   const scope = Object.freeze({
-    policy,
+    policy: purpose,
     custodyId: c.custodyId,
     tenantSlug: c.tenantSlug,
     actorId: c.actorId,
@@ -142,7 +142,7 @@ async function keyAndScope(c, env, options) {
   try {
     return {
       scope,
-      key: Buffer.from(hkdfSync('sha256', raw, Buffer.from(c.custodyId), Buffer.from(policy), 32)),
+      key: Buffer.from(hkdfSync('sha256', raw, Buffer.from(c.custodyId), Buffer.from(purpose), 32)),
     };
   } finally {
     raw.fill(0);
@@ -211,21 +211,15 @@ async function checkedIdentity(value, root) {
   return identity;
 }
 /** Exclusive enrollment after fresh owned creation. The expectation must come from that creation. */
-export async function sealOwnedFloorPlanResources(
-  input,
-  expectedResources,
-  env = process.env,
-  options,
-) {
+async function sealOwned(input, expectedResources, env, options, codec) {
   let key, bytes;
   try {
-    const c = capture(input, env),
-      expected = captureFloorPlanResourceIdentity(expectedResources),
+    const c = capture(input, env, codec.fileName),
+      expected = codec.capture(expectedResources, c),
       parent = await parentSnapshot(c.file);
-    if (expected.rootDirectory !== c.nativeRoot) fail();
-    const opened = await keyAndScope(c, env, options);
+    const opened = await keyAndScope(c, env, options, codec.policy);
     key = opened.key;
-    const identity = await checkedIdentity(expected, c.nativeRoot);
+    const identity = await codec.check(expected, c, env, options);
     const iv = randomBytes(12),
       cipher = createCipheriv('aes-256-gcm', key, iv);
     cipher.setAAD(Buffer.from(JSON.stringify(opened.scope)));
@@ -234,7 +228,7 @@ export async function sealOwnedFloorPlanResources(
     const ciphertext = Buffer.concat([cipher.update(bytes), cipher.final()]);
     const contents =
       JSON.stringify({
-        policy,
+        policy: codec.policy,
         iv: iv.toString('base64url'),
         tag: cipher.getAuthTag().toString('base64url'),
         ciphertext: ciphertext.toString('base64url'),
@@ -249,9 +243,9 @@ export async function sealOwnedFloorPlanResources(
       await handle?.close();
     }
     await sameParent(parent);
-    const loaded = await loadOwnedFloorPlanResources(c, env, options);
+    const loaded = await loadOwned(c, env, options, codec);
     if (JSON.stringify(loaded.identity) !== JSON.stringify(identity)) fail();
-    return Object.freeze({ policy, resourceDigest: loaded.resourceDigest });
+    return Object.freeze({ policy: codec.policy, resourceDigest: loaded.resourceDigest });
   } catch {
     fail();
   } finally {
@@ -260,15 +254,15 @@ export async function sealOwnedFloorPlanResources(
   }
 }
 /** Authenticates original identity only. No SQL seeding, native supervisor or termination permit. */
-export async function loadOwnedFloorPlanResources(input, env = process.env, options) {
+async function loadOwned(input, env, options, codec) {
   let key, bytes;
   try {
-    const c = capture(input, env),
+    const c = capture(input, env, codec.fileName),
       parent = await parentSnapshot(c.file),
-      opened = await keyAndScope(c, env, options);
+      opened = await keyAndScope(c, env, options, codec.policy);
     key = opened.key;
     const record = await readRecord(c.file);
-    if (record.policy !== policy) fail();
+    if (record.policy !== codec.policy) fail();
     const decipher = createDecipheriv('aes-256-gcm', key, binary(record.iv, 12, 12));
     decipher.setAAD(Buffer.from(JSON.stringify(opened.scope)));
     decipher.setAuthTag(binary(record.tag, 16, 16));
@@ -276,10 +270,10 @@ export async function loadOwnedFloorPlanResources(input, env = process.env, opti
     const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes),
       value = JSON.parse(text);
     if (JSON.stringify(value) !== text) fail();
-    const identity = await checkedIdentity(value, c.nativeRoot);
+    const identity = await codec.check(value, c, env, options);
     await sameParent(parent);
     return Object.freeze({
-      policy,
+      policy: codec.policy,
       scope: opened.scope,
       identity,
       resourceDigest: createHash('sha256').update(text).digest('hex'),
@@ -290,4 +284,66 @@ export async function loadOwnedFloorPlanResources(input, env = process.env, opti
     key?.fill(0);
     bytes?.fill(0);
   }
+}
+
+const resourceCodec = Object.freeze({
+  policy,
+  fileName: 'floor-plan-resources.sealed.json',
+  capture(value, c) {
+    const identity = captureFloorPlanResourceIdentity(value);
+    if (identity.rootDirectory !== c.nativeRoot) fail();
+    return identity;
+  },
+  check: (value, c) => checkedIdentity(value, c.nativeRoot),
+});
+const sqlCodec = Object.freeze({
+  policy: 'owned-floor-plan-sql-custody-v1',
+  fileName: 'floor-plan-sql.sealed.json',
+  capture(value, c) {
+    const v = plain(value, ['version', 'databaseId', 'databaseDirectory', 'resourceDigest']);
+    if (
+      v.version !== 1 ||
+      absolute(v.databaseDirectory) !== path.join(path.dirname(c.file), 'floor-plan-pgdata') ||
+      typeof v.resourceDigest !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(v.resourceDigest)
+    )
+      fail();
+    return Object.freeze({
+      version: 1,
+      databaseId: uuid(v.databaseId),
+      databaseDirectory: v.databaseDirectory,
+      resourceDigest: v.resourceDigest,
+    });
+  },
+  async check(value, c, env, options) {
+    const binding = sqlCodec.capture(value, c),
+      resources = await loadOwnedFloorPlanResources(
+        { ...c, file: path.join(path.dirname(c.file), resourceCodec.fileName) },
+        env,
+        options,
+      );
+    if (binding.resourceDigest !== resources.resourceDigest) fail();
+    return binding;
+  },
+});
+/** Original API and ciphertext format remain unchanged. */
+export function sealOwnedFloorPlanResources(input, identity, env = process.env, options) {
+  return sealOwned(input, identity, env, options, resourceCodec);
+}
+export function loadOwnedFloorPlanResources(input, env = process.env, options) {
+  return loadOwned(input, env, options, resourceCodec);
+}
+/** SQL identity is protected separately; this never opens, creates or seeds a database. */
+export async function sealOwnedFloorPlanSqlBinding(input, binding, env = process.env, options) {
+  const result = await sealOwned(input, binding, env, options, sqlCodec);
+  return Object.freeze({ policy: result.policy, bindingDigest: result.resourceDigest });
+}
+export async function loadOwnedFloorPlanSqlBinding(input, env = process.env, options) {
+  const result = await loadOwned(input, env, options, sqlCodec);
+  return Object.freeze({
+    policy: result.policy,
+    scope: result.scope,
+    binding: result.identity,
+    bindingDigest: result.resourceDigest,
+  });
 }

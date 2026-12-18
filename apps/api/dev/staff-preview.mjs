@@ -950,7 +950,7 @@ async function closeServer(server) {
 }
 
 /** Token is handed only to the calling development launcher, never an HTTP login route. */
-export async function startStaffPreview(options = {}) {
+async function initializeStaffPreviewSql(db, selected, options = {}) {
   const {
     tenantSlug,
     port,
@@ -996,7 +996,395 @@ export async function startStaffPreview(options = {}) {
     branchReplyFault,
     staffMembershipMode,
     membershipReplyFault,
-  } = configuration(options);
+  } = selected;
+  const company = COMPANIES[tenantSlug];
+  let journeyManifest;
+  await seed(db, seedAcceptedMedia, seedPendingReviews);
+  if (staffMembershipMode)
+    await db.exec(
+      await readFile(
+        new URL('../../../database/proposals/staff-membership-changes.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+  if (staffInvitationMode) {
+    // Explicit disposable fixture only; never normal migrations or deployed bootstrap.
+    for (const file of [
+      'staff-branches.sql',
+      'staff-invitation-requests.sql',
+      'staff-directory-reads.sql',
+    ])
+      await db.exec(
+        await readFile(new URL('../../../database/proposals/' + file, import.meta.url), 'utf8'),
+      );
+  }
+  if (staffInvitationRedemptionMode)
+    await db.exec(
+      await readFile(
+        new URL('../../../database/proposals/staff-invitation-redemption.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+  if (nativeFloorPlan || options.ownedFloorSql === true)
+    for (const name of ['registration', 'processing', 'output', 'attachment'])
+      await db.exec(
+        await readFile(
+          new URL('../../../database/proposals/floor-plan-' + name + '.sql', import.meta.url),
+          'utf8',
+        ),
+      );
+  if (floorPlanPublicationMode)
+    for (const name of ['publication', 'publication-output'])
+      await db.exec(
+        await readFile(
+          new URL('../../../database/proposals/floor-plan-' + name + '.sql', import.meta.url),
+          'utf8',
+        ),
+      );
+  if (floorPlanReferenceJourney && referenceSuccessorMode)
+    for (const name of ['successor', 'successor-delivery'])
+      await db.exec(
+        await readFile(
+          new URL('../../../database/proposals/floor-plan-' + name + '.sql', import.meta.url),
+          'utf8',
+        ),
+      );
+  if (listingVideoMode)
+    await db.exec(
+      await readFile(
+        new URL('../../../database/proposals/listing-video.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+  if (listingVideoPublicationMode)
+    await db.exec(
+      await readFile(
+        new URL('../../../database/proposals/listing-video-publication.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+  if (referenceDraftMode) {
+    // Explicit disposable owner fixture only. These are never default migrations.
+    for (const file of [
+      'listing-reference-draft.sql',
+      'listing-reference-catalogue-install.sql',
+      'listing-reference-read.sql',
+      ...(referenceModerationMode ? ['listing-reference-moderation.sql'] : []),
+      ...(referenceCreationMode ? ['listing-reference-creation.sql'] : []),
+      ...(referenceSuccessorMode ? ['listing-reference-successor.sql'] : []),
+    ])
+      await db.exec(
+        await readFile(new URL('../../../database/proposals/' + file, import.meta.url), 'utf8'),
+      );
+    await db.query('SELECT app_private.install_synthetic_reference_catalogue(0,$1::jsonb)', [
+      JSON.stringify(REFERENCE_PREVIEW_CATALOGUE),
+    ]);
+    if (referenceModerationMode && !floorPlanReferenceJourney) {
+      for (const fixtureCompany of Object.values(COMPANIES)) {
+        const listing = fixtureCompany.listing;
+        await bootstrapAs(db, fixtureCompany, fixtureCompany.agent, async () => {
+          const content = normalizeStaffDraftContentV2({
+            ...syntheticContent('Synthetic reference review studio'),
+            locality: 'Synthetic preview block',
+            location: {
+              county: 'Synthetic preview county',
+              town: 'Synthetic preview town',
+              area: 'Synthetic preview block',
+            },
+          });
+          await db.query(
+            'SELECT app_api.save_synthetic_reference_draft($1,1,2,$2,$3::jsonb,$4::jsonb)',
+            [
+              listing,
+              id(32000 + Number(listing.slice(-3))),
+              JSON.stringify(content),
+              JSON.stringify({
+                catalogueVersion: '1',
+                location: {
+                  countyId: id(31001),
+                  localityId: id(31002),
+                  neighbourhoodId: id(31003),
+                },
+                amenityIds: [id(31010)],
+              }),
+            ],
+          );
+          await db.query("SELECT app_api.confirm_availability($1,1,'available')", [listing]);
+          const projection = await db.query(
+            'SELECT app_api.read_synthetic_reference_revision($1,1,3) AS review',
+            [listing],
+          );
+          const review = validateSyntheticReferenceRevision(
+            projection.rows[0].review,
+            REFERENCE_PREVIEW_CATALOGUE,
+            listing,
+            1,
+            '3',
+          );
+          await db.query(
+            "SELECT app_api.execute_synthetic_reference_transition($1,1,$2,'submit',$3::jsonb,NULL)",
+            [listing, id(33000 + Number(listing.slice(-3))), JSON.stringify(review)],
+          );
+        });
+      }
+      if (referenceSuccessorMode)
+        for (const fixtureCompany of Object.values(COMPANIES))
+          await bootstrapAs(db, fixtureCompany, fixtureCompany.admin, async () => {
+            const listing = fixtureCompany.listing;
+            const data = await db.query(
+              'SELECT app_api.read_synthetic_reference_review($1,1,4) AS review',
+              [listing],
+            );
+            const review = validateSyntheticReferenceRevision(
+              data.rows[0].review,
+              REFERENCE_PREVIEW_CATALOGUE,
+              listing,
+              1,
+              '4',
+            );
+            await db.query(
+              "SELECT app_api.execute_synthetic_reference_transition($1,1,$2,'approve',$3::jsonb,NULL)",
+              [listing, id(38000 + Number(listing.slice(-3))), JSON.stringify(review)],
+            );
+          });
+      if (referencePublicMode)
+        for (const fixtureCompany of Object.values(COMPANIES))
+          await seedPublicReferenceListing(db, fixtureCompany);
+      if (journeyFixture === 'public-search-v1') {
+        const stock = publicJourneyStock(tenantSlug);
+        for (const fixture of stock.rows) await seedPublicReferenceListing(db, company, fixture);
+        journeyManifest = freezeJourneyManifest({
+          policy: 'synthetic-journey-fixtures-v1',
+          kind: journeyFixture,
+          tenantSlug,
+          public: stock.manifest,
+        });
+      }
+      if (journeyFixture === 'public-load-v1') {
+        for (const [slug, fixtureCompany] of Object.entries(COMPANIES)) {
+          const stock = publicLoadStock(slug);
+          for (const fixture of stock.rows)
+            await seedPublicReferenceListing(db, fixtureCompany, fixture);
+          if (slug === tenantSlug)
+            journeyManifest = freezeJourneyManifest({
+              policy: 'synthetic-journey-fixtures-v1',
+              kind: journeyFixture,
+              tenantSlug,
+              public: stock.manifest,
+              lab: {
+                companies: 2,
+                approvedPerCompany: 500,
+                approvedTotal: 1000,
+                media: 'synthetic-metadata-only',
+                seededThrough: 'guarded-draft-submit-approval',
+              },
+            });
+        }
+      }
+      if (journeyFixture === 'public-load-v1') {
+        const observed = [];
+        for (const [slug, fixtureCompany] of Object.entries(COMPANIES)) {
+          const result = await bootstrapAs(db, fixtureCompany, fixtureCompany.admin, () =>
+            db.query(
+              'SELECT count(*)::int AS listings, sum(jsonb_array_length(photo_refs))::int AS "photoRefs" FROM app_api.public_listings_reference_v3',
+            ),
+          );
+          if (result.rows[0]?.listings !== 500 || result.rows[0]?.photoRefs !== 2000)
+            throw Error('Representative public inventory does not match the lab manifest.');
+          observed.push({ tenantSlug: slug, ...result.rows[0] });
+        }
+        journeyManifest = freezeJourneyManifest({
+          ...journeyManifest,
+          lab: { ...journeyManifest.lab, observed },
+        });
+      }
+      await db.query('SELECT app_private.install_synthetic_reference_catalogue(1,$1::jsonb)', [
+        JSON.stringify({
+          ...REFERENCE_PREVIEW_CATALOGUE,
+          version: '2',
+          locations: REFERENCE_PREVIEW_CATALOGUE.locations.map((r) => ({
+            ...r,
+            label: 'Synthetic newer ' + r.kind,
+          })),
+        }),
+      ]);
+    }
+  }
+  if (successorTerminalFixture) {
+    for (const fixtureCompany of Object.values(COMPANIES)) {
+      // Explicit terminal history only: old revision metadata is synthetic, never native-byte proof.
+      // The newly allocated successor remains empty until actual native uploads are attached.
+      if (!seedAcceptedMedia)
+        for (let position = 0; position < 4; position++)
+          await seedSyntheticSealedMedia(db, {
+            tenantId: fixtureCompany.id,
+            listingId: fixtureCompany.listing,
+            mediaId: id(Number(fixtureCompany.listing.slice(-3)) * 10 + position),
+            position,
+            altText: 'Synthetic historical terminal metadata only; no image bytes',
+          });
+      await bootstrapAs(db, fixtureCompany, fixtureCompany.agent, () =>
+        db.query("SELECT app_api.confirm_availability($1,1,'available')", [fixtureCompany.listing]),
+      );
+      const pending = await bootstrapAs(db, fixtureCompany, fixtureCompany.agent, () =>
+        db.query('SELECT app_api.submit_revision($1,1,2) AS version', [fixtureCompany.listing]),
+      );
+      await bootstrapAs(db, fixtureCompany, fixtureCompany.admin, () =>
+        db.query('SELECT app_api.decide_revision($1,1,$2,$3,$4)', [
+          fixtureCompany.listing,
+          pending.rows[0].version,
+          successorTerminalFixture === 'approved',
+          successorTerminalFixture === 'approved'
+            ? null
+            : 'Synthetic historical rejection; new revision required.',
+        ]),
+      );
+    }
+  }
+  if (enquiryCatalogue && journeyFixture !== 'web-admin-pilot-v1') await seedEnquiryCatalogue(db);
+  if (enquiryPreview) await seedEnquiries(db);
+  if (journeyFixture === 'enquiry-queue-v1') {
+    const enquiries = await seedEnquiryJourney(
+      db,
+      company,
+      tenantSlug,
+      bootstrapAs,
+      ENQUIRY_PREVIEW_FIXTURES[tenantSlug].contacted,
+    );
+    journeyManifest = freezeJourneyManifest({
+      policy: 'synthetic-journey-fixtures-v1',
+      kind: journeyFixture,
+      tenantSlug,
+      enquiries,
+    });
+  }
+  if (historicalViewings)
+    for (const [index, fixtureCompany] of Object.entries(COMPANIES).entries()) {
+      const [slug, c] = fixtureCompany;
+      for (const later of [false, true])
+        await seedHistoricalConfirmedViewing(db, {
+          tenantId: c.id,
+          enquiryId: ENQUIRY_PREVIEW_FIXTURES[slug].assigned,
+          listingId: c.listing,
+          actorId: c.agent,
+          viewingId: id(900 + index * 10 + Number(later)),
+          later,
+          offset: 9000 + index * 100 + Number(later) * 10,
+        });
+    }
+  await db.exec(
+    'CREATE ROLE synthetic_staff_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT api_runtime TO synthetic_staff_login;',
+  );
+  if (nativeUploads || nativeFloorPlan || options.ownedFloorSql === true)
+    await db.exec(
+      'CREATE ROLE synthetic_staff_media_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT media_coordinator TO synthetic_staff_media_login;',
+    );
+  if (options.inspectViewingAudit === true) {
+    await db.exec(
+      `CREATE ROLE synthetic_viewing_audit_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT USAGE ON SCHEMA app_private TO synthetic_viewing_audit_login; GRANT SELECT ON app_private.audit_events TO synthetic_viewing_audit_login; CREATE POLICY synthetic_viewing_audit_read ON app_private.audit_events FOR SELECT TO synthetic_viewing_audit_login USING (object_type = 'viewing');`,
+    );
+  }
+  return journeyManifest;
+}
+/** Explicit disposable owner bootstrap only. Resuming callers never invoke this function. */
+export async function initializeOwnedFloorPlanSqlFixture(
+  db,
+  policy,
+  actorId = COMPANIES['realtime-estates'].agent,
+) {
+  if (policy !== 'owned-floor-plan-sql-bootstrap-v1')
+    throw Error('Owned floor SQL bootstrap unavailable.');
+  const selected = configuration({
+    port: 0,
+    tenantSlug: 'realtime-estates',
+    actor: 'agent',
+    referenceDraftMode: 'synthetic-reference-draft-v1',
+    staffMembershipMode: 'synthetic-existing-members-v1',
+  });
+  const company = COMPANIES['realtime-estates'];
+  if (![company.admin, company.agent].includes(actorId))
+    throw Error('Owned floor SQL actor unavailable.');
+  await initializeStaffPreviewSql(db, selected, { ownedFloorSql: true });
+  const content = normalizeStaffDraftContentV2({
+    ...syntheticContent('Synthetic owned floor-plan SQL draft'),
+    locality: 'Synthetic preview block',
+    location: {
+      county: 'Synthetic preview county',
+      town: 'Synthetic preview town',
+      area: 'Synthetic preview block',
+    },
+  });
+  return bootstrapAs(
+    db,
+    company,
+    actorId,
+    async () =>
+      (
+        await db.query(
+          'SELECT app_api.save_synthetic_reference_draft($1,1,2,$2,$3::jsonb,$4::jsonb) AS receipt',
+          [
+            company.listing,
+            randomUUID(),
+            JSON.stringify(content),
+            JSON.stringify({
+              catalogueVersion: '1',
+              location: { countyId: id(31001), localityId: id(31002), neighbourhoodId: id(31003) },
+              amenityIds: [],
+            }),
+          ],
+        )
+      ).rows[0].receipt,
+  );
+}
+
+export async function startStaffPreview(options = {}) {
+  const selected = configuration(options);
+  const {
+    tenantSlug,
+    port,
+    actor,
+    seedAcceptedMedia,
+    seedPendingReviews,
+    nativeUploads,
+    nativeFloorPlan,
+    floorPlanReferenceJourney,
+    floorPlanPublicationMode,
+    floorPlanReplyFault,
+    enquiryPreview,
+    enquiryCatalogue,
+    contactReplyFault,
+    viewingReplyFault,
+    historicalViewings,
+    reminderCaptureMode,
+    reminderReplyFault,
+    creationReplyFault,
+    successorReplyFault,
+    controlReplyFault,
+    settingsReplyFault,
+    reportReplyFault,
+    successorTerminalFixture,
+    referenceDraftMode,
+    referenceReplyFault,
+    referenceModerationMode,
+    referenceModerationReplyFault,
+    referenceCreationMode,
+    referenceCreationReplyFault,
+    referenceSuccessorMode,
+    referenceSuccessorReplyFault,
+    referencePublicMode,
+    journeyFixture,
+    publicReportMode,
+    listingVideoMode,
+    listingVideoPublicationMode,
+    listingVideoReplyFault,
+    invitationRedemptionReplyFault,
+    staffInvitationRedemptionMode,
+    staffInvitationMode,
+    invitationReplyFault,
+    branchReplyFault,
+    staffMembershipMode,
+    membershipReplyFault,
+  } = selected;
   let referenceReplyFaultPending = !!referenceReplyFault;
   let referenceModerationReplyFaultPending = !!referenceModerationReplyFault;
   let referenceSuccessorReplyFaultPending = !!referenceSuccessorReplyFault;
@@ -1035,293 +1423,7 @@ export async function startStaffPreview(options = {}) {
   let apiServer;
   let jwksServer;
   try {
-    await seed(db, seedAcceptedMedia, seedPendingReviews);
-    if (staffMembershipMode)
-      await db.exec(
-        await readFile(
-          new URL('../../../database/proposals/staff-membership-changes.sql', import.meta.url),
-          'utf8',
-        ),
-      );
-    if (staffInvitationMode) {
-      // Explicit disposable fixture only; never normal migrations or deployed bootstrap.
-      for (const file of [
-        'staff-branches.sql',
-        'staff-invitation-requests.sql',
-        'staff-directory-reads.sql',
-      ])
-        await db.exec(
-          await readFile(new URL('../../../database/proposals/' + file, import.meta.url), 'utf8'),
-        );
-    }
-    if (staffInvitationRedemptionMode)
-      await db.exec(
-        await readFile(
-          new URL('../../../database/proposals/staff-invitation-redemption.sql', import.meta.url),
-          'utf8',
-        ),
-      );
-    if (nativeFloorPlan)
-      for (const name of ['registration', 'processing', 'output', 'attachment'])
-        await db.exec(
-          await readFile(
-            new URL('../../../database/proposals/floor-plan-' + name + '.sql', import.meta.url),
-            'utf8',
-          ),
-        );
-    if (floorPlanPublicationMode)
-      for (const name of ['publication', 'publication-output'])
-        await db.exec(
-          await readFile(
-            new URL('../../../database/proposals/floor-plan-' + name + '.sql', import.meta.url),
-            'utf8',
-          ),
-        );
-    if (floorPlanReferenceJourney && referenceSuccessorMode)
-      for (const name of ['successor', 'successor-delivery'])
-        await db.exec(
-          await readFile(
-            new URL('../../../database/proposals/floor-plan-' + name + '.sql', import.meta.url),
-            'utf8',
-          ),
-        );
-    if (listingVideoMode)
-      await db.exec(
-        await readFile(
-          new URL('../../../database/proposals/listing-video.sql', import.meta.url),
-          'utf8',
-        ),
-      );
-    if (listingVideoPublicationMode)
-      await db.exec(
-        await readFile(
-          new URL('../../../database/proposals/listing-video-publication.sql', import.meta.url),
-          'utf8',
-        ),
-      );
-    if (referenceDraftMode) {
-      // Explicit disposable owner fixture only. These are never default migrations.
-      for (const file of [
-        'listing-reference-draft.sql',
-        'listing-reference-catalogue-install.sql',
-        'listing-reference-read.sql',
-        ...(referenceModerationMode ? ['listing-reference-moderation.sql'] : []),
-        ...(referenceCreationMode ? ['listing-reference-creation.sql'] : []),
-        ...(referenceSuccessorMode ? ['listing-reference-successor.sql'] : []),
-      ])
-        await db.exec(
-          await readFile(new URL('../../../database/proposals/' + file, import.meta.url), 'utf8'),
-        );
-      await db.query('SELECT app_private.install_synthetic_reference_catalogue(0,$1::jsonb)', [
-        JSON.stringify(REFERENCE_PREVIEW_CATALOGUE),
-      ]);
-      if (referenceModerationMode && !floorPlanReferenceJourney) {
-        for (const fixtureCompany of Object.values(COMPANIES)) {
-          const listing = fixtureCompany.listing;
-          await bootstrapAs(db, fixtureCompany, fixtureCompany.agent, async () => {
-            const content = normalizeStaffDraftContentV2({
-              ...syntheticContent('Synthetic reference review studio'),
-              locality: 'Synthetic preview block',
-              location: {
-                county: 'Synthetic preview county',
-                town: 'Synthetic preview town',
-                area: 'Synthetic preview block',
-              },
-            });
-            await db.query(
-              'SELECT app_api.save_synthetic_reference_draft($1,1,2,$2,$3::jsonb,$4::jsonb)',
-              [
-                listing,
-                id(32000 + Number(listing.slice(-3))),
-                JSON.stringify(content),
-                JSON.stringify({
-                  catalogueVersion: '1',
-                  location: {
-                    countyId: id(31001),
-                    localityId: id(31002),
-                    neighbourhoodId: id(31003),
-                  },
-                  amenityIds: [id(31010)],
-                }),
-              ],
-            );
-            await db.query("SELECT app_api.confirm_availability($1,1,'available')", [listing]);
-            const projection = await db.query(
-              'SELECT app_api.read_synthetic_reference_revision($1,1,3) AS review',
-              [listing],
-            );
-            const review = validateSyntheticReferenceRevision(
-              projection.rows[0].review,
-              REFERENCE_PREVIEW_CATALOGUE,
-              listing,
-              1,
-              '3',
-            );
-            await db.query(
-              "SELECT app_api.execute_synthetic_reference_transition($1,1,$2,'submit',$3::jsonb,NULL)",
-              [listing, id(33000 + Number(listing.slice(-3))), JSON.stringify(review)],
-            );
-          });
-        }
-        if (referenceSuccessorMode)
-          for (const fixtureCompany of Object.values(COMPANIES))
-            await bootstrapAs(db, fixtureCompany, fixtureCompany.admin, async () => {
-              const listing = fixtureCompany.listing;
-              const data = await db.query(
-                'SELECT app_api.read_synthetic_reference_review($1,1,4) AS review',
-                [listing],
-              );
-              const review = validateSyntheticReferenceRevision(
-                data.rows[0].review,
-                REFERENCE_PREVIEW_CATALOGUE,
-                listing,
-                1,
-                '4',
-              );
-              await db.query(
-                "SELECT app_api.execute_synthetic_reference_transition($1,1,$2,'approve',$3::jsonb,NULL)",
-                [listing, id(38000 + Number(listing.slice(-3))), JSON.stringify(review)],
-              );
-            });
-        if (referencePublicMode)
-          for (const fixtureCompany of Object.values(COMPANIES))
-            await seedPublicReferenceListing(db, fixtureCompany);
-        if (journeyFixture === 'public-search-v1') {
-          const stock = publicJourneyStock(tenantSlug);
-          for (const fixture of stock.rows) await seedPublicReferenceListing(db, company, fixture);
-          journeyManifest = freezeJourneyManifest({
-            policy: 'synthetic-journey-fixtures-v1',
-            kind: journeyFixture,
-            tenantSlug,
-            public: stock.manifest,
-          });
-        }
-        if (journeyFixture === 'public-load-v1') {
-          for (const [slug, fixtureCompany] of Object.entries(COMPANIES)) {
-            const stock = publicLoadStock(slug);
-            for (const fixture of stock.rows)
-              await seedPublicReferenceListing(db, fixtureCompany, fixture);
-            if (slug === tenantSlug)
-              journeyManifest = freezeJourneyManifest({
-                policy: 'synthetic-journey-fixtures-v1',
-                kind: journeyFixture,
-                tenantSlug,
-                public: stock.manifest,
-                lab: {
-                  companies: 2,
-                  approvedPerCompany: 500,
-                  approvedTotal: 1000,
-                  media: 'synthetic-metadata-only',
-                  seededThrough: 'guarded-draft-submit-approval',
-                },
-              });
-          }
-        }
-        if (journeyFixture === 'public-load-v1') {
-          const observed = [];
-          for (const [slug, fixtureCompany] of Object.entries(COMPANIES)) {
-            const result = await bootstrapAs(db, fixtureCompany, fixtureCompany.admin, () =>
-              db.query(
-                'SELECT count(*)::int AS listings, sum(jsonb_array_length(photo_refs))::int AS "photoRefs" FROM app_api.public_listings_reference_v3',
-              ),
-            );
-            if (result.rows[0]?.listings !== 500 || result.rows[0]?.photoRefs !== 2000)
-              throw Error('Representative public inventory does not match the lab manifest.');
-            observed.push({ tenantSlug: slug, ...result.rows[0] });
-          }
-          journeyManifest = freezeJourneyManifest({
-            ...journeyManifest,
-            lab: { ...journeyManifest.lab, observed },
-          });
-        }
-        await db.query('SELECT app_private.install_synthetic_reference_catalogue(1,$1::jsonb)', [
-          JSON.stringify({
-            ...REFERENCE_PREVIEW_CATALOGUE,
-            version: '2',
-            locations: REFERENCE_PREVIEW_CATALOGUE.locations.map((r) => ({
-              ...r,
-              label: 'Synthetic newer ' + r.kind,
-            })),
-          }),
-        ]);
-      }
-    }
-    if (successorTerminalFixture) {
-      for (const fixtureCompany of Object.values(COMPANIES)) {
-        // Explicit terminal history only: old revision metadata is synthetic, never native-byte proof.
-        // The newly allocated successor remains empty until actual native uploads are attached.
-        if (!seedAcceptedMedia)
-          for (let position = 0; position < 4; position++)
-            await seedSyntheticSealedMedia(db, {
-              tenantId: fixtureCompany.id,
-              listingId: fixtureCompany.listing,
-              mediaId: id(Number(fixtureCompany.listing.slice(-3)) * 10 + position),
-              position,
-              altText: 'Synthetic historical terminal metadata only; no image bytes',
-            });
-        await bootstrapAs(db, fixtureCompany, fixtureCompany.agent, () =>
-          db.query("SELECT app_api.confirm_availability($1,1,'available')", [
-            fixtureCompany.listing,
-          ]),
-        );
-        const pending = await bootstrapAs(db, fixtureCompany, fixtureCompany.agent, () =>
-          db.query('SELECT app_api.submit_revision($1,1,2) AS version', [fixtureCompany.listing]),
-        );
-        await bootstrapAs(db, fixtureCompany, fixtureCompany.admin, () =>
-          db.query('SELECT app_api.decide_revision($1,1,$2,$3,$4)', [
-            fixtureCompany.listing,
-            pending.rows[0].version,
-            successorTerminalFixture === 'approved',
-            successorTerminalFixture === 'approved'
-              ? null
-              : 'Synthetic historical rejection; new revision required.',
-          ]),
-        );
-      }
-    }
-    if (enquiryCatalogue && journeyFixture !== 'web-admin-pilot-v1') await seedEnquiryCatalogue(db);
-    if (enquiryPreview) await seedEnquiries(db);
-    if (journeyFixture === 'enquiry-queue-v1') {
-      const enquiries = await seedEnquiryJourney(
-        db,
-        company,
-        tenantSlug,
-        bootstrapAs,
-        ENQUIRY_PREVIEW_FIXTURES[tenantSlug].contacted,
-      );
-      journeyManifest = freezeJourneyManifest({
-        policy: 'synthetic-journey-fixtures-v1',
-        kind: journeyFixture,
-        tenantSlug,
-        enquiries,
-      });
-    }
-    if (historicalViewings)
-      for (const [index, fixtureCompany] of Object.entries(COMPANIES).entries()) {
-        const [slug, c] = fixtureCompany;
-        for (const later of [false, true])
-          await seedHistoricalConfirmedViewing(db, {
-            tenantId: c.id,
-            enquiryId: ENQUIRY_PREVIEW_FIXTURES[slug].assigned,
-            listingId: c.listing,
-            actorId: c.agent,
-            viewingId: id(900 + index * 10 + Number(later)),
-            later,
-            offset: 9000 + index * 100 + Number(later) * 10,
-          });
-      }
-    await db.exec(
-      'CREATE ROLE synthetic_staff_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT api_runtime TO synthetic_staff_login;',
-    );
-    if (nativeUploads || nativeFloorPlan)
-      await db.exec(
-        'CREATE ROLE synthetic_staff_media_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT media_coordinator TO synthetic_staff_media_login;',
-      );
-    if (options.inspectViewingAudit === true) {
-      await db.exec(
-        `CREATE ROLE synthetic_viewing_audit_login LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS; GRANT USAGE ON SCHEMA app_private TO synthetic_viewing_audit_login; GRANT SELECT ON app_private.audit_events TO synthetic_viewing_audit_login; CREATE POLICY synthetic_viewing_audit_read ON app_private.audit_events FOR SELECT TO synthetic_viewing_audit_login USING (object_type = 'viewing');`,
-      );
-    }
+    journeyManifest = await initializeStaffPreviewSql(db, selected, options);
     const pools = runtimePools(
       db,
       !!(nativeUploads || nativeFloorPlan),
