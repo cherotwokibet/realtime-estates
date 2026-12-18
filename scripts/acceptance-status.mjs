@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedNativeFloorPlanCore561: {
+    path: 'docs/evidence/2026-12-18-recovery561.json',
+    counts: null,
+    commit: '19afdd2e54a70246d3a6267124a49f22b65011d7',
+    observedDate: '2026-12-18',
+    environment:
+      'Protected owned native floor-plan core now resumes in an actual new Windows process using CurrentUser DPAPI. Exclusive encrypted run claims/stops bind original SQL/resource/worker identities; only actual retirement of the exact original supervisor/run and an independently idle worker permits a protected stop before SQL ownership release. Genuine supervised PNG output and original attachment receipts survived two graceful generations with no duplicate registration or attachment. Missing/stale/orphan history, wrong-run real retirement and uncertain worker state refuse. Local ownedSQL31, custody10, nativeAPI8, supervisor12, planner14 and formatting passed. Full HTTP/JWKS/Next/browser restart, devices and hosted launch remain open;59/97(61%),all14gates open,billingunchanged.',
+  },
   privateOwnedFloorPlanRuntimeDatabase560: {
     path: 'docs/evidence/2026-12-18-recovery560.json',
     counts: null,
@@ -2088,6 +2096,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedNativeFloorPlanCore561',
       'privateOwnedFloorPlanRuntimeDatabase560',
       'privateOwnedFloorPlanResourceAdmission559',
       'privateOwnedFloorPlanSql558',
