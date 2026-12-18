@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedFloorPlanHttp562: {
+    path: 'docs/evidence/2026-12-18-recovery562.json',
+    counts: null,
+    commit: 'f9a9365b539cfe0757dd747c2197d9fd4fe0364f',
+    observedDate: '2026-12-18',
+    environment:
+      'Owned native floor-plan recovery now runs through authenticated loopback HTTP using the maintained API and shared RS256/JWKS authority. Authority/API ports are reserved before native admission, and an occupied original port refuses without a native claim or replacement port. Agent/admin genuine PNG preparation, image reads, removal and revoked-membership denial passed. An actual new Windows process using CurrentUser DPAPI preserved the original image and attachment receipt across two protected generations on the same API/JWKS ports, with no duplicate registration or attachment; the old bearer was refused. Full Next/browser restart and hosted/device launch remain open;59/97(61%),all14gates open,billingunchanged.',
+  },
   privateOwnedNativeFloorPlanCore561: {
     path: 'docs/evidence/2026-12-18-recovery561.json',
     counts: null,
@@ -2096,6 +2104,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedFloorPlanHttp562',
       'privateOwnedNativeFloorPlanCore561',
       'privateOwnedFloorPlanRuntimeDatabase560',
       'privateOwnedFloorPlanResourceAdmission559',
