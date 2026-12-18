@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanResourceCustody557: {
+    path: 'docs/evidence/2026-12-18-recovery557.json',
+    counts: null,
+    commit: '129767d0d3e59d7d0be979e2a52a8ac3be01f832',
+    observedDate: '2026-12-18',
+    environment:
+      'Original floor-plan resource identities are now bound to the existing Windows-protected owner key in an exclusive encrypted capsule. Authentication pins the owner, tenant, actor, instance, listing, revision and original root. A genuinely new Windows process unlocked DPAPI custody and read the original committed receipt without changing retained files. All 10 focused custody checks, 19 existing custody/resource checks, 14 planner checks and formatting passed. Wrong scope or instance, copied or altered ciphertext, hardlinks, missing originals and duplicate enrollment are refused; uncertain workers remain blocked. All eight CI jobs passed for this source, including all nine portable custody cases on Linux. Linux media passed 249 tests with 26 Windows-only skips; admin passed 831 with four Windows-only skips, plus 60 UI and 36 reference checks. SDK 359 and PostgreSQL 75 also passed. Existing browser profiles and both 20-minute limits are preserved. The new custody check uses synthetic committed resource bytes and does not run a native decoder. Persisted SQL, current database authority, prior native containment and full application restart remain open. Completion stays at 59/97 (61%); all 14 launch gates remain open and billing stays disabled.',
+  },
   privateFloorPlanNativeResources556: {
     path: 'docs/evidence/2026-12-18-recovery556.json',
     counts: null,
@@ -2056,6 +2064,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanResourceCustody557',
       'privateFloorPlanNativeResources556',
       'privateFloorPlanExplicitRetry555',
       'privateFloorPlanSealedController554',
