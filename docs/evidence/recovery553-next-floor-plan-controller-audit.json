@@ -1,0 +1,24 @@
+{
+  "checkpoint": 553,
+  "auditedSource": "a1d4dd2edfb1ba81308763b740e31f87854d5ac4",
+  "nextCheckpoint": 554,
+  "finding": "Command-only sealed originals and guarded explicit legacy migration now exist. FloorPlanWorkspace still mounts floorPlanSession directly, and no sealed preparation-to-attachment consumer is mounted.",
+  "nextActions": [
+    "Build a floor-plan controller around the existing ciphertext slot and explicit current-authority codec. Preserve unknown/refused/resolved legacy originals until exact authorized GET outcome recovery; migration never imports a legacy outcome as authority.",
+    "Preparation has no retained binary or input digest. Restore must use getFloorPlanPreparationOriginal only, without uploading again or inventing a fingerprint. A genuinely new upload needs a new explicit user-selected input and command after the prior original has been confirmed.",
+    "Design preparation-to-attachment replacement as one guarded ciphertext handoff after exact prepared receipt verification. Do not release the preparation slot and then asynchronously retain attachment across an unlocked gap. On failed seal/readback/authority/cancellation, preserve a recoverable original and block competing writes.",
+    "Keep attachment operationId distinct from preparation requestId, revision and expectedVersion exact, and nullable attachment requestId for explicit removal. No automatic attachment replay on reload.",
+    "Wire the mounted screen and explicit owned preview environment only after controller tests pass. Verify signed HTTP/SQL preparation and attachment lost replies, fresh-process ciphertext import/export, current membership/assignment denial, same-document private clear, unchanged attachment/version and zero unintended writes.",
+    "Preserve all native supervisor admission rules, old plaintext locks, both CI deadlines, previous browser profiles, 1194 existing browser notes/manual27, billing disabled and vendor/live resources. Record physical-device/provider/operator/cutover and whole05-7 as unverified."
+  ],
+  "notVerified": [
+    "mounted sealed floor-plan controller",
+    "atomic encrypted preparation-to-attachment handoff",
+    "signed floor-plan sealed migration integration",
+    "compiled browser sealed floor-plan loss/recovery",
+    "physical devices, managed provider, operator and cutover"
+  ],
+  "acceptedTasks": 59,
+  "acceptedReleaseGates": 0,
+  "billingChanged": false
+}

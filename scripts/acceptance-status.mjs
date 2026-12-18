@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanSealedOriginals553: {
+    path: 'docs/evidence/2026-12-17-recovery553.json',
+    counts: null,
+    commit: 'a1d4dd2edfb1ba81308763b740e31f87854d5ac4',
+    observedDate: '2026-12-17',
+    environment:
+      'Added encrypted recovery originals for floor-plan preparation and attachment, with strict phase/request matching and default-off current-access checks. Explicit legacy migration reads the encrypted copy back exactly before removing unchanged plaintext; denied access, cancellation, changed records and storage failure preserve the original. Every imported outcome needs a fresh authorized receipt GET, and retained ciphertext blocks competing edits. Eight new focused groups passed; Windows 821 core and 59 UI tests, Linux 817 core plus 4 Windows-only skips, 59 UI and 36 reference integration tests, 14 planner tests, production build, full formatting and all eight exact-source CI jobs passed. The initial Windows run had three failures during concurrent workloads; its log and the passing quieter rerun are retained. The mounted floor-plan screen and atomic phase handoff still need migration. Existing CI profiles and both 20-minute limits remain unchanged. Completion stays 59/97 (61%), all 14 launch gates open; billing disabled.',
+  },
   privateFloorPlanSqlRevocation552: {
     path: 'docs/evidence/2026-12-17-recovery552.json',
     counts: null,
@@ -2024,6 +2032,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanSealedOriginals553',
       'privateFloorPlanSqlRevocation552',
       'privateFloorPlanImages551',
       'referenceStoredReviewImages550',
