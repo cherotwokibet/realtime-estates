@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedFloorPlanSql558: {
+    path: 'docs/evidence/2026-12-18-recovery558.json',
+    counts: null,
+    commit: '2fb1c05634938497377538339399bc8037a974c2',
+    observedDate: '2026-12-18',
+    environment:
+      'The owned synthetic floor-plan database can now reopen under protected owner custody without reseeding it. A separate encrypted SQL identity pins the original database to the same owner, actor, instance, listing and resource digest. Resume requires the original PG_VERSION and immutable owner sentinel, checks current membership, assignment and adopted draft, and refuses missing, foreign, altered or concurrent state. A real new Windows process recovered the exact original SQL registration receipt without another registration. All 11 owned SQL checks, 10 existing resource custody checks, eight native floor API checks, 14 planner checks and formatting passed. All eight CI jobs passed, including all 10 portable SQL cases on Linux; the real DPAPI case is Windows-only. Existing browser profiles and both 20-minute deadlines remain. The new receipt test uses synthetic registration metadata and does not decode an image. The local compiled browser rehearsal was not rerun because available memory was below 2 GiB. Native containment admission and full authority/Next/browser replacement remain next. Completion stays at 59/97 (61%); all 14 launch gates remain open and billing stays disabled.',
+  },
   privateFloorPlanResourceCustody557: {
     path: 'docs/evidence/2026-12-18-recovery557.json',
     counts: null,
@@ -2064,6 +2072,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedFloorPlanSql558',
       'privateFloorPlanResourceCustody557',
       'privateFloorPlanNativeResources556',
       'privateFloorPlanExplicitRetry555',
