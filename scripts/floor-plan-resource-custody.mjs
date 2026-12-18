@@ -7,6 +7,11 @@ import { fileURLToPath } from 'node:url';
 import { isProxy } from 'node:util/types';
 import { loadSyntheticRecoveryCustody } from './private-recovery-custody.mjs';
 import {
+  ownsWindowsSyntheticRetirement,
+  ownsWindowsSyntheticParent,
+  ownsWindowsSyntheticRun,
+} from '@realtor/media/windows-supervisor';
+import {
   captureFloorPlanResourceIdentity,
   reopenFloorPlanResources,
 } from '@realtor/media/floor-plan-resources';
@@ -345,5 +350,128 @@ export async function loadOwnedFloorPlanSqlBinding(input, env = process.env, opt
     scope: result.scope,
     binding: result.identity,
     bindingDigest: result.resourceDigest,
+  });
+}
+
+// Immutable per-run observations, not serialized Windows launch/retirement permits.
+function nativeCodec(input) {
+  const descriptor = input && !isProxy(input) && Object.getOwnPropertyDescriptor(input, 'file');
+  if (!descriptor || !Object.hasOwn(descriptor, 'value')) fail();
+  const fileName = path.basename(absolute(descriptor.value));
+  const match = /^floor-plan-native-([0-9a-f-]{36})-(claimed|stopped)\.sealed\.json$/.exec(
+    fileName,
+  );
+  if (!match) fail();
+  const runId = uuid(match[1]),
+    phase = match[2];
+  const codec = {
+    policy: `owned-floor-plan-native-${phase}-custody-v1`,
+    fileName,
+    capture(value) {
+      const v = plain(value, [
+        'version',
+        'sequence',
+        'runId',
+        'previousRunId',
+        'previousStopDigest',
+        'databaseId',
+        'resourceDigest',
+        'workerId',
+        'phase',
+        'claimDigest',
+      ]);
+      const digest = (x) => {
+        if (typeof x !== 'string' || !/^[0-9a-f]{64}$/.test(x)) fail();
+        return x;
+      };
+      if (
+        v.version !== 1 ||
+        !Number.isSafeInteger(v.sequence) ||
+        v.sequence < 1 ||
+        v.sequence > 32 ||
+        v.runId !== runId ||
+        v.phase !== phase
+      )
+        fail();
+      if (
+        v.sequence === 1
+          ? v.previousRunId !== null || v.previousStopDigest !== null
+          : v.previousRunId === null || v.previousStopDigest === null
+      )
+        fail();
+      if (phase === 'claimed' ? v.claimDigest !== null : v.claimDigest === null) fail();
+      return Object.freeze({
+        version: 1,
+        sequence: v.sequence,
+        runId,
+        previousRunId: v.previousRunId === null ? null : uuid(v.previousRunId),
+        previousStopDigest: v.previousStopDigest === null ? null : digest(v.previousStopDigest),
+        databaseId: uuid(v.databaseId),
+        resourceDigest: digest(v.resourceDigest),
+        workerId: uuid(v.workerId),
+        phase,
+        claimDigest: v.claimDigest === null ? null : digest(v.claimDigest),
+      });
+    },
+    async check(value, c, env, options) {
+      const record = codec.capture(value),
+        parent = path.dirname(c.file);
+      const sql = await loadOwnedFloorPlanSqlBinding(
+        { ...c, file: path.join(parent, sqlCodec.fileName) },
+        env,
+        options,
+      );
+      const resources = await loadOwnedFloorPlanResources(
+        { ...c, file: path.join(parent, resourceCodec.fileName) },
+        env,
+        options,
+      );
+      if (
+        record.databaseId !== sql.binding.databaseId ||
+        record.resourceDigest !== sql.binding.resourceDigest ||
+        record.workerId !== resources.identity.worker.workerId
+      )
+        fail();
+      if (phase === 'stopped') {
+        const opened = await reopenFloorPlanResources(resources.identity);
+        try {
+          if ((await opened.worker.inspect()).state !== 'idle') fail();
+        } finally {
+          await opened.close();
+        }
+      }
+      return record;
+    },
+  };
+  return Object.freeze(codec);
+}
+export async function sealOwnedFloorPlanNativeRecord(
+  input,
+  record,
+  env = process.env,
+  options,
+  witness,
+) {
+  const codec = nativeCodec(input),
+    c = capture(input, env, codec.fileName),
+    captured = codec.capture(record);
+  if (captured.phase === 'stopped') {
+    const w = plain(witness, ['supervisor', 'retirement']);
+    if (
+      !ownsWindowsSyntheticRetirement(w.supervisor, w.retirement) ||
+      !ownsWindowsSyntheticRun(w.supervisor, captured.runId) ||
+      !ownsWindowsSyntheticParent(w.supervisor, path.join(c.nativeRoot, 'attempts'))
+    )
+      fail();
+  }
+  const result = await sealOwned(c, captured, env, options, codec);
+  return Object.freeze({ policy: result.policy, recordDigest: result.resourceDigest });
+}
+export async function loadOwnedFloorPlanNativeRecord(input, env = process.env, options) {
+  const result = await loadOwned(input, env, options, nativeCodec(input));
+  return Object.freeze({
+    policy: result.policy,
+    record: result.identity,
+    recordDigest: result.resourceDigest,
   });
 }

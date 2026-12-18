@@ -12,11 +12,17 @@ import {
   reopenFloorPlanResources,
 } from '@realtor/media/floor-plan-resources';
 import { createSyntheticRecoveryCustody } from '../../../scripts/private-recovery-custody.mjs';
-import { sealOwnedFloorPlanResources } from '../../../scripts/floor-plan-resource-custody.mjs';
+import {
+  sealOwnedFloorPlanResources,
+  sealOwnedFloorPlanNativeRecord,
+  loadOwnedFloorPlanNativeRecord,
+} from '../../../scripts/floor-plan-resource-custody.mjs';
+import { readOwnedNativeHistory } from './owned-floor-plan-native-ledger.mjs';
 import {
   openOwnedFloorPlanSql,
   admitOwnedFloorPlanResources,
   admitOwnedFloorPlanRuntimeDatabase,
+  admitOwnedNativeFloorPlan,
 } from './owned-floor-plan-sql.mjs';
 import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
 import { createSyntheticFloorPlanServices } from './floor-plan-services.mjs';
@@ -25,6 +31,7 @@ import {
   createWindowsSyntheticSupervisor,
   retireWindowsSyntheticSupervisor,
   ownsWindowsSyntheticRetirement,
+  ownsWindowsSyntheticParent,
 } from '@realtor/media/windows-supervisor';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const mode = {
@@ -90,6 +97,9 @@ async function fixture(t, actual = false, actorId = id(11), native = false) {
     allowConfirmedNativeCleanup() {
       cleanupAllowed = true;
     },
+    holdNativeCleanup() {
+      cleanupAllowed = false;
+    },
     async open(initialize = false, overrides = {}) {
       const x = await openOwnedFloorPlanSql(
         { mode: 'owned-floor-plan-sql-fixture-v1', capsuleInput, initialize, ...overrides },
@@ -141,6 +151,399 @@ test('exclusive owned SQL initialization shares the maintained guarded bootstrap
   assert.deepEqual(await facts(next.db), before);
   await assert.rejects(f.open(true));
 });
+
+const nativeConfig = () => ({
+  mode: 'owned-native-floor-plan-core-v1',
+  powerShellPath:
+    process.env.REALTOR_TEST_POWERSHELL ??
+    path.join(
+      os.homedir(),
+      '.cache',
+      'codex-runtimes',
+      'codex-primary-runtime',
+      'dependencies',
+      'native',
+      'powershell',
+      'pwsh.exe',
+    ),
+});
+
+test(
+  'native stop sealing rejects a genuine retirement from an older run in the same attempt root',
+  { skip: process.platform !== 'win32' },
+  async (t) => {
+    const f = await fixture(t),
+      sql = await f.open(true),
+      oldRun = randomUUID(),
+      newRun = randomUUID();
+    const supervisor = await createWindowsSyntheticSupervisor({
+      ...nativeConfig(),
+      attemptParent: f.identity.attemptParent,
+      ownerRunId: oldRun,
+    });
+    const retirement = await retireWindowsSyntheticSupervisor(supervisor);
+    assert.equal(ownsWindowsSyntheticRetirement(supervisor, retirement), true);
+    const input = nativeInput(f, newRun, 'stopped'),
+      record = { ...nativeRecord(f, sql, newRun), phase: 'stopped', claimDigest: 'a'.repeat(64) };
+    await assert.rejects(
+      sealOwnedFloorPlanNativeRecord(input, record, mode, f.options, { supervisor, retirement }),
+    );
+    assert.ok(!(await readdir(f.root)).includes(path.basename(input.file)));
+  },
+);
+const nativeInput = (f, runId, phase) => ({
+  ...f.capsuleInput,
+  file: path.join(f.root, `floor-plan-native-${runId}-${phase}.sealed.json`),
+});
+const nativeRecord = (f, sql, runId) => ({
+  version: 1,
+  sequence: 1,
+  runId,
+  previousRunId: null,
+  previousStopDigest: null,
+  databaseId: sql.binding.databaseId,
+  resourceDigest: sql.binding.resourceDigest,
+  workerId: f.identity.worker.workerId,
+  phase: 'claimed',
+  claimDigest: null,
+});
+
+test('native claim custody is exclusive and bound to original SQL/resource scope; wrong phase, tampering and scope refuse', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    runId = randomUUID(),
+    input = nativeInput(f, runId, 'claimed'),
+    record = nativeRecord(f, sql, runId);
+  const sealed = await sealOwnedFloorPlanNativeRecord(input, record, mode, f.options);
+  assert.deepEqual((await loadOwnedFloorPlanNativeRecord(input, mode, f.options)).record, record);
+  assert.equal(
+    (await loadOwnedFloorPlanNativeRecord(input, mode, f.options)).recordDigest,
+    sealed.recordDigest,
+  );
+  await assert.rejects(sealOwnedFloorPlanNativeRecord(input, record, mode, f.options));
+  await assert.rejects(
+    loadOwnedFloorPlanNativeRecord({ ...input, actorId: id(10) }, mode, f.options),
+  );
+  const raw = await readFile(input.file, 'utf8'),
+    altered = JSON.parse(raw);
+  altered.tag = (altered.tag[0] === 'A' ? 'B' : 'A') + altered.tag.slice(1);
+  await writeFile(input.file, JSON.stringify(altered) + '\n');
+  await assert.rejects(loadOwnedFloorPlanNativeRecord(input, mode, f.options));
+  await writeFile(input.file, raw);
+  const stopped = nativeInput(f, runId, 'stopped');
+  await writeFile(stopped.file, raw);
+  await assert.rejects(loadOwnedFloorPlanNativeRecord(stopped, mode, f.options));
+});
+
+test('native stop sealing rejects a fabricated retirement witness without creating a handoff file', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    runId = randomUUID(),
+    record = { ...nativeRecord(f, sql, runId), phase: 'stopped', claimDigest: 'a'.repeat(64) },
+    input = nativeInput(f, runId, 'stopped');
+  await assert.rejects(
+    sealOwnedFloorPlanNativeRecord(input, record, mode, f.options, {
+      supervisor: { run() {} },
+      retirement: { kind: 'retired_windows_synthetic_supervisor' },
+    }),
+  );
+  assert.ok(!(await readdir(f.root)).includes(path.basename(input.file)));
+});
+
+test('native run and stop SQL facts are append-only and inaccessible to API runtime', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    runId = randomUUID();
+  await sql.db.query('INSERT INTO app_private.owned_floor_plan_native_runs VALUES(1,$1,NULL,$2)', [
+    runId,
+    'a'.repeat(64),
+  ]);
+  await sql.db.query('INSERT INTO app_private.owned_floor_plan_native_stops VALUES($1,$2)', [
+    runId,
+    'b'.repeat(64),
+  ]);
+  for (const table of ['owned_floor_plan_native_runs', 'owned_floor_plan_native_stops']) {
+    await assert.rejects(sql.db.exec(`DELETE FROM app_private.${table}`));
+    await assert.rejects(sql.db.exec(`UPDATE app_private.${table} SET run_id=run_id`));
+    await assert.rejects(
+      asActor(sql.db, id(1), id(11), () => sql.db.query(`SELECT * FROM app_private.${table}`)),
+    );
+  }
+});
+
+test('missing native SQL history is refused without seeding a replacement ledger', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    resources = await reopenFloorPlanResources(f.identity);
+  try {
+    await sql.db.exec(
+      'DROP TABLE app_private.owned_floor_plan_native_stops;DROP TABLE app_private.owned_floor_plan_native_runs;',
+    );
+    await assert.rejects(
+      readOwnedNativeHistory({
+        input: f.capsuleInput,
+        env: mode,
+        options: f.options,
+        binding: sql.binding,
+        resources,
+        owner: (operation) => operation(sql.db),
+      }),
+    );
+    assert.equal(
+      (
+        await sql.db.query(
+          "SELECT to_regclass('app_private.owned_floor_plan_native_runs') IS NULL AS absent",
+        )
+      ).rows[0].absent,
+      true,
+    );
+    assert.deepEqual(
+      (await sql.db.query('SELECT count(*)::int AS n FROM app_private.owned_floor_plan_rehearsal'))
+        .rows,
+      [{ n: 1 }],
+    );
+  } finally {
+    await resources.close();
+  }
+});
+
+async function coreImage(runtime) {
+  const ctx = { tenantId: id(1), actorId: id(11), correlationId: randomUUID() },
+    command = { listingId: id(400), revision: 1, expectedVersion: '3', requestId: randomUUID() };
+  let seed = 123;
+  const source = syntheticPng(256, 256, () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return [seed & 255, (seed >>> 8) & 255, (seed >>> 16) & 255, 255];
+  });
+  const prepared = await runtime.prepare(ctx, command, source);
+  assert.equal(prepared.state, 'prepared');
+  const attachment = {
+    policy: 'synthetic-floor-plan-attachment-command-v1',
+    ...command,
+    operationId: randomUUID(),
+  };
+  const saved = await runtime.database.transaction(
+    ctx,
+    async (q) =>
+      (
+        await q.query('SELECT app_api.save_synthetic_floor_plan_attachment($1::jsonb) AS value', [
+          JSON.stringify(attachment),
+        ])
+      ).rows[0].value,
+  );
+  const image = await runtime.readImage(ctx, id(400), 1);
+  assert.equal(image.state, 'ready');
+  const sha = createHash('sha256').update(image.data).digest('hex');
+  assert.equal(sha, prepared.prepared.sha256);
+  return { ctx, command, attachment, saved, sha, bytes: image.data.length };
+}
+
+test(
+  'owned native core joins genuine service retirement before SQL release and resumes its original image without duplicate registration',
+  { skip: process.platform !== 'win32', timeout: 120000 },
+  async (t) => {
+    const f = await fixture(t, false, id(11), true),
+      sql = await f.open(true);
+    const pending = admitOwnedNativeFloorPlan(sql, nativeConfig());
+    await assert.rejects(admitOwnedNativeFloorPlan(sql, nativeConfig()));
+    let runtime = await pending;
+    try {
+      assert.equal(runtime.sequence, 1);
+      await assert.rejects(f.open());
+      assert.throws(() => runtime.readImage({ tenantId: id(1), actorId: id(10) }, id(400), 1));
+      const image = await coreImage(runtime),
+        firstRun = runtime.runId;
+      await runtime.close();
+      f.allowConfirmedNativeCleanup();
+      assert.ok(!(await readdir(f.root)).includes('floor-plan-sql.lock'));
+      const stopped = await loadOwnedFloorPlanNativeRecord(
+        nativeInput(f, firstRun, 'stopped'),
+        mode,
+        f.options,
+      );
+      assert.equal(stopped.record.phase, 'stopped');
+      const next = await f.open();
+      f.holdNativeCleanup();
+      runtime = await admitOwnedNativeFloorPlan(next, nativeConfig());
+      assert.equal(runtime.sequence, 2);
+      assert.notEqual(runtime.runId, firstRun);
+      const read = await runtime.readImage(image.ctx, id(400), 1);
+      assert.equal(read.data.length, image.bytes);
+      assert.equal(createHash('sha256').update(read.data).digest('hex'), image.sha);
+      const original = await runtime.database.transaction(
+        image.ctx,
+        async (q) =>
+          (
+            await q.query(
+              'SELECT app_api.read_synthetic_floor_plan_attachment_original($1,$2) AS value',
+              [id(400), image.attachment.operationId],
+            )
+          ).rows[0].value,
+      );
+      assert.deepEqual(original, image.saved);
+      const closing = runtime.close();
+      assert.throws(() => runtime.readImage(image.ctx, id(400), 1));
+      await closing;
+      f.allowConfirmedNativeCleanup();
+      const inspect = await f.open();
+      assert.equal(inspect.binding.databaseId, sql.binding.databaseId);
+      assert.deepEqual(
+        (
+          await inspect.db.query(
+            'SELECT (SELECT count(*)::int FROM app_private.owned_floor_plan_native_runs) AS runs,(SELECT count(*)::int FROM app_private.owned_floor_plan_native_stops) AS stops,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_registrations) AS registrations,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_attachments) AS attachments',
+          )
+        ).rows[0],
+        { runs: 2, stops: 2, registrations: 1, attachments: 1 },
+      );
+    } finally {
+      await runtime?.close();
+      f.allowConfirmedNativeCleanup();
+    }
+  },
+);
+
+test(
+  'actual new Windows process resumes protected DPAPI native core and exact original image/receipt after a recorded graceful stop',
+  { skip: process.platform !== 'win32', timeout: 150000 },
+  async (t) => {
+    const f = await fixture(t, true, id(11), true),
+      sql = await f.open(true);
+    let runtime = await admitOwnedNativeFloorPlan(sql, nativeConfig());
+    const image = await coreImage(runtime),
+      firstRun = runtime.runId;
+    await runtime.close();
+    f.allowConfirmedNativeCleanup();
+    const moduleUrl = new URL('./owned-floor-plan-sql.mjs', import.meta.url).href;
+    const child = `import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {openOwnedFloorPlanSql,admitOwnedNativeFloorPlan} from ${JSON.stringify(moduleUrl)};const v=JSON.parse(readFileSync(0,'utf8'));const s=await openOwnedFloorPlanSql({mode:'owned-floor-plan-sql-fixture-v1',capsuleInput:v.input,initialize:false},v.env);const n=await admitOwnedNativeFloorPlan(s,v.config);try{const r=await n.readImage(v.ctx,v.listing,1);const a=await n.database.transaction(v.ctx,async q=>(await q.query('SELECT app_api.read_synthetic_floor_plan_attachment_original($1,$2) AS value',[v.listing,v.operation])).rows[0].value);const out={pid:process.pid,databaseId:s.binding.databaseId,sequence:n.sequence,runId:n.runId,bytes:r.data.length,sha:createHash('sha256').update(r.data).digest('hex'),attachment:a};await n.close();console.log(JSON.stringify(out));}finally{await n.close();}`;
+    f.holdNativeCleanup();
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', child], {
+      cwd: path.resolve(fileURLToPath(new URL('../../../', import.meta.url))),
+      input: JSON.stringify({
+        input: f.capsuleInput,
+        env: mode,
+        config: nativeConfig(),
+        ctx: image.ctx,
+        listing: id(400),
+        operation: image.attachment.operationId,
+      }),
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 45000,
+      maxBuffer: 1024 * 1024,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const observed = JSON.parse(result.stdout.trim());
+    assert.notEqual(observed.pid, process.pid);
+    assert.equal(observed.databaseId, sql.binding.databaseId);
+    assert.equal(observed.sequence, 2);
+    assert.notEqual(observed.runId, firstRun);
+    assert.equal(observed.sha, image.sha);
+    assert.equal(observed.bytes, image.bytes);
+    assert.deepEqual(observed.attachment, image.saved);
+    f.allowConfirmedNativeCleanup();
+    const inspect = await f.open();
+    assert.deepEqual(
+      (
+        await inspect.db.query(
+          'SELECT (SELECT count(*)::int FROM app_private.owned_floor_plan_native_runs) AS runs,(SELECT count(*)::int FROM app_private.owned_floor_plan_native_stops) AS stops,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_registrations) AS registrations,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_attachments) AS attachments',
+        )
+      ).rows[0],
+      { runs: 2, stops: 2, registrations: 1, attachments: 1 },
+    );
+    t.diagnostic(
+      JSON.stringify({
+        ownedNativeCore: {
+          actualNewWindowsProcess: true,
+          protectedOwnerKey: 'windows-current-user-dpapi-v1',
+          genuineSupervisedPng: true,
+          originalDatabaseIdAndImageAndAttachmentPreserved: true,
+          extraRegistrations: 0,
+          extraAttachments: 0,
+          gracefulRuns: 2,
+          protectedStopRecords: 2,
+          coreNativeProcessResumeVerified: true,
+          opaquePermitsReconstructed: false,
+          httpNextBrowserRestartVerified: false,
+          outputBytes: image.bytes,
+          outputSha256: image.sha,
+        },
+      }),
+    );
+  },
+);
+
+test(
+  'native history refuses stale stop replay, missing originals and orphan forks before a replacement supervisor',
+  { skip: process.platform !== 'win32', timeout: 120000 },
+  async (t) => {
+    const f = await fixture(t, false, id(11), true);
+    const runs = [];
+    for (let i = 0; i < 2; i++) {
+      const sql = await f.open(i === 0),
+        n = await admitOwnedNativeFloorPlan(sql, nativeConfig());
+      runs.push(n.runId);
+      await n.close();
+      f.allowConfirmedNativeCleanup();
+    }
+    const first = nativeInput(f, runs[0], 'stopped').file,
+      last = nativeInput(f, runs[1], 'stopped').file,
+      original = await readFile(last);
+    async function denied() {
+      const sql = await f.open();
+      await assert.rejects(admitOwnedNativeFloorPlan(sql, nativeConfig()));
+      await sql.close();
+    }
+    await writeFile(last, await readFile(first));
+    await denied();
+    await writeFile(last, original);
+    await rename(last, last + '.held');
+    await denied();
+    await rename(last + '.held', last);
+    const orphan = nativeInput(f, randomUUID(), 'claimed').file;
+    await writeFile(orphan, await readFile(nativeInput(f, runs[0], 'claimed').file));
+    await denied();
+    await rm(orphan);
+    const sql = await f.open();
+    assert.equal(
+      (
+        await sql.db.query(
+          'SELECT count(*)::int AS n FROM app_private.owned_floor_plan_native_runs',
+        )
+      ).rows[0].n,
+      2,
+    );
+  },
+);
+
+test(
+  'native core refuses an uncertain worker without adding a claim or changing its retained journal',
+  { skip: process.platform !== 'win32' },
+  async (t) => {
+    const f = await fixture(t),
+      sql = await f.open(true),
+      resources = await reopenFloorPlanResources(f.identity);
+    const binding = {
+        jobId: randomUUID(),
+        claimId: randomUUID(),
+        attempt: 1,
+        leaseNonce: randomUUID(),
+      },
+      worker = await resources.worker.reserve({ jobId: binding.jobId, claimId: binding.claimId }),
+      attempt = await resources.journal.reserve(binding);
+    await resources.worker.arm(worker.permit, attempt);
+    await resources.close();
+    const before = await tree(f.capsuleInput.nativeRoot);
+    await assert.rejects(admitOwnedNativeFloorPlan(sql, nativeConfig()));
+    await sql.close();
+    assert.deepEqual(await tree(f.capsuleInput.nativeRoot), before);
+    assert.equal(
+      (await readdir(f.root)).filter((n) => n.startsWith('floor-plan-native-')).length,
+      0,
+    );
+  },
+);
 test('concurrent adoption refuses while the original SQL handle owns its lock and concurrent close releases only once', async (t) => {
   const f = await fixture(t),
     first = await f.open(true),
@@ -754,6 +1157,9 @@ test(
       assert.deepEqual(counts, { registrations: 1, outputs: 1, attachments: 1 });
       const closed = await services.close();
       assert.equal(closed.workerState, 'idle');
+      assert.equal(ownsWindowsSyntheticParent(supervisor, f.identity.attemptParent), true);
+      assert.equal(ownsWindowsSyntheticParent(supervisor, f.root), false);
+      assert.equal(ownsWindowsSyntheticParent({ ...supervisor }, f.identity.attemptParent), false);
       assert.equal(ownsWindowsSyntheticRetirement(supervisor, closed.retirement), true);
       assert.equal(
         ownsWindowsSyntheticRetirement(supervisor, JSON.parse(JSON.stringify(closed.retirement))),

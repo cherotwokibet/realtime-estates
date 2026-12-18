@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 export interface WindowsSyntheticSupervisorOptions {
   readonly powerShellPath: string;
   readonly attemptParent: string;
+  readonly ownerRunId?: string;
 }
 export interface WindowsSyntheticProcessRequest {
   /** Trusted fixed Node binary, never a browser-selected executable. */
@@ -66,6 +67,19 @@ const retirements = new WeakMap<
   () => Promise<WindowsSyntheticRetirement | null>
 >();
 const retirementOwners = new WeakMap<object, WindowsSyntheticSupervisor>();
+const supervisorParents = new WeakMap<object, string>();
+const supervisorRuns = new WeakMap<object, string>();
+export function ownsWindowsSyntheticRun(supervisor: object, runId: string): boolean {
+  return typeof runId === 'string' && supervisorRuns.get(supervisor) === runId;
+}
+/** Original-instance/root relationship only; this does not grant launch authority. */
+export function ownsWindowsSyntheticParent(supervisor: object, parent: string): boolean {
+  return (
+    typeof parent === 'string' &&
+    path.isAbsolute(parent) &&
+    canonical(path.resolve(parent)) === supervisorParents.get(supervisor)
+  );
+}
 /** Irreversibly fence this live instance, wait for its admitted job and refuse
  * authority after any unconfirmed containment. Historical receipts cannot call it. */
 export function retireWindowsSyntheticSupervisor(
@@ -241,6 +255,16 @@ export async function createWindowsSyntheticSupervisor(
       'UNSUPPORTED_PLATFORM',
       'This synthetic supervisor requires Windows.',
     );
+  const runDescriptor = Object.getOwnPropertyDescriptor(options, 'ownerRunId');
+  if (runDescriptor && (!Object.hasOwn(runDescriptor, 'value') || !runDescriptor.enumerable))
+    invalid();
+  const ownerRunId: unknown = runDescriptor?.value;
+  if (
+    ownerRunId !== undefined &&
+    (typeof ownerRunId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(ownerRunId))
+  )
+    invalid();
   let powerShell: CheckedPath, parent: CheckedPath, script: CheckedPath, systemRoot: CheckedPath;
   try {
     powerShell = await checkPath(options.powerShellPath, false);
@@ -494,6 +518,8 @@ export async function createWindowsSyntheticSupervisor(
   }
 
   const result = Object.freeze({ run });
+  supervisorParents.set(result, canonical(parent.location));
+  if (typeof ownerRunId === 'string') supervisorRuns.set(result, ownerRunId);
   retirements.set(result, () => {
     retiring = true;
     retirement ??= drained.then(() => {

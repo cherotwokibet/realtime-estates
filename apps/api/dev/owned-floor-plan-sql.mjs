@@ -1,4 +1,4 @@
-/** Owned synthetic file-backed SQL only. No native supervisor or HTTP listener is created. */
+/** Owned synthetic SQL and explicitly selected native core. No HTTP listener is created. */
 import path from 'node:path';
 import { isProxy } from 'node:util/types';
 import { lstat, mkdir, open, realpath, unlink } from 'node:fs/promises';
@@ -8,6 +8,13 @@ import { reopenFloorPlanResources } from '@realtor/media/floor-plan-resources';
 import { initializeOwnedFloorPlanSqlFixture } from './staff-preview.mjs';
 import { createStaffRuntimePools } from './staff-runtime-pools.mjs';
 import { PostgresTransactionDatabase } from '../dist/database.js';
+import { createSyntheticFloorPlanServices } from './floor-plan-services.mjs';
+import { createWindowsSyntheticSupervisor } from '@realtor/media/windows-supervisor';
+import {
+  readOwnedNativeHistory,
+  claimOwnedNativeRun,
+  stopOwnedNativeRun,
+} from './owned-floor-plan-native-ledger.mjs';
 import {
   loadOwnedFloorPlanResources,
   sealOwnedFloorPlanSqlBinding,
@@ -15,6 +22,169 @@ import {
 } from '../../../scripts/floor-plan-resource-custody.mjs';
 const policy = 'owned-floor-plan-sql-fixture-v1';
 const liveSessions = new WeakMap();
+
+async function nativeOwner(state, session, operation) {
+  const client = await state.pools.owner.connect();
+  let began = false,
+    committing = false,
+    destroy = false;
+  try {
+    await client.query('BEGIN');
+    began = true;
+    await verifyOwnerBinding(client, session.scope, session.binding);
+    const result = await operation(client);
+    committing = true;
+    await client.query('COMMIT');
+    began = false;
+    return result;
+  } catch (error) {
+    destroy = committing;
+    if (began)
+      try {
+        await client.query('ROLLBACK');
+      } catch {
+        destroy = true;
+      }
+    throw error;
+  } finally {
+    client.release(destroy);
+  }
+}
+
+/** Native core only. Historical files never become opaque Windows permits. */
+export function admitOwnedNativeFloorPlan(session, configuration) {
+  const state = liveSessions.get(session);
+  if (!state || state.closing || state.nativeAdmission)
+    return Promise.reject(Error('Owned native floor-plan runtime unavailable.'));
+  if (
+    !configuration ||
+    typeof configuration !== 'object' ||
+    isProxy(configuration) ||
+    Object.getPrototypeOf(configuration) !== Object.prototype ||
+    Reflect.ownKeys(configuration).length !== 2
+  )
+    return Promise.reject(Error('Invalid owned native configuration.'));
+  const selected = {};
+  for (const key of ['mode', 'powerShellPath']) {
+    const d = Object.getOwnPropertyDescriptor(configuration, key);
+    if (!d?.enumerable || !Object.hasOwn(d, 'value'))
+      return Promise.reject(Error('Invalid owned native configuration.'));
+    selected[key] = d.value;
+  }
+  if (
+    selected.mode !== 'owned-native-floor-plan-core-v1' ||
+    typeof selected.powerShellPath !== 'string' ||
+    !path.isAbsolute(selected.powerShellPath) ||
+    path.resolve(selected.powerShellPath) !== selected.powerShellPath ||
+    /[\u0000-\u001f\u007f]/u.test(selected.powerShellPath) ||
+    process.platform !== 'win32'
+  )
+    return Promise.reject(Error('Owned native core requires explicit Windows configuration.'));
+  let services,
+    supervisor,
+    context,
+    run,
+    claimAttempted = false,
+    finishing;
+  state.nativeClose = () =>
+    (finishing ??= (async () => {
+      if (!claimAttempted) return;
+      if (!run || !services || !supervisor) fail();
+      const outcome = await services.close();
+      await stopOwnedNativeRun(context, run, supervisor, outcome);
+    })());
+  state.nativeAdmission = (async () => {
+    const exe = await lstat(selected.powerShellPath);
+    if (
+      !exe.isFile() ||
+      exe.isSymbolicLink() ||
+      exe.nlink !== 1 ||
+      (await realpath(selected.powerShellPath)) !== selected.powerShellPath ||
+      !/^(?:pwsh|powershell)\.exe$/i.test(path.basename(selected.powerShellPath))
+    )
+      fail();
+    if (!state.admission) await admitOwnedFloorPlanResources(session);
+    else await state.admission;
+    const runtime = state.databaseAdmission
+      ? await state.databaseAdmission
+      : await admitOwnedFloorPlanRuntimeDatabase(session);
+    if (state.closing) fail();
+    context = {
+      input: state.input,
+      env: state.env,
+      options: state.options,
+      scope: session.scope,
+      binding: session.binding,
+      resources: state.resources,
+      owner: (operation) => nativeOwner(state, session, operation),
+    };
+    const head = await readOwnedNativeHistory(context);
+    claimAttempted = true;
+    run = await claimOwnedNativeRun(context, head);
+    // Recheck current authority after the asynchronous protected claim writes.
+    await context.owner((q) => verify(q, session.scope, session.binding));
+    supervisor = await createWindowsSyntheticSupervisor({
+      powerShellPath: selected.powerShellPath,
+      attemptParent: state.resources.identity.attemptParent,
+      ownerRunId: run.record.runId,
+    });
+    services = await createSyntheticFloorPlanServices({
+      tenantId: id(1),
+      database: runtime.database,
+      mediaPool: runtime.mediaPool,
+      resources: state.resources,
+      supervisor,
+    });
+    const guard = (ctx) => {
+      if (
+        state.closing ||
+        !ctx ||
+        typeof ctx !== 'object' ||
+        isProxy(ctx) ||
+        ![Object.prototype, null].includes(Object.getPrototypeOf(ctx))
+      )
+        fail();
+      const captured = {};
+      for (const key of ['tenantId', 'actorId', 'correlationId']) {
+        const d = Object.getOwnPropertyDescriptor(ctx, key);
+        if (d && (!Object.hasOwn(d, 'value') || !d.enumerable)) fail();
+        captured[key] = d?.value;
+      }
+      if (captured.tenantId !== id(1) || captured.actorId !== session.scope.actorId) fail();
+      if (captured.correlationId === undefined) captured.correlationId = randomUUID();
+      if (
+        typeof captured.correlationId !== 'string' ||
+        captured.correlationId.length < 1 ||
+        captured.correlationId.length > 200 ||
+        /[\u0000-\u001f\u007f]/u.test(captured.correlationId)
+      )
+        fail();
+      return Object.freeze(captured);
+    };
+    return Object.freeze({
+      policy: 'owned-native-floor-plan-core-v1',
+      runId: run.record.runId,
+      sequence: run.record.sequence,
+      prepare: (ctx, ...args) => {
+        return services.prepare(guard(ctx), ...args);
+      },
+      recover: (ctx, ...args) => {
+        return services.recover(guard(ctx), ...args);
+      },
+      readImage: (ctx, ...args) => {
+        return services.readImage(guard(ctx), ...args);
+      },
+      database: Object.freeze({
+        transaction: (ctx, operation) => {
+          return runtime.database.transaction(guard(ctx), operation);
+        },
+      }),
+      close: () => session.close(),
+    });
+  })();
+  state.nativeAdmission.catch(() => {});
+  return state.nativeAdmission;
+}
 
 /** Fixed restricted runtime connections, with owner verification on the same queue.
  * Only this module retains the privileged owner pool. No native process is admitted.
@@ -178,7 +348,7 @@ async function acquire(parent) {
     closed = true;
   };
 }
-async function verify(db, scope, binding) {
+async function verifyOwnerBinding(db, scope, binding) {
   const expected = {
     policy,
     custody_id: scope.custodyId,
@@ -192,6 +362,9 @@ async function verify(db, scope, binding) {
   };
   const rows = (await db.query('SELECT * FROM app_private.owned_floor_plan_rehearsal')).rows;
   if (rows.length !== 1 || Object.keys(expected).some((k) => rows[0][k] !== expected[k])) fail();
+}
+async function verify(db, scope, binding) {
+  await verifyOwnerBinding(db, scope, binding);
   const access = (
     await db.query(
       `SELECT r.version::text AS version,r.synthetic_reference_operation::text AS adoption
@@ -266,7 +439,12 @@ export async function openOwnedFloorPlanSql(
       );
       await db.exec(`CREATE TABLE app_private.owned_floor_plan_rehearsal(policy text PRIMARY KEY,custody_id uuid NOT NULL,tenant_id uuid NOT NULL,actor_id uuid NOT NULL,instance_id uuid NOT NULL,listing_id uuid NOT NULL,revision integer NOT NULL,database_id uuid NOT NULL,resource_digest text NOT NULL);
         REVOKE ALL ON app_private.owned_floor_plan_rehearsal FROM PUBLIC,api_runtime,media_coordinator;
-        CREATE TRIGGER immutable_owned_floor_plan_owner BEFORE UPDATE OR DELETE ON app_private.owned_floor_plan_rehearsal FOR EACH ROW EXECUTE FUNCTION app_private.immutable_audit();`);
+        CREATE TRIGGER immutable_owned_floor_plan_owner BEFORE UPDATE OR DELETE ON app_private.owned_floor_plan_rehearsal FOR EACH ROW EXECUTE FUNCTION app_private.immutable_audit();
+        CREATE TABLE app_private.owned_floor_plan_native_runs(sequence bigint PRIMARY KEY CHECK(sequence BETWEEN 1 AND 32),run_id uuid UNIQUE NOT NULL,previous_run_id uuid REFERENCES app_private.owned_floor_plan_native_runs(run_id),claim_digest text NOT NULL CHECK(claim_digest ~ '^[0-9a-f]{64}$'));
+        CREATE TABLE app_private.owned_floor_plan_native_stops(run_id uuid PRIMARY KEY REFERENCES app_private.owned_floor_plan_native_runs(run_id),stop_digest text NOT NULL CHECK(stop_digest ~ '^[0-9a-f]{64}$'));
+        REVOKE ALL ON app_private.owned_floor_plan_native_runs,app_private.owned_floor_plan_native_stops FROM PUBLIC,api_runtime,media_coordinator;
+        CREATE TRIGGER immutable_owned_native_run BEFORE UPDATE OR DELETE ON app_private.owned_floor_plan_native_runs FOR EACH ROW EXECUTE FUNCTION app_private.immutable_audit();
+        CREATE TRIGGER immutable_owned_native_stop BEFORE UPDATE OR DELETE ON app_private.owned_floor_plan_native_stops FOR EACH ROW EXECUTE FUNCTION app_private.immutable_audit();`);
       await db.query(
         'INSERT INTO app_private.owned_floor_plan_rehearsal VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
         [
@@ -300,6 +478,8 @@ export async function openOwnedFloorPlanSql(
       resources: null,
       databaseAdmission: null,
       pools: null,
+      nativeAdmission: null,
+      nativeClose: null,
       verify: () => verify(db, scope, binding),
     };
     const session = Object.freeze({
@@ -316,6 +496,8 @@ export async function openOwnedFloorPlanSql(
           // actually opened by this original session, including a blocked slot.
           await state.admission?.catch(() => {});
           await state.databaseAdmission?.catch(() => {});
+          await state.nativeAdmission?.catch(() => {});
+          await state.nativeClose?.();
           await state.resources?.close();
           await state.pools?.close();
           await db.close();
