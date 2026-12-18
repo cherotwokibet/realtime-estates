@@ -28,11 +28,19 @@ assert.equal(
   'Supervised Windows fixture required; no silent native skip.',
 );
 const revocation = false;
-assert.equal(process.argv.length, 2);
+const retryUnapplied = process.argv.includes('--unapplied-attachment'),
+  adminAuthor = process.argv.includes('--admin-author');
+assert.ok(
+  process.argv.slice(2).every((x) => ['--unapplied-attachment', '--admin-author'].includes(x)),
+);
+assert.equal(new Set(process.argv.slice(2)).size, process.argv.length - 2);
+assert.ok(!adminAuthor || retryUnapplied);
 assert.ok(process.env.REALTOR_TEST_POWERSHELL, 'Explicit installed PowerShell required.');
 await access(process.env.REALTOR_TEST_POWERSHELL);
 const sourceRoot = fileURLToPath(new URL('..', import.meta.url));
-const root = await mkdtemp(join(tmpdir(), 'realtor-floor-sealed554-'));
+const root = await mkdtemp(
+  join(tmpdir(), retryUnapplied ? 'realtor-floor-retry555-' : 'realtor-floor-sealed554-'),
+);
 let fixture,
   next,
   chrome,
@@ -163,6 +171,29 @@ try {
   });
   const options = { bearerToken: fixture.bearerToken, timeoutMs: 60000 },
     admin = { bearerToken: fixture.floorPlanStaff.admin.bearerToken };
+  if (adminAuthor) {
+    const member = fixture.floorPlanStaff.agent.actorId,
+      current = await api.getStaffMembership(member, admin);
+    const command = {
+      policy: 'staff-membership-command-v1',
+      operationId: randomUUID(),
+      memberId: member,
+      expectedVersion: current.version,
+      requestedRole: 'admin',
+      active: true,
+      reason: 'Owned explicit floor-plan retry admin author rehearsal.',
+    };
+    const result = await api.saveStaffMembership(command, admin);
+    assert.equal(result.outcome, 'applied');
+    assert.deepEqual(await api.getStaffMembershipOperation(command.operationId, admin), result);
+  }
+  assert.equal(
+    (await api.getCurrentStaffAccessLeaseV2(options)).role,
+    adminAuthor ? 'admin' : 'agent',
+  );
+  const requestWindowCheckedAt = Date.now();
+  let requestBudgetWaitMs = 0;
+
   const initial = await api.getStaffDraftWorkspaceV2(fixture.listingId, 1, options),
     catalogue = await api.getSyntheticReferenceCatalogueV3('current', options),
     actor = await api.getCurrentStaffSessionV2(options);
@@ -277,6 +308,7 @@ try {
           u.pathname === '/api/private-workspace/lease/staff')
       )
         wire.push({
+          loaderId: m.params.loaderId,
           path: u.pathname,
           status: m.params.response.status,
           standardLength:
@@ -375,6 +407,8 @@ try {
       return false;
     }
   }, 'exact downloaded encrypted original');
+  const preparedExport = join(root, 'prepared-recovery.json');
+  await writeFile(preparedExport, await readFile(exported));
   await send('Page.reload', { ignoreCache: true });
   await text('Encrypted original retained.');
   assert.equal(
@@ -402,7 +436,39 @@ try {
     ),
     false,
   );
-  await click('Confirm reviewed request');
+  if (retryUnapplied) {
+    await unlink(exported);
+    await click('Save encrypted recovery file');
+    await until(async () => {
+      try {
+        return (await readFile(exported, 'utf8')) === attachmentOriginal;
+      } catch {
+        return false;
+      }
+    }, 'encrypted unapplied attachment download');
+    await send('Target.closeTarget', { targetId: target }, null);
+    const restoredTarget = (await send('Target.createTarget', { url: 'about:blank' }, null))
+      .targetId;
+    session = (
+      await send('Target.attachToTarget', { targetId: restoredTarget, flatten: true }, null)
+    ).sessionId;
+    await send('Page.enable');
+    await send('Runtime.enable');
+    await send('Network.enable');
+    await navigate();
+    await file('input[accept=".json,application/json"]', exported);
+    await text('Encrypted original restored.');
+    assert.equal(await retained(), attachmentOriginal);
+    assert.equal(business().length, 1);
+    await click('Check original result');
+    await text('Result unconfirmed.');
+    assert.equal(await retained(), attachmentOriginal);
+    assert.equal(business().length, 1);
+    checks.push(
+      'An unapplied encrypted attachment is downloaded, its actual tab closed, and the file imported into a fresh tab. Its missing receipt check stays read-only and retains the exact ciphertext/operation; no automatic attachment is sent.',
+    );
+    await click('Retry original attachment');
+  } else await click('Confirm reviewed request');
   await text('Result unconfirmed.');
   assert.equal(business().length, 2);
   assert.equal(business()[1].method, 'POST');
@@ -423,7 +489,9 @@ try {
   assert.equal(attached.floorPlan.sha256, prepared.sha256);
   assert.equal(attached.resultVersion, String(BigInt(preparation.expectedVersion) + 1n));
   checks.push(
-    'Confirmed preparation hands off to a distinct encrypted attachment in one guarded slot replacement. The real first attachment reply is lost; a fresh document confirms its exact immutable SQL receipt without another attachment write.',
+    retryUnapplied
+      ? 'The explicit retry checks the missing receipt and current signed authority, then sends the same attachment operation exactly once. Its malformed first reply is recovered by a fresh document without another attachment write.'
+      : 'Confirmed preparation hands off to a distinct encrypted attachment in one guarded slot replacement. The real first attachment reply is lost; a fresh document confirms its exact immutable SQL receipt without another attachment write.',
   );
   await click('Clear settled original');
   await text('Settled original cleared.');
@@ -449,71 +517,128 @@ try {
   checks.push(
     'Only exact confirmation releases the encrypted attachment original. A fresh author document decodes the genuinely prepared and attached image with saved SHA and length.',
   );
-  const attachmentSnapshot = await api.getFloorPlan(fixture.listingId, 1, options);
-  await file('input[accept=".json,application/json"]', exported);
-  await text('Encrypted original restored.');
-  assert.equal(await retained(), original);
-  assert.equal(business().length, 2);
-  const member = fixture.floorPlanStaff.agent.actorId;
-  async function membership(active) {
-    const current = await api.getStaffMembership(member, admin);
-    const cmd = {
-      policy: 'staff-membership-command-v1',
-      operationId: randomUUID(),
-      memberId: member,
-      expectedVersion: current.version,
-      requestedRole: current.role,
-      reason: 'Owned sealed floor-plan recovery rehearsal.',
-      active,
-    };
-    const result = await api.saveStaffMembership(cmd, admin);
-    assert.deepEqual(await api.getStaffMembershipOperation(cmd.operationId, admin), result);
-    return result;
+  if (!retryUnapplied) {
+    requestBudgetWaitMs = Math.max(0, requestWindowCheckedAt + 60000 - Date.now());
+    if (requestBudgetWaitMs > 0)
+      await new Promise((resolve) => setTimeout(resolve, requestBudgetWaitMs));
+    const attachmentSnapshot = await api.getFloorPlan(fixture.listingId, 1, options);
+    await file('input[accept=".json,application/json"]', preparedExport);
+    await text('Encrypted original restored.');
+    assert.equal(await retained(), original);
+    assert.equal(business().length, 2);
+    const member = fixture.floorPlanStaff.agent.actorId;
+    async function membership(active) {
+      const current = await api.getStaffMembership(member, admin);
+      const cmd = {
+        policy: 'staff-membership-command-v1',
+        operationId: randomUUID(),
+        memberId: member,
+        expectedVersion: current.version,
+        requestedRole: current.role,
+        reason: 'Owned sealed floor-plan recovery rehearsal.',
+        active,
+      };
+      const result = await api.saveStaffMembership(cmd, admin);
+      assert.equal(result.outcome, 'applied');
+      assert.deepEqual(await api.getStaffMembershipOperation(cmd.operationId, admin), result);
+      const after = await api.getStaffMembership(member, admin);
+      assert.equal(after.active, active);
+      assert.equal(after.role, current.role);
+      return result;
+    }
+    await membership(false);
+    await until(
+      () => evaluate("document.body.innerText.includes('Private view closed')"),
+      'signed membership loss clears private screen',
+    );
+    assert.equal(await retained(), original);
+    assert.equal(business().length, 2);
+    checks.push(
+      'Actual signed owner-admin membership deactivation clears the mounted private workspace while preserving encrypted recovery facts. No logout notification or new floor-plan write is used.',
+    );
+    await membership(true);
+    assert.equal(
+      (await api.getCurrentStaffAccessLeaseV2(options)).role,
+      adminAuthor ? 'admin' : 'agent',
+    );
+    await click('Reload current access');
+    await text('Encrypted original retained.');
+    await click('Check original result');
+    await text('Floor plan prepared.');
+    assert.equal(business().length, 2);
+    assert.equal(
+      await evaluate(
+        "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Review attachment to draft'&&!b.disabled)",
+      ),
+      false,
+    );
+    await click('Clear settled original');
+    await text('Settled original cleared.');
+    assert.deepEqual(await api.getFloorPlan(fixture.listingId, 1, options), attachmentSnapshot);
+    assert.equal(
+      (await api.getFloorPlan(fixture.listingId, 1, options)).version,
+      attached.resultVersion,
+    );
+    checks.push(
+      'Signed restoration enables fresh authorized recovery of the imported historical preparation. The changed saved version prevents attachment replay and the immutable attachment/version remain unchanged.',
+    );
   }
-  await membership(false);
-  await until(
-    () => evaluate("document.body.innerText.includes('Private view closed')"),
-    'signed membership loss clears private screen',
-  );
-  assert.equal(await retained(), original);
-  assert.equal(business().length, 2);
-  checks.push(
-    'Actual signed owner-admin membership deactivation clears the mounted private workspace while preserving encrypted recovery facts. No logout notification or new floor-plan write is used.',
-  );
-  await membership(true);
-  await navigate();
-  await click('Check original result');
-  await text('Floor plan prepared.');
-  assert.equal(business().length, 2);
-  assert.equal(
-    await evaluate(
-      "[...document.querySelectorAll('button')].some(b=>b.textContent.trim()==='Review attachment to draft'&&!b.disabled)",
-    ),
-    false,
-  );
-  await click('Clear settled original');
-  await text('Settled original cleared.');
-  assert.deepEqual(await api.getFloorPlan(fixture.listingId, 1, options), attachmentSnapshot);
-  assert.equal(
-    (await api.getFloorPlan(fixture.listingId, 1, options)).version,
-    attached.resultVersion,
-  );
-  checks.push(
-    'Signed restoration enables fresh authorized recovery of the imported historical preparation. The changed saved version prevents attachment replay and the immutable attachment/version remain unchanged.',
-  );
+  if (retryUnapplied) {
+    // Respect the unchanged 240-request/60-second development budget. This
+    // fixture deliberately runs several complete UI lifecycles in one burst;
+    // start removal in the next normal window rather than raising the limit.
+    requestBudgetWaitMs = Math.max(0, requestWindowCheckedAt + 60000 - Date.now());
+    if (requestBudgetWaitMs > 0)
+      await new Promise((resolve) => setTimeout(resolve, requestBudgetWaitMs));
+    await send('Page.reload', { ignoreCache: true });
+    await text('Choose a PNG or JPEG floor plan');
+    await click('Review removal');
+    await text('Removal reviewed.');
+    await click('Confirm reviewed request');
+    await text('Saved floor-plan change verified.');
+    const removalEnvelope = JSON.parse(await retained()),
+      removalCommand = {
+        policy: 'synthetic-floor-plan-attachment-command-v1',
+        operationId: removalEnvelope.operationId,
+        listingId: fixture.listingId,
+        revision: 1,
+        expectedVersion: attached.resultVersion,
+        requestId: null,
+      };
+    const removal = await api.getFloorPlanAttachmentOriginal(removalCommand, options);
+    assert.equal(removal.floorPlan, null);
+    assert.deepEqual(removal.command, removalCommand);
+    assert.equal(removal.resultVersion, String(BigInt(attached.resultVersion) + 1n));
+    assert.equal(business().length, 3);
+    await click('Clear settled original');
+    await text('Settled original cleared.');
+    assert.equal((await api.getFloorPlan(fixture.listingId, 1, options)).floorPlan, null);
+    checks.push(
+      'A fresh explicit removal keeps requestId null, uses a distinct immutable operation and updates signed SQL once; exact confirmation releases only that ciphertext original.',
+    );
+  }
   console.log(
     JSON.stringify({
-      policy: 'owned-next-sealed-floor-plan-recovery-browser-v1',
+      policy: retryUnapplied
+        ? 'owned-next-floor-plan-unapplied-retry-browser-v1'
+        : 'owned-next-sealed-floor-plan-recovery-browser-v1',
+      authorRole: adminAuthor ? 'admin' : 'agent',
+      explicitUnappliedAttachmentRetryVerified: retryUnapplied,
+      sameAttachmentOperationIdPreserved: retryUnapplied,
+      removalVerified: retryUnapplied,
+      requestBudgetWaitMs,
+      requestLimiterUnchanged: true,
       platform: process.platform,
       tests: checks,
       realSupervisedPreparationVerified: true,
       realSignedSqlAttachmentReceiptVerified: true,
       compiledControllerMounted: true,
       encryptedDownloadAndImportVerified: true,
+      actualUnappliedAttachmentTabClosureVerified: retryUnapplied,
       preparationBusinessUploads: 1,
-      attachmentBusinessWrites: 1,
+      attachmentBusinessWrites: retryUnapplied ? 2 : 1,
       reloadResends: 0,
-      currentSignedMembershipClearVerified: true,
+      currentSignedMembershipClearVerified: !retryUnapplied,
       attachmentVersion: attached.resultVersion,
       networkInterceptionUsed: false,
       syntheticLogoutNotificationUsed: false,
@@ -523,6 +648,7 @@ try {
     }),
   );
 } catch (error) {
+  console.error('Owned floor wire:', JSON.stringify(wire.slice(-15)));
   if (socket?.readyState === WebSocket.OPEN && session)
     try {
       console.error('Owned floor diagnostic:', await evaluate('document.body.innerText'));

@@ -352,3 +352,151 @@ test('floor-plan encrypted import verifies listing, revision, actor and exact by
   await a.recover();
   assert.deepEqual(g.calls, [['get-preparation']]);
 });
+
+const missingAttachment = () =>
+  new ApiClientError('HTTP', 'Original receipt unavailable', { status: 404 });
+test('unapplied attachment survives reload and read-only absence, then explicit retry uses the same encrypted command and operation once', async () => {
+  const f = fixture(),
+    a = review(f.storage, scope, f.codec, f.client, preparation());
+  await a.send(new Uint8Array([1]));
+  const next = await a.handoff(attachment());
+  const raw = await next.exportRetained();
+  next.dispose();
+  f.client.recoverAttachment = async (c) => {
+    f.calls.push(['lookup', c.operationId]);
+    throw missingAttachment();
+  };
+  const resumed = await restore(f.storage, scope, f.codec, f.client, f.signal);
+  await assert.rejects(resumed.recover());
+  assert.equal([...f.map.values()][0], raw);
+  assert.equal(f.calls.filter((x) => x[0] === 'attach').length, 0);
+  const receipt = await resumed.retryAttachment();
+  assert.equal(receipt.command.operationId, attachment().operationId);
+  assert.equal(f.calls.filter((x) => x[0] === 'attach').length, 1);
+  assert.equal([...f.map.values()][0], raw);
+  assert.deepEqual(await f.store.load(), capture(attachment()));
+  await assert.rejects(resumed.retryAttachment());
+  assert.equal(f.events.filter((x) => x.kind === 'remove').length, 0);
+  await resumed.clear();
+  assert.equal(f.map.size, 0);
+});
+
+test('ordinary recovery and explicit retry settle already applied receipts read-only while competing originals continue blocking new writes', async () => {
+  for (const method of ['recover', 'retryAttachment']) {
+    const f = fixture();
+    await f.store.retain(capture(attachment()));
+    const a = await restore(f.storage, scope, f.codec, f.client, f.signal);
+    const other = [
+      'realtor.sealed-recovery.v1',
+      'reference-draft',
+      actor.instanceId,
+      actor.tenantId,
+      actor.actorId,
+    ].join(':');
+    f.storage.setItem(other, 'MALFORMED-KEEP');
+    await a[method]();
+    assert.equal(a.status, 'resolved');
+    assert.deepEqual(f.calls, [['get-attachment']]);
+    assert.equal(f.storage.getItem(other), 'MALFORMED-KEEP');
+    await a.clear();
+    assert.equal(f.storage.getItem(other), 'MALFORMED-KEEP');
+  }
+});
+
+test('attachment retry never dispatches after denied, unavailable or malformed receipt lookup and never treats errors as release proof', async () => {
+  for (const mode of ['network', 'server', 'denied', 'malformed', 'wrong-actor', 'wrong-command']) {
+    const f = fixture();
+    await f.store.retain(capture(attachment()));
+    const raw = [...f.map.values()][0],
+      a = await restore(f.storage, scope, f.codec, f.client, f.signal);
+    f.client.recoverAttachment = async (c) => {
+      if (mode === 'network') throw Error('Offline');
+      if (mode === 'server' || mode === 'denied')
+        throw new ApiClientError('HTTP', 'Unavailable', { status: mode === 'denied' ? 403 : 503 });
+      if (mode === 'malformed')
+        throw new ApiClientError('INVALID_RESPONSE', 'Invalid', { status: 404 });
+      return mode === 'wrong-actor'
+        ? { ...attached(c), actorId: id(11) }
+        : attached({ ...c, operationId: id(99) });
+    };
+    await assert.rejects(a.retryAttachment());
+    assert.equal(a.receipt, null);
+    assert.equal([...f.map.values()][0], raw);
+    assert.equal(f.calls.filter((x) => x[0] === 'attach').length, 0);
+    await assert.rejects(a.clear());
+  }
+});
+
+test('attachment absence is followed by fresh authority, exact retained identity, cancellation and competing-write checks; concurrent clicks send once', async () => {
+  for (const mode of ['competing', 'replacement', 'cancel', 'authority']) {
+    const f = fixture();
+    await f.store.retain(capture(attachment()));
+    const key = [...f.map.keys()][0],
+      a = await restore(f.storage, scope, f.codec, f.client, f.signal),
+      controller = new AbortController();
+    f.client.recoverAttachment = async () => {
+      if (mode === 'competing')
+        f.storage.setItem(
+          [
+            'realtor.sealed-recovery.v1',
+            'reference-transition',
+            actor.instanceId,
+            actor.tenantId,
+            actor.actorId,
+          ].join(':'),
+          'OTHER-KEEP',
+        );
+      if (mode === 'replacement')
+        f.storage.setItem(
+          key,
+          JSON.stringify(
+            f.cipher.seal(actor, 'floor-plan', capture({ ...attachment(), operationId: id(99) })),
+          ),
+        );
+      if (mode === 'cancel') controller.abort();
+      if (mode === 'authority')
+        f.codec.open = async () => {
+          throw new ApiClientError('HTTP', 'Denied', { status: 403 });
+        };
+      throw missingAttachment();
+    };
+    await assert.rejects(a.retryAttachment(controller.signal));
+    assert.equal(f.calls.filter((x) => x[0] === 'attach').length, 0);
+    assert.ok(f.map.has(key));
+    assert.equal(f.events.filter((x) => x.kind === 'remove').length, 0);
+  }
+  const f = fixture();
+  await f.store.retain(capture(attachment()));
+  const a = await restore(f.storage, scope, f.codec, f.client, f.signal);
+  let release;
+  const held = new Promise((r) => (release = r));
+  f.client.recoverAttachment = async () => {
+    await held;
+    throw missingAttachment();
+  };
+  const first = a.retryAttachment();
+  await assert.rejects(a.retryAttachment());
+  release();
+  await first;
+  assert.equal(f.calls.filter((x) => x[0] === 'attach').length, 1);
+});
+
+test('explicit retry preserves null-request removal while preparation recovery never replays unavailable source bytes', async () => {
+  const f = fixture(),
+    c = { ...attachment(), requestId: null };
+  await f.store.retain(capture(c));
+  const a = await restore(f.storage, scope, f.codec, f.client, f.signal);
+  f.client.recoverAttachment = async () => {
+    throw missingAttachment();
+  };
+  const receipt = await a.retryAttachment();
+  assert.equal(receipt.floorPlan, null);
+  assert.deepEqual(receipt.command, c);
+  assert.deepEqual(f.calls, [['attach']]);
+  const g = fixture();
+  await g.store.retain(capture(preparation()));
+  const b = await restore(g.storage, scope, g.codec, g.client, g.signal);
+  await assert.rejects(b.retryAttachment());
+  assert.equal(g.calls.length, 0);
+  assert.equal(g.map.size, 1);
+});

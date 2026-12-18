@@ -195,14 +195,20 @@ function FloorPlanSession(props: Screen) {
       );
     }
   }
-  async function run(recover: boolean) {
+  async function run(recover: boolean, retryAttachment = false) {
     const original = current.current;
     if (!original || busy) return;
     const turn = generation.current,
       controller = new AbortController();
     request.current = controller;
     setBusy(true);
-    setMessage(recover ? 'Checking the original result…' : 'Sending the reviewed request…');
+    setMessage(
+      retryAttachment
+        ? 'Checking the original attachment before an explicit retry…'
+        : recover
+          ? 'Checking the original result…'
+          : 'Sending the reviewed request…',
+    );
     try {
       let source: Uint8Array | undefined;
       if (!recover && original.command.policy === 'synthetic-floor-plan-preparation-command-v1') {
@@ -210,9 +216,11 @@ function FloorPlanSession(props: Screen) {
         source = new Uint8Array(await file.arrayBuffer());
         if (turn !== generation.current || controller.signal.aborted) return;
       }
-      await (recover
-        ? original.recover(controller.signal)
-        : original.send(source, controller.signal));
+      await (retryAttachment
+        ? original.retryAttachment(controller.signal)
+        : recover
+          ? original.recover(controller.signal)
+          : original.send(source, controller.signal));
       if (turn !== generation.current) return;
       setFile(null);
       setMessage(
@@ -438,6 +446,23 @@ function FloorPlanSession(props: Screen) {
               Check original result
             </button>
           )}
+          {status === 'uncertain' &&
+            attempt.command.policy === 'synthetic-floor-plan-attachment-command-v1' && (
+              <>
+                <p>
+                  Check the saved result first. An explicit retry uses this same attachment request
+                  only if it still needs to be sent.
+                </p>
+                <button
+                  className="draft-secondary"
+                  type="button"
+                  disabled={busy || !fresh}
+                  onClick={() => void run(true, true)}
+                >
+                  Retry original attachment
+                </button>
+              </>
+            )}
           {prepared && (
             <>
               <p>

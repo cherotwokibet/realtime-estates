@@ -1,3 +1,4 @@
+import { ApiClientError } from '@realtor/api-client';
 import {
   buildFloorPlanRecoveryOriginal,
   floorPlanRecoveryOriginal,
@@ -30,6 +31,7 @@ export interface FloorPlanRecoveryAttempt {
   readonly retained: boolean;
   send(source?: Uint8Array, signal?: AbortSignal): Promise<FloorPlanReceipt>;
   recover(signal?: AbortSignal): Promise<FloorPlanReceipt>;
+  retryAttachment(signal?: AbortSignal): Promise<FloorPlanReceipt>;
   handoff(
     next: FloorPlanAttachmentCommand,
     signal?: AbortSignal,
@@ -212,7 +214,14 @@ function attempt(
     settled = null;
     canSend = false;
   };
-  async function dispatch(recover: boolean, source: Uint8Array | undefined, caller?: AbortSignal) {
+  async function dispatch(
+    mode: 'send' | 'recover' | 'retry-attachment',
+    source: Uint8Array | undefined,
+    caller?: AbortSignal,
+  ) {
+    const recover = mode !== 'send';
+    if (mode === 'retry-attachment' && original.phase !== 'attachment')
+      throw Error('Only the retained attachment can be retried.');
     if (recover ? status !== 'uncertain' : status !== 'prepared' || !canSend)
       throw Error('Original cannot be replayed.');
     // Capture the exact selected bytes before any asynchronous retention or authority check.
@@ -229,18 +238,38 @@ function attempt(
           await store.retain(original, signal, true);
         }
         await exact(signal);
-        dependencies(storage, scope);
+        if (!recover) dependencies(storage, scope);
         active(signal);
         status = 'sending';
         canSend = false;
         const c = original.command;
-        const raw = await (c.policy === 'synthetic-floor-plan-preparation-command-v1'
-          ? recover
-            ? client.recoverPreparation(c, signal)
-            : client.prepare(c, bytes!, signal)
-          : recover
-            ? client.recoverAttachment(c, signal)
-            : client.attach(c, signal));
+        let raw: FloorPlanReceipt;
+        if (
+          mode === 'retry-attachment' &&
+          c.policy === 'synthetic-floor-plan-attachment-command-v1'
+        ) {
+          try {
+            raw = await client.recoverAttachment(c, signal);
+          } catch (error) {
+            if (!(error instanceof ApiClientError) || error.kind !== 'HTTP' || error.status !== 404)
+              throw error;
+            // Absence never releases or replaces an original. The user explicitly requests
+            // an idempotent retry; current authority, exact ciphertext and reciprocal locks
+            // are checked again, and the BFF enforces editable state and expected version.
+            active(signal);
+            await exact(signal);
+            dependencies(storage, scope);
+            active(signal);
+            raw = await client.attach(c, signal);
+          }
+        } else
+          raw = await (c.policy === 'synthetic-floor-plan-preparation-command-v1'
+            ? recover
+              ? client.recoverPreparation(c, signal)
+              : client.prepare(c, bytes!, signal)
+            : recover
+              ? client.recoverAttachment(c, signal)
+              : client.attach(c, signal));
         active(signal);
         const receipt = recoveryReceipt(actor, 'floor-plan', original, raw) as FloorPlanReceipt;
         await exact(signal);
@@ -269,8 +298,9 @@ function attempt(
     get retained() {
       return retained;
     },
-    send: (source?: Uint8Array, signal?: AbortSignal) => dispatch(false, source, signal),
-    recover: (signal?: AbortSignal) => dispatch(true, undefined, signal),
+    send: (source?: Uint8Array, signal?: AbortSignal) => dispatch('send', source, signal),
+    recover: (signal?: AbortSignal) => dispatch('recover', undefined, signal),
+    retryAttachment: (signal?: AbortSignal) => dispatch('retry-attachment', undefined, signal),
     handoff(next: FloorPlanAttachmentCommand, caller?: AbortSignal) {
       return run(caller, async (signal) => {
         active(signal);
