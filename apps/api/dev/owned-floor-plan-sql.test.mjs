@@ -13,8 +13,19 @@ import {
 } from '@realtor/media/floor-plan-resources';
 import { createSyntheticRecoveryCustody } from '../../../scripts/private-recovery-custody.mjs';
 import { sealOwnedFloorPlanResources } from '../../../scripts/floor-plan-resource-custody.mjs';
-import { openOwnedFloorPlanSql, admitOwnedFloorPlanResources } from './owned-floor-plan-sql.mjs';
+import {
+  openOwnedFloorPlanSql,
+  admitOwnedFloorPlanResources,
+  admitOwnedFloorPlanRuntimeDatabase,
+} from './owned-floor-plan-sql.mjs';
 import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
+import { createSyntheticFloorPlanServices } from './floor-plan-services.mjs';
+import { syntheticPng } from '../../../packages/media/tests/fixtures.mjs';
+import {
+  createWindowsSyntheticSupervisor,
+  retireWindowsSyntheticSupervisor,
+  ownsWindowsSyntheticRetirement,
+} from '@realtor/media/windows-supervisor';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const mode = {
   NODE_ENV: 'development',
@@ -40,7 +51,7 @@ function protection() {
     },
   };
 }
-async function fixture(t, actual = false, actorId = id(11)) {
+async function fixture(t, actual = false, actorId = id(11), native = false) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'realtor-owned-floor558-')),
     nativeRoot = path.join(root, 'native-floor-plan');
   await mkdir(nativeRoot);
@@ -49,7 +60,12 @@ async function fixture(t, actual = false, actorId = id(11)) {
     custodyFile = path.join(root, 'custody.json'),
     owner = await createSyntheticRecoveryCustody(custodyFile, 'realtime-estates', mode, options),
     opened = [];
+  let cleanupAllowed = !native;
   t.after(async () => {
+    if (!cleanupAllowed) {
+      t.diagnostic('Unconfirmed native fixture retained: ' + root);
+      return;
+    }
     for (const db of opened.reverse()) await db.close();
     await r.close();
     await rm(root, { recursive: true });
@@ -71,6 +87,9 @@ async function fixture(t, actual = false, actorId = id(11)) {
     identity: r.identity,
     capsuleInput,
     options,
+    allowConfirmedNativeCleanup() {
+      cleanupAllowed = true;
+    },
     async open(initialize = false, overrides = {}) {
       const x = await openOwnedFloorPlanSql(
         { mode: 'owned-floor-plan-sql-fixture-v1', capsuleInput, initialize, ...overrides },
@@ -516,3 +535,311 @@ test('membership revoked while custody authentication is pending refuses after o
   assert.deepEqual(await tree(f.capsuleInput.nativeRoot), before);
   assert.ok(!(await readdir(f.root)).includes('floor-plan-sql.lock'));
 });
+
+test('owned runtime shares restricted API/media roles and queues original owner verification without stale-handle privilege reuse', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  await assert.rejects(admitOwnedFloorPlanRuntimeDatabase({ ...session }));
+  await assert.rejects(admitOwnedFloorPlanRuntimeDatabase(session));
+  await admitOwnedFloorPlanResources(session);
+  const pending = admitOwnedFloorPlanRuntimeDatabase(session);
+  await assert.rejects(admitOwnedFloorPlanRuntimeDatabase(session));
+  const runtime = await pending;
+  assert.deepEqual(Object.keys(runtime), [
+    'policy',
+    'database',
+    'mediaPool',
+    'revalidate',
+    'close',
+  ]);
+  const ctx = { tenantId: id(1), actorId: id(11), correlationId: randomUUID() };
+  const role = await runtime.database.transaction(
+    ctx,
+    async (q) => (await q.query('SELECT current_user AS role,session_user AS login')).rows[0],
+  );
+  assert.deepEqual(role, { role: 'api_runtime', login: 'synthetic_staff_login' });
+  await assert.rejects(
+    runtime.database.transaction(ctx, (q) =>
+      q.query('SELECT * FROM app_private.owned_floor_plan_rehearsal'),
+    ),
+  );
+  let enter, release, stale;
+  const entered = new Promise((r) => {
+      enter = r;
+    }),
+    released = new Promise((r) => {
+      release = r;
+    });
+  t.after(() => release());
+  const held = runtime.database.transaction(ctx, async (q) => {
+    stale = q;
+    enter();
+    await released;
+    return 'committed';
+  });
+  await entered;
+  let verified = false;
+  const verification = runtime.revalidate().then((x) => {
+    verified = true;
+    return x;
+  });
+  await Promise.resolve();
+  assert.equal(verified, false);
+  release();
+  assert.equal(await held, 'committed');
+  assert.deepEqual(await verification, session.current);
+  // The actual PGlite session now has the privileged owner login. The old API
+  // lease must refuse rather than execute a private query under that identity.
+  await assert.rejects(stale.query('SELECT * FROM app_private.owned_floor_plan_rehearsal'));
+  const media = await runtime.mediaPool.connect();
+  try {
+    assert.deepEqual(
+      (await media.query('SELECT current_user AS role,session_user AS login')).rows[0],
+      { role: 'synthetic_staff_media_login', login: 'synthetic_staff_media_login' },
+    );
+  } finally {
+    media.release();
+  }
+  assert.deepEqual(await runtime.revalidate(), session.current);
+  await runtime.close();
+  assert.equal((await f.open()).binding.databaseId, session.binding.databaseId);
+});
+
+test('owned runtime shutdown drains an active API transaction before releasing SQL ownership', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  await admitOwnedFloorPlanResources(session);
+  const runtime = await admitOwnedFloorPlanRuntimeDatabase(session);
+  let enter, release;
+  const entered = new Promise((r) => {
+      enter = r;
+    }),
+    released = new Promise((r) => {
+      release = r;
+    });
+  t.after(() => release());
+  const held = runtime.database.transaction(
+    { tenantId: id(1), actorId: id(11), correlationId: randomUUID() },
+    async (q) => {
+      enter();
+      await released;
+      return (await q.query('SELECT 1 AS value')).rows[0].value;
+    },
+  );
+  await entered;
+  let closed = false;
+  const closing = runtime.close().then(() => {
+    closed = true;
+  });
+  await Promise.resolve();
+  assert.equal(closed, false);
+  await assert.rejects(runtime.revalidate());
+  assert.ok((await readdir(f.root)).includes('floor-plan-sql.lock'));
+  release();
+  assert.equal(await held, 1);
+  await closing;
+  assert.ok(!(await readdir(f.root)).includes('floor-plan-sql.lock'));
+  await assert.rejects(runtime.database.checkConnection());
+  await assert.rejects(admitOwnedFloorPlanRuntimeDatabase(session));
+});
+
+test('queued owner revalidation refuses current revocation and fences later runtime requests without restoring authority', async (t) => {
+  const f = await fixture(t),
+    session = await f.open(true);
+  await admitOwnedFloorPlanResources(session);
+  const runtime = await admitOwnedFloorPlanRuntimeDatabase(session);
+  // Explicit privileged synthetic fixture mutation, with no admitted API/media
+  // lease; this is not a signed membership workflow or production control.
+  await session.db.exec('SET SESSION AUTHORIZATION postgres; RESET ROLE;');
+  await session.db.query(
+    'UPDATE app_private.memberships SET active=false,revoked_at=now() WHERE user_id=$1',
+    [id(11)],
+  );
+  await assert.rejects(runtime.revalidate());
+  await assert.rejects(runtime.database.checkConnection());
+  await runtime.close();
+  await assert.rejects(f.open());
+});
+
+test(
+  'shared services genuinely process an owned-fixture PNG and preserve exact image/SQL receipts after same-process SQL and resource reopen without another supervisor',
+  { skip: process.platform !== 'win32', timeout: 120000 },
+  async (t) => {
+    // Explicit fresh disposable composition proof, not a historical native-runtime
+    // adoption API. The extra resource handle is test-only, never returned by admission.
+    const f = await fixture(t, false, id(11), true),
+      session = await f.open(true);
+    await admitOwnedFloorPlanResources(session);
+    const runtime = await admitOwnedFloorPlanRuntimeDatabase(session);
+    const resources = await reopenFloorPlanResources(f.identity);
+    let supervisor, services;
+    try {
+      supervisor = await createWindowsSyntheticSupervisor({
+        attemptParent: f.identity.attemptParent,
+        powerShellPath:
+          process.env.REALTOR_TEST_POWERSHELL ??
+          path.join(
+            os.homedir(),
+            '.cache',
+            'codex-runtimes',
+            'codex-primary-runtime',
+            'dependencies',
+            'native',
+            'powershell',
+            'pwsh.exe',
+          ),
+      });
+      services = await createSyntheticFloorPlanServices({
+        tenantId: id(1),
+        database: runtime.database,
+        mediaPool: runtime.mediaPool,
+        resources,
+        supervisor,
+      });
+      const context = { tenantId: id(1), actorId: id(11), correlationId: randomUUID() };
+      const command = {
+        listingId: id(400),
+        revision: 1,
+        requestId: randomUUID(),
+        expectedVersion: '3',
+      };
+      let seed = 123;
+      const source = syntheticPng(256, 256, () => {
+        seed ^= seed << 13;
+        seed ^= seed >>> 17;
+        seed ^= seed << 5;
+        return [seed & 255, (seed >>> 8) & 255, (seed >>> 16) & 255, 255];
+      });
+      assert.ok(source.length > 65536);
+      const prepared = await services.prepare(context, command, source);
+      assert.equal(prepared.state, 'prepared');
+      assert.equal(prepared.prepared.width, 256);
+      assert.deepEqual(await services.recover(context, command), prepared);
+      const attachment = {
+        policy: 'synthetic-floor-plan-attachment-command-v1',
+        ...command,
+        operationId: randomUUID(),
+      };
+      const saved = await runtime.database.transaction(
+        context,
+        async (q) =>
+          (
+            await q.query(
+              'SELECT app_api.save_synthetic_floor_plan_attachment($1::jsonb) AS value',
+              [JSON.stringify(attachment)],
+            )
+          ).rows[0].value,
+      );
+      const image = await services.readImage(context, command.listingId, 1);
+      assert.equal(image.state, 'ready');
+      assert.equal(image.data.length, prepared.prepared.bytes);
+      const outputSha = createHash('sha256').update(image.data).digest('hex');
+      assert.equal(outputSha, prepared.prepared.sha256);
+      const registration = await runtime.database.transaction(
+        context,
+        async (q) =>
+          (
+            await q.query('SELECT app_api.read_synthetic_floor_plan_registration($1,$2) AS value', [
+              command.listingId,
+              command.requestId,
+            ])
+          ).rows[0].value,
+      );
+      assert.equal(registration.source.sha256, createHash('sha256').update(source).digest('hex'));
+      assert.equal(registration.source.bytes, source.length);
+      await runtime.revalidate();
+      const countSql =
+        'SELECT (SELECT count(*)::int FROM app_private.synthetic_floor_plan_registrations) AS registrations,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_outputs) AS outputs,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_attachments) AS attachments';
+      const counts = (await session.db.query(countSql)).rows[0];
+      assert.deepEqual(counts, { registrations: 1, outputs: 1, attachments: 1 });
+      const closed = await services.close();
+      assert.equal(closed.workerState, 'idle');
+      assert.equal(ownsWindowsSyntheticRetirement(supervisor, closed.retirement), true);
+      assert.equal(
+        ownsWindowsSyntheticRetirement(supervisor, JSON.parse(JSON.stringify(closed.retirement))),
+        false,
+      );
+      assert.throws(() =>
+        services.prepare(context, { ...command, requestId: randomUUID() }, source),
+      );
+      f.allowConfirmedNativeCleanup();
+      await runtime.close();
+      const next = await f.open();
+      const admitted = await admitOwnedFloorPlanResources(next);
+      const nextRuntime = await admitOwnedFloorPlanRuntimeDatabase(next);
+      assert.equal(next.binding.databaseId, session.binding.databaseId);
+      assert.deepEqual(admitted.identity, f.identity);
+      const original = await nextRuntime.database.transaction(
+        context,
+        async (q) =>
+          (
+            await q.query('SELECT app_api.read_synthetic_floor_plan_registration($1,$2) AS value', [
+              command.listingId,
+              command.requestId,
+            ])
+          ).rows[0].value,
+      );
+      assert.deepEqual(original, registration);
+      const originalAttachment = await nextRuntime.database.transaction(
+        context,
+        async (q) =>
+          (
+            await q.query(
+              'SELECT app_api.read_synthetic_floor_plan_attachment_original($1,$2) AS value',
+              [command.listingId, attachment.operationId],
+            )
+          ).rows[0].value,
+      );
+      assert.deepEqual(originalAttachment, saved);
+      const retained = await reopenFloorPlanResources(admitted.identity);
+      try {
+        const lease = saved.output.lease;
+        const bytes = await retained.outputStore.read({
+          jobId: lease.registration.binding.jobId,
+          objectId: lease.outputObjectId,
+          generationId: lease.leaseNonce,
+          kind: 'output',
+        });
+        assert.equal(bytes.data.length, image.data.length);
+        assert.equal(createHash('sha256').update(bytes.data).digest('hex'), outputSha);
+        assert.equal(bytes.receipt.sha256, outputSha);
+      } finally {
+        await retained.close();
+      }
+      await nextRuntime.revalidate();
+      assert.deepEqual((await next.db.query(countSql)).rows[0], counts);
+      await nextRuntime.close();
+      t.diagnostic(
+        JSON.stringify({
+          ownedFloorPlanServices: {
+            genuineSupervisedPng: true,
+            sourceBytes: source.length,
+            outputBytes: image.data.length,
+            outputSha256: outputSha,
+            originalDatabaseAndResourceIdsPreserved: true,
+            originalRegistrationAndAttachmentPreserved: true,
+            extraRegistrations: 0,
+            extraAttachments: 0,
+            secondSupervisorCreated: false,
+            sameNodeProcessSqlAndResourceReopen: true,
+            originalRetirementPermitVerified: true,
+            historicalPermitReconstructed: false,
+            protectedNativeHandoffVerified: false,
+            httpNextBrowserRestartVerified: false,
+          },
+        }),
+      );
+    } finally {
+      const permit = services
+        ? (await services.close()).retirement
+        : supervisor
+          ? await retireWindowsSyntheticSupervisor(supervisor)
+          : null;
+      if (supervisor && ownsWindowsSyntheticRetirement(supervisor, permit)) {
+        f.allowConfirmedNativeCleanup();
+        await resources.close();
+        await session.close();
+      }
+    }
+  },
+);

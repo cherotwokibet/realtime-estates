@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { PGlite } from '@electric-sql/pglite';
 import { reopenFloorPlanResources } from '@realtor/media/floor-plan-resources';
 import { initializeOwnedFloorPlanSqlFixture } from './staff-preview.mjs';
+import { createStaffRuntimePools } from './staff-runtime-pools.mjs';
+import { PostgresTransactionDatabase } from '../dist/database.js';
 import {
   loadOwnedFloorPlanResources,
   sealOwnedFloorPlanSqlBinding,
@@ -13,6 +15,46 @@ import {
 } from '../../../scripts/floor-plan-resource-custody.mjs';
 const policy = 'owned-floor-plan-sql-fixture-v1';
 const liveSessions = new WeakMap();
+
+/** Fixed restricted runtime connections, with owner verification on the same queue.
+ * Only this module retains the privileged owner pool. No native process is admitted.
+ */
+export function admitOwnedFloorPlanRuntimeDatabase(session) {
+  const state = liveSessions.get(session);
+  if (!state || state.closing || !state.admission || state.databaseAdmission)
+    return Promise.reject(Error('Owned floor-plan runtime database unavailable.'));
+  state.databaseAdmission = (async () => {
+    await state.admission;
+    if (state.closing) fail();
+    const pools = createStaffRuntimePools(session.db, true, false, 'owned-floor-plan-pools-v1');
+    state.pools = pools;
+    state.verify = async () => {
+      if (state.closing) fail();
+      const client = await pools.owner.connect();
+      let unsafe = false;
+      try {
+        return await verify(client, session.scope, session.binding);
+      } catch (error) {
+        unsafe = true;
+        throw error;
+      } finally {
+        client.release(unsafe);
+      }
+    };
+    await state.verify();
+    const database = new PostgresTransactionDatabase(pools.api);
+    await database.checkConnection();
+    return Object.freeze({
+      policy: 'owned-floor-plan-runtime-database-v1',
+      database,
+      mediaPool: pools.media,
+      revalidate: () => state.verify(),
+      close: () => session.close(),
+    });
+  })();
+  state.databaseAdmission.catch(() => {});
+  return state.databaseAdmission;
+}
 
 /** Original-session admission only. This is not permission to restart native work.
  * The SQL lock remains held until all admitted resources have drained successfully.
@@ -256,6 +298,8 @@ export async function openOwnedFloorPlanSql(
       closing: false,
       admission: null,
       resources: null,
+      databaseAdmission: null,
+      pools: null,
       verify: () => verify(db, scope, binding),
     };
     const session = Object.freeze({
@@ -271,7 +315,9 @@ export async function openOwnedFloorPlanSql(
           // Admission failure is not containment evidence. Drain the resources
           // actually opened by this original session, including a blocked slot.
           await state.admission?.catch(() => {});
+          await state.databaseAdmission?.catch(() => {});
           await state.resources?.close();
+          await state.pools?.close();
           await db.close();
           await release();
         })()),

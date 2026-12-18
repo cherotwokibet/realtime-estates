@@ -509,19 +509,7 @@ export async function createNativeMediaPreview({
 }
 
 // Floor-plan composition uses its own fresh root and capability surface. No photo maintenance hooks.
-import {
-  createFloorPlanRequests,
-  createFloorPlanSourceAdmission,
-} from '@realtor/media/floor-plan-request';
-import { createFloorPlanProcessor } from '@realtor/media/floor-plan-processing';
-import {
-  createFloorPlanOutputDelivery,
-  FloorPlanSealUncertainError,
-} from '@realtor/media/floor-plan-output';
-import {
-  createFloorPlanPreparation,
-  FloorPlanPreparationUncertainError,
-} from '@realtor/media/floor-plan-preparation';
+import { createSyntheticFloorPlanServices } from './floor-plan-services.mjs';
 import { assertSafeFloorPlanCoordinatorConnection } from '@realtor/media/coordinator-database';
 export async function createNativeFloorPlanPreview({
   nativeFloorPlan,
@@ -574,176 +562,35 @@ export async function createNativeFloorPlanPreview({
     identity,
   );
   const stores = [];
-  let requests, journal, worker, supervisor, processor, delivery, preparation, closing, resources;
-  let fenced = false;
-  const close = () => {
-    fenced = true;
-    return (closing ??= (async () => {
-      await preparation?.close();
-      await delivery?.close();
+  let resources, supervisor, services, closing;
+  const close = () =>
+    (closing ??= (async () => {
+      if (services) {
+        await services.close();
+        return;
+      }
       if (supervisor) {
         const retirement = await retireWindowsSyntheticSupervisor(supervisor);
         if (!retirement || !ownsWindowsSyntheticRetirement(supervisor, retirement))
           throw Error('Floor-plan native retirement is unconfirmed; owned resources retained.');
       }
-      for (const resource of [processor, requests, resources]) await resource?.close();
+      await resources?.close();
     })());
-  };
-  const api = (t, sql, args) =>
-    database.transaction(
-      { tenantId: t.companyId, actorId: t.actorId, correlationId: randomUUID() },
-      async (q) => {
-        const result = await q.query(sql, args);
-        if (result.rows.length !== 1 || !Object.hasOwn(result.rows[0], 'value'))
-          throw Error('Invalid floor-plan SQL result');
-        return result.rows[0].value;
-      },
-    );
-  async function media(t, sql, args, uncertainty) {
-    const client = await mediaPool.connect();
-    let began = false,
-      commit = false,
-      destroy = false;
-    try {
-      await assertSafeFloorPlanCoordinatorConnection(client);
-      await client.query('BEGIN');
-      began = true;
-      await client.query('SET LOCAL ROLE media_coordinator');
-      await client.query(
-        "SELECT set_config('realtor.tenant_id',$1,true),set_config('realtor.actor_id',$2,true)",
-        [t.companyId, t.actorId],
-      );
-      const result = await client.query(sql, args);
-      if (result.rows.length !== 1 || !Object.hasOwn(result.rows[0], 'value'))
-        throw Error('Invalid floor-plan coordinator result');
-      commit = true;
-      await client.query('COMMIT');
-      began = false;
-      return result.rows[0].value;
-    } catch (error) {
-      if (!began || commit) destroy = true;
-      if (began)
-        try {
-          await client.query('ROLLBACK');
-        } catch {
-          destroy = true;
-        }
-      if (commit && uncertainty === 'claim') throw new FloorPlanPreparationUncertainError();
-      if (commit && uncertainty === 'seal') throw new FloorPlanSealUncertainError();
-      throw error;
-    } finally {
-      client.release(destroy);
-    }
-  }
   try {
     resources = await createFloorPlanResources(root);
-    const { inputStore, requestStore, outputStore, metadataStore } = resources;
     stores.push(...resources.stores);
-    journal = resources.journal;
-    worker = resources.worker;
-    const attemptParent = resources.identity.attemptParent;
-    requests = createFloorPlanRequests({ inputStore, requestStore });
+    const worker = resources.worker;
     supervisor = await createWindowsSyntheticSupervisor({
       powerShellPath: config.powerShellPath,
-      attemptParent,
+      attemptParent: resources.identity.attemptParent,
     });
-    const preflight = (t) =>
-      media(t, 'SELECT app_media.preflight_synthetic_floor_plan_worker($1,$2,$3,$4,$5) AS value', [
-        t.listingId,
-        t.revision,
-        t.requestId,
-        t.claimId,
-        t.leaseNonce,
-      ]);
-    const sourceAdmission = createFloorPlanSourceAdmission({
-      requests,
-      preflight: (t) =>
-        api(t, 'SELECT app_api.preflight_synthetic_floor_plan($1,$2,$3) AS value', [
-          t.listingId,
-          t.revision,
-          t.requestId,
-        ]),
-    });
-    processor = await createFloorPlanProcessor({
-      requests,
-      journal,
-      worker,
-      preflight,
+    services = await createSyntheticFloorPlanServices({
+      tenantId,
+      database,
+      mediaPool,
+      resources,
       supervisor,
-    });
-    delivery = createFloorPlanOutputDelivery({
-      processor,
-      requests,
-      outputStore,
-      metadataStore,
-      preflight,
-      seal: (t, outputId, manifest) =>
-        media(
-          t,
-          'SELECT app_media.seal_synthetic_floor_plan($1,$2,$3,$4,$5,$6,$7) AS value',
-          [t.listingId, t.revision, t.requestId, t.claimId, t.leaseNonce, outputId, manifest],
-          'seal',
-        ),
-      readSeal: (t) =>
-        media(t, 'SELECT app_media.read_synthetic_floor_plan_output($1,$2,$3) AS value', [
-          t.listingId,
-          t.revision,
-          t.requestId,
-        ]),
-      ...(publicationEnabled
-        ? {
-            readReviewGallery: (t) =>
-              api(t, 'SELECT app_api.read_synthetic_review_floor_plan($1,$2,$3) AS value', [
-                t.listingId,
-                t.revision,
-                t.expectedVersion,
-              ]),
-            readPublishedGallery: (t) =>
-              api(
-                { ...t, actorId: null },
-                'SELECT app_api.read_synthetic_published_floor_plan_output($1,$2,$3) AS value',
-                [t.listingId, t.revision, t.approvedVersion],
-              ),
-          }
-        : {}),
-      readGallery: (t) =>
-        api(t, 'SELECT app_api.read_synthetic_floor_plan_gallery($1,$2) AS value', [
-          t.listingId,
-          t.revision,
-        ]),
-    });
-    preparation = createFloorPlanPreparation({
-      requests,
-      sourceAdmission,
-      delivery,
-      register: (t, s) =>
-        api(t, 'SELECT app_api.register_synthetic_floor_plan($1,$2,$3,$4,$5,$6,$7) AS value', [
-          t.listingId,
-          t.revision,
-          t.expectedVersion,
-          t.requestId,
-          s.sha256,
-          s.bytes,
-          s.format,
-        ]),
-      readRegistration: (t) =>
-        api(t, 'SELECT app_api.read_synthetic_floor_plan_registration($1,$2) AS value', [
-          t.listingId,
-          t.requestId,
-        ]),
-      claim: (t, claim) =>
-        media(
-          t,
-          'SELECT app_media.claim_synthetic_floor_plan($1,$2,$3,$4) AS value',
-          [t.listingId, t.revision, t.requestId, claim],
-          'claim',
-        ),
-      readLease: (t) =>
-        media(t, 'SELECT app_media.read_synthetic_floor_plan_lease($1,$2,$3) AS value', [
-          t.listingId,
-          t.revision,
-          t.requestId,
-        ]),
+      publicationEnabled,
     });
     const expected = new Map([
       ['floor-plan-owner.json', 'file'],
@@ -763,54 +610,16 @@ export async function createNativeFloorPlanPreview({
       },
       identity,
     );
-    const target = (ctx, c) => {
-      if (fenced || ctx.tenantId !== tenantId) throw Error('Floor-plan preview unavailable.');
-      return {
-        companyId: tenantId,
-        actorId: ctx.actorId,
-        listingId: c.listingId,
-        revision: c.revision,
-        requestId: c.requestId,
-        expectedVersion: Number(c.expectedVersion),
-      };
-    };
     return Object.freeze({
-      prepare: (ctx, c, source) => preparation.prepare(target(ctx, c), source),
-      recover: (ctx, c) => preparation.recover(target(ctx, c)),
+      prepare: services.prepare,
+      recover: services.recover,
       ...(publicationEnabled
         ? {
-            readReviewImage: (ctx, listingId, revision, expectedVersion) => {
-              if (fenced || ctx.tenantId !== tenantId || typeof ctx.actorId !== 'string')
-                throw Error('Review floor-plan preview unavailable.');
-              return delivery.readReviewed({
-                companyId: tenantId,
-                actorId: ctx.actorId,
-                listingId,
-                revision,
-                expectedVersion,
-              });
-            },
-            readPublishedImage: (ctx, listingId, revision, approvedVersion) => {
-              if (fenced || ctx.tenantId !== tenantId || ctx.actorId !== null)
-                throw Error('Published floor-plan preview unavailable.');
-              return delivery.readPublished({
-                companyId: tenantId,
-                listingId,
-                revision,
-                approvedVersion,
-              });
-            },
+            readReviewImage: services.readReviewImage,
+            readPublishedImage: services.readPublishedImage,
           }
         : {}),
-      readImage: (ctx, listingId, revision) => {
-        if (fenced || ctx.tenantId !== tenantId) throw Error('Floor-plan preview unavailable.');
-        return delivery.readAttached({
-          companyId: tenantId,
-          actorId: ctx.actorId,
-          listingId,
-          revision,
-        });
-      },
+      readImage: services.readImage,
       close,
     });
   } catch (error) {

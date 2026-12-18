@@ -30,7 +30,8 @@ import { exportJWK, generateKeyPair, SignJWT } from 'jose';
 import { PGlite } from '@electric-sql/pglite';
 import { createIdentityVerifier, parseBearerHeader } from '../dist/auth.js';
 import { createApiService } from '../dist/service.js';
-import { DatabaseSafetyError, PostgresTransactionDatabase } from '../dist/database.js';
+import { PostgresTransactionDatabase } from '../dist/database.js';
+import { createStaffRuntimePools } from './staff-runtime-pools.mjs';
 import { createDevelopmentServer } from '../dist/http.js';
 import { MediaCoordinatorDatabase } from '@realtor/media/coordinator-database';
 import {
@@ -855,62 +856,7 @@ async function seedEnquiries(db) {
     }
   }
 }
-function runtimePools(db, withMedia, inspectViewingAudit) {
-  let tail = Promise.resolve();
-  let closed = false,
-    poisoned = false,
-    closing;
-  function pool(login) {
-    return {
-      async connect() {
-        if (closed || poisoned) throw new DatabaseSafetyError();
-        let unlock;
-        const next = new Promise((resolve) => {
-          unlock = resolve;
-        });
-        const previous = tail;
-        tail = next;
-        await previous;
-        if (closed || poisoned) {
-          unlock();
-          throw new DatabaseSafetyError();
-        }
-        try {
-          // PGlite has one session. A shared queue changes only between fixed,
-          // separately granted logins; request SQL never receives bootstrap access.
-          await db.exec(`SET SESSION AUTHORIZATION ${login}; RESET ROLE;`);
-        } catch (error) {
-          poisoned = true;
-          unlock();
-          throw error;
-        }
-        let released = false;
-        return {
-          query: (sql, args) => db.query(sql, args ? [...args] : []),
-          release(destroy = false) {
-            if (!released) {
-              released = true;
-              if (destroy) poisoned = true;
-              unlock();
-            }
-          },
-        };
-      },
-    };
-  }
-  const close = () =>
-    (closing ??= (async () => {
-      closed = true;
-      await tail;
-      await db.close();
-    })());
-  return {
-    api: { ...pool('synthetic_staff_login'), end: close },
-    auditInspection: inspectViewingAudit ? pool('synthetic_viewing_audit_login') : undefined,
-    media: withMedia ? pool('synthetic_staff_media_login') : undefined,
-    close,
-  };
-}
+
 function json(status, payload, extra = {}) {
   return new Response(JSON.stringify(payload), {
     status,
@@ -1424,7 +1370,7 @@ export async function startStaffPreview(options = {}) {
   let jwksServer;
   try {
     journeyManifest = await initializeStaffPreviewSql(db, selected, options);
-    const pools = runtimePools(
+    const pools = createStaffRuntimePools(
       db,
       !!(nativeUploads || nativeFloorPlan),
       options.inspectViewingAudit === true,
