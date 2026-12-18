@@ -4,14 +4,19 @@ import { ApiClientError } from '@realtor/api-client';
 import FloorPlanImage from './FloorPlanImage.tsx';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  floorPlanSession,
-  floorPlanAttempt,
-  assertFloorPlanOtherOriginalsClear,
-} from '../lib/floor-plan-session.ts';
+  reviewSealedFloorPlan,
+  restoreSealedFloorPlan,
+  importSealedFloorPlan,
+  type FloorPlanRecoveryAttempt,
+} from '../lib/floor-plan-sealed-controller.ts';
+import { createPrivateRecoveryClient } from '../lib/private-recovery-client.ts';
+import { readRecoveryFile } from '../lib/private-recovery-file.ts';
+import { buildFloorPlanRecoveryOriginal } from '../lib/floor-plan-sealed-original.ts';
+import RecoveryFileControls from './RecoveryFileControls.tsx';
 import { createFloorPlanClient } from '../lib/floor-plan-client.ts';
 import type { readFloorPlanScreen } from '../lib/floor-plan-server.ts';
 type Screen = Awaited<ReturnType<typeof readFloorPlanScreen>>;
-type Attempt = ReturnType<typeof floorPlanAttempt>;
+type Attempt = FloorPlanRecoveryAttempt;
 export default function FloorPlanWorkspace(props: Screen) {
   const scope = [
     props.scope.instanceId,
@@ -46,6 +51,20 @@ function FloorPlanSession(props: Screen) {
       props.scope.revision,
     ],
   );
+  const codec = useMemo(
+    () =>
+      createPrivateRecoveryClient(
+        {
+          instanceId: props.scope.instanceId,
+          tenantId: props.scope.tenantId,
+          actorId: props.scope.actorId,
+        },
+        'floor-plan',
+        undefined,
+        clearPrivateWorkspace,
+      ),
+    [props.scope.instanceId, props.scope.tenantId, props.scope.actorId, clearPrivateWorkspace],
+  );
   const current = useRef<Attempt | null>(null),
     request = useRef<AbortController | null>(null),
     generation = useRef(0);
@@ -63,35 +82,72 @@ function FloorPlanSession(props: Screen) {
     request.current = null;
     setBlocked(false);
     setFile(null);
-    try {
-      const saved = floorPlanSession(window.sessionStorage, props.scope).load();
-      if (saved)
-        current.current = floorPlanAttempt(
-          window.sessionStorage,
-          props.scope,
-          client,
-          saved.command,
-          true,
-        );
-      else assertFloorPlanOtherOriginalsClear(window.sessionStorage, props.scope);
-      setReady(true);
-      setMessage(
-        saved
-          ? 'Original request retained. Recover an uncertain result before making another change.'
-          : 'Choose a PNG or JPEG floor plan up to 10 MiB.',
-      );
-    } catch {
+    if (!props.recoveryEnabled) {
       setBlocked(true);
       setMessage(
-        'Another, changed or unreadable original is retained. Resolve it in its workspace; it has not been erased.',
+        'Encrypted floor-plan recovery is unavailable. Keep retained originals and check workspace configuration.',
       );
+      return () => {
+        generation.current++;
+        request.current?.abort();
+        current.current?.dispose();
+        current.current = null;
+      };
     }
-    redraw((n) => n + 1);
+    const turn = generation.current,
+      controller = new AbortController();
+    request.current = controller;
+    void (async () => {
+      try {
+        const saved = await restoreSealedFloorPlan(
+          window.sessionStorage,
+          props.scope,
+          codec,
+          client,
+          controller.signal,
+          clearPrivateWorkspace,
+        );
+        if (turn !== generation.current || controller.signal.aborted) {
+          saved?.dispose();
+          return;
+        }
+        current.current = saved;
+        setReady(true);
+        setMessage(
+          saved
+            ? 'Encrypted original retained. Check its original result before another change.'
+            : 'Choose a PNG or JPEG floor plan up to 10 MiB.',
+        );
+      } catch (error) {
+        if (turn !== generation.current) return;
+        if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0))
+          clearPrivateWorkspace();
+        setBlocked(true);
+        setMessage(
+          'Recovery access or the retained original could not be verified. Keep the original and reload after checking access.',
+        );
+      } finally {
+        if (turn === generation.current) {
+          request.current = null;
+          redraw((n) => n + 1);
+        }
+      }
+    })();
     return () => {
       generation.current++;
+      controller.abort();
       request.current?.abort();
+      current.current?.dispose();
+      current.current = null;
     };
-  }, [client, props.scope, props.state.version]);
+  }, [
+    client,
+    codec,
+    props.scope,
+    props.state.version,
+    props.recoveryEnabled,
+    clearPrivateWorkspace,
+  ]);
   const attempt = current.current,
     active = attempt !== null,
     status = attempt?.status,
@@ -108,9 +164,10 @@ function FloorPlanSession(props: Screen) {
         revision: props.scope.revision,
         expectedVersion: props.state.version,
       };
-      current.current = floorPlanAttempt(
+      current.current = reviewSealedFloorPlan(
         window.sessionStorage,
         props.scope,
+        codec,
         client,
         remove
           ? {
@@ -124,6 +181,7 @@ function FloorPlanSession(props: Screen) {
               policy: 'synthetic-floor-plan-preparation-command-v1',
               requestId: crypto.randomUUID(),
             },
+        clearPrivateWorkspace,
       );
       setMessage(
         remove
@@ -167,11 +225,9 @@ function FloorPlanSession(props: Screen) {
       if (error instanceof ApiClientError && [401, 403].includes(error.status ?? 0))
         clearPrivateWorkspace();
       setMessage(
-        original.status === 'refused'
-          ? 'This request was refused before a write. Clear it and inspect a fresh draft.'
-          : original.status === 'prepared'
-            ? 'The file could not be read; this reviewed request has not been sent.'
-            : 'Result unconfirmed. Keep this original and use Check original result; do not upload again.',
+        original.status === 'prepared'
+          ? 'The file could not be read; this reviewed request has not been sent.'
+          : 'Result unconfirmed. Keep this original and use Check original result; do not upload again.',
       );
     } finally {
       if (turn === generation.current) {
@@ -181,38 +237,134 @@ function FloorPlanSession(props: Screen) {
       }
     }
   }
-  function handoff() {
+  async function handoff() {
+    if (busy) return;
+    const turn = generation.current,
+      controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
     try {
       const a = current.current;
       if (!a || !prepared || !fresh) throw Error();
-      current.current = a.handoff({
-        policy: 'synthetic-floor-plan-attachment-command-v1',
-        operationId: crypto.randomUUID(),
-        listingId: props.scope.listingId,
-        revision: props.scope.revision,
-        expectedVersion: props.state.version,
-        requestId: prepared.requestId,
-      });
+      const next = await a.handoff(
+        {
+          policy: 'synthetic-floor-plan-attachment-command-v1',
+          operationId: crypto.randomUUID(),
+          listingId: props.scope.listingId,
+          revision: props.scope.revision,
+          expectedVersion: props.state.version,
+          requestId: prepared.requestId,
+        },
+        controller.signal,
+      );
+      if (turn !== generation.current) {
+        next.dispose();
+        return;
+      }
+      current.current = next;
       setMessage('Attachment reviewed. Confirm it to update the saved draft.');
       redraw((n) => n + 1);
     } catch {
+      if (turn !== generation.current) return;
       setMessage(
-        'Attachment could not be retained. Keep the prepared original and reload fresh access.',
+        'Attachment could not be retained. Keep the encrypted original and reload fresh access.',
       );
+    } finally {
+      if (turn === generation.current) {
+        setBusy(false);
+        request.current = null;
+        redraw((n) => n + 1);
+      }
     }
   }
-  function clear() {
+  async function clear() {
+    if (busy) return;
+    const turn = generation.current,
+      controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
     try {
-      current.current?.clear();
+      await current.current?.clear(controller.signal);
+      if (turn !== generation.current) return;
       current.current = null;
       setFile(null);
       setMessage('Settled original cleared. Reload the saved draft before another change.');
       setReady(false);
       redraw((n) => n + 1);
     } catch {
-      setMessage('This original is still unconfirmed and has been kept.');
+      if (turn === generation.current)
+        setMessage('This original is still unconfirmed and has been kept.');
+    } finally {
+      if (turn === generation.current) {
+        setBusy(false);
+        request.current = null;
+        redraw((n) => n + 1);
+      }
     }
   }
+  const fileRecovery = {
+    ready: ready && !blocked,
+    busy: busy || Boolean(attempt && !attempt.retained),
+    pending: attempt?.retained ? buildFloorPlanRecoveryOriginal(attempt.command) : null,
+    cancel: () => request.current?.abort(),
+    exportRetained: async () => {
+      const original = current.current;
+      if (!original || !original.retained || busy) throw Error('Retained original required.');
+      const turn = generation.current,
+        controller = new AbortController();
+      request.current = controller;
+      setBusy(true);
+      try {
+        const raw = await original.exportRetained(controller.signal);
+        if (turn !== generation.current || controller.signal.aborted) throw Error('Cancelled.');
+        return raw;
+      } finally {
+        if (turn === generation.current) {
+          request.current = null;
+          setBusy(false);
+        }
+      }
+    },
+    importRetained: async (input: string | File) => {
+      if (current.current || busy || !ready || blocked)
+        throw Error('Inspect retained original first.');
+      const turn = generation.current,
+        controller = new AbortController();
+      request.current = controller;
+      setBusy(true);
+      try {
+        const raw =
+          typeof input === 'string'
+            ? input
+            : await readRecoveryFile(input, controller.signal, 'floor-plan');
+        const restored = await importSealedFloorPlan(
+          window.sessionStorage,
+          props.scope,
+          codec,
+          client,
+          raw,
+          controller.signal,
+          clearPrivateWorkspace,
+        );
+        if (turn !== generation.current || controller.signal.aborted) {
+          restored.dispose();
+          throw Error('Cancelled.');
+        }
+        current.current = restored;
+        setFile(null);
+        setMessage('Encrypted original restored. Check its original result; no change was sent.');
+      } catch (error) {
+        if (turn === generation.current) setBlocked(true);
+        throw error;
+      } finally {
+        if (turn === generation.current) {
+          request.current = null;
+          setBusy(false);
+          redraw((n) => n + 1);
+        }
+      }
+    },
+  };
   return (
     <section className="draft-panel" aria-label="Private floor plan">
       <h1>Private floor plan</h1>
@@ -296,7 +448,7 @@ function FloorPlanSession(props: Screen) {
                 className="draft-secondary"
                 type="button"
                 disabled={busy || !fresh}
-                onClick={handoff}
+                onClick={() => void handoff()}
               >
                 Review attachment to draft
               </button>
@@ -305,13 +457,19 @@ function FloorPlanSession(props: Screen) {
           {!fresh && status === 'resolved' && (
             <p>The draft has changed. Inspect the latest saved revision before another write.</p>
           )}
-          {['prepared', 'resolved', 'refused'].includes(status ?? '') && (
-            <button className="draft-secondary" type="button" disabled={busy} onClick={clear}>
+          {attempt.canClear && (
+            <button
+              className="draft-secondary"
+              type="button"
+              disabled={busy}
+              onClick={() => void clear()}
+            >
               {status === 'prepared' ? 'Cancel unsent review' : 'Clear settled original'}
             </button>
           )}
         </section>
       )}
+      <RecoveryFileControls kind="floor-plan" label="floor-plan" recovery={fileRecovery} />
       <p>
         <a
           href={`/${props.audience === 'reviewer' ? 'reviews' : 'drafts'}/${props.scope.listingId}/${props.scope.revision}/floor-plan`}

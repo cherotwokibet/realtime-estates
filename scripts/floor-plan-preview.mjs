@@ -1,3 +1,4 @@
+import { syntheticRecoveryEnvironment } from './synthetic-recovery-env.mjs';
 import { referencePublicWebEnvironment } from '../apps/api/dev/reference-public-launch-config.mjs';
 /** Synthetic local launcher only. Credentials stay in child environment, never stdout or HTTP. */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,6 +14,7 @@ import { RealtorApiClient } from '@realtor/api-client';
 import { normalizeStaffDraftContentV2 } from '@realtor/domain';
 if (process.env.NODE_ENV === 'production' || process.argv.length > 2)
   throw Error('Floor-plan preview is local synthetic only.');
+const recoveryEnvironment = syntheticRecoveryEnvironment();
 const referenceJourney = process.env.STAFF_FLOOR_REFERENCE_JOURNEY;
 if (
   referenceJourney !== undefined &&
@@ -161,6 +163,8 @@ function launch(actor = 'agent') {
           ? 'synthetic-reference-successor-v1'
           : undefined,
         STAFF_PREVIEW_FLOOR_PLAN: 'synthetic-private-floor-plan-v1',
+        ...recoveryEnvironment,
+        PRIVATE_RECOVERY_FLOOR_PLAN_MODE: 'synthetic-floor-plan-original-v1',
       },
     },
   );

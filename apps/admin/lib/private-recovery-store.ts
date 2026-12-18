@@ -11,6 +11,7 @@ import {
 import { parseVerificationJson } from './listing-verification-wire.ts';
 import { createPrivateWorkspaceGuard } from './private-workspace-guard.ts';
 import type { createPrivateRecoveryClient } from './private-recovery-client.ts';
+import { floorPlanRecoveryOriginal } from './floor-plan-sealed-original.ts';
 interface Store {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -77,13 +78,14 @@ export function createSealedRecoveryStore(
         return command;
       });
     },
-    retain(input: unknown, caller?: AbortSignal) {
+    retain(input: unknown, caller?: AbortSignal, requireEmpty = false) {
       const command = recoveryCommand(kind, input);
       return active(caller, async (signal) => {
         if (signal.aborted) throw Error('Recovery cancelled.');
         const before = storage.getItem(key),
           existing = decode(before);
         if (existing) {
+          if (requireEmpty) throw Error('An original is already retained.');
           const original = recoveryCommand(kind, await codec.open(existing, signal));
           if (
             signal.aborted ||
@@ -143,6 +145,49 @@ export function createSealedRecoveryStore(
           if (storage.getItem(key) !== canonical) throw Error('Recovery readback unavailable.');
         }
         return command;
+      });
+    },
+    handoffFloorPlan(input: unknown, receipt: unknown, nextInput: unknown, caller?: AbortSignal) {
+      if (kind !== 'floor-plan') throw Error('Floor-plan handoff unavailable.');
+      const before = floorPlanRecoveryOriginal(input),
+        next = floorPlanRecoveryOriginal(nextInput);
+      recoveryReceipt(scope, kind, before, receipt);
+      if (
+        before.phase !== 'preparation' ||
+        next.phase !== 'attachment' ||
+        before.operationId === next.operationId ||
+        before.listingId !== next.listingId ||
+        before.command.revision !== next.command.revision ||
+        before.command.expectedVersion !== next.command.expectedVersion ||
+        before.command.requestId !== next.command.requestId
+      )
+        throw Error('Changed floor-plan handoff.');
+      return active(caller, async (signal) => {
+        const raw = storage.getItem(key),
+          retained = decode(raw);
+        if (!retained || raw === null) throw Error('Prepared original unavailable.');
+        const check = async () => {
+          const restored = floorPlanRecoveryOriginal(await codec.open(retained, signal));
+          if (
+            signal.aborted ||
+            guard.cleared ||
+            storage.getItem(key) !== raw ||
+            JSON.stringify(restored) !== JSON.stringify(before)
+          )
+            throw Error('Prepared original changed.');
+        };
+        await check();
+        const envelope = recoveryEnvelope(await codec.seal(next, signal), scope, kind);
+        if (envelope.operationId !== next.operationId) throw Error('Attachment original changed.');
+        const reopened = floorPlanRecoveryOriginal(await codec.open(envelope, signal));
+        if (JSON.stringify(reopened) !== JSON.stringify(next))
+          throw Error('Attachment readback changed.');
+        await check();
+        // One synchronous replacement: no remove, no empty slot, no rollback over a newer original.
+        const replacement = JSON.stringify(envelope);
+        storage.setItem(key, replacement);
+        if (storage.getItem(key) !== replacement) throw Error('Attachment readback unavailable.');
+        return next;
       });
     },
     releaseConfirmed(input: unknown, receipt: unknown, caller?: AbortSignal) {

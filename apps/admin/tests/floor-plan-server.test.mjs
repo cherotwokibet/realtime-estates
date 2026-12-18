@@ -143,6 +143,20 @@ test('loader binds adopted revision to current identity and refuses a changed pr
   const screen = await readFloorPlanScreen(id(100), '1', env, f.transport);
   assert.equal(screen.scope.actorId, id(11));
   assert.equal(screen.state.version, '2');
+  assert.equal(screen.recoveryEnabled, false);
+  const enabled = await readFloorPlanScreen(
+    id(100),
+    '1',
+    {
+      ...env,
+      PRIVATE_RECOVERY_MODE: 'synthetic-sealed-original-v1',
+      PRIVATE_RECOVERY_FLOOR_PLAN_MODE: 'synthetic-floor-plan-original-v1',
+      PRIVATE_RECOVERY_STORAGE_KEY: '0c'.repeat(32),
+    },
+    f.transport,
+  );
+  assert.equal(enabled.recoveryEnabled, true);
+  assert.ok(!JSON.stringify(enabled).includes('0c'.repeat(32)));
   assert.ok(!JSON.stringify(screen).includes('secret'));
   await assert.rejects(
     readFloorPlanScreen(id(100), '1', env, harness({ changedProtocol: true }).transport),

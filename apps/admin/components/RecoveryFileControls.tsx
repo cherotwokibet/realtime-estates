@@ -98,7 +98,8 @@ export default function RecoveryFileControls({ kind, label, recovery, busy = fal
           {'To recover after closing this tab, save the encrypted original first. Restoring it requires the same workspace and current ' +
             (kind === 'reference-successor' ||
             kind === 'reference-creation' ||
-            kind === 'reference-draft'
+            kind === 'reference-draft' ||
+            kind === 'floor-plan'
               ? 'author'
               : kind === 'capture-agent'
                 ? 'agent'

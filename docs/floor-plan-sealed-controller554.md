@@ -1,0 +1,13 @@
+# Encrypted floor-plan screen recovery
+
+18 December 2026. Checkpoint 554 connects the private floor-plan screen to encrypted command recovery. The synthetic preview enables this explicitly; unconfigured screens keep controls closed without calling the recovery adapter or deleting originals.
+
+Reviewing an unsent request stays in memory. Confirmation captures the selected ordinary bytes before asynchronous work, checks current authority and competing originals, retains a new ciphertext slot and opens it back exactly before dispatch. A record inserted during admission blocks dispatch even when its command is identical. Reload and encrypted import only recover the original result. They never authorize another upload or attachment write.
+
+A confirmed preparation becomes an attachment through one synchronous ciphertext replacement after both originals and the prepared receipt have been checked. The old slot stays present throughout encryption, readback and authority checks. There is no remove/retain gap or rollback over a changed original. A retained attachment review cannot be discarded as an unsent request. Current denial, cancellation, mismatched receipts and uncertain outcomes keep the original locked; only exact receipt confirmation permits release.
+
+The mounted screen supports explicit encrypted download and import. Legacy records migrate through the guarded adapter from checkpoint 553, and their previous outcome is always checked again. Image bytes and source digests are not invented or persisted. The launcher keeps its random recovery key in memory, or accepts existing explicit valid configuration; this is not durable owner key custody.
+
+The owned Windows Chrome rehearsal uses a genuine PNG larger than 64 KiB through the existing supervised worker and signed API/SQL. It verifies malformed first preparation and attachment acknowledgements, fresh-document recovery without resending, exact downloaded ciphertext and import, immutable attachment receipt, decoded image SHA/length, signed membership deactivation clearing the screen while preserving ciphertext, and fresh authorized recovery after signed restoration. It performs one upload and one attachment write. Its property/photo metadata is seeded. The first rehearsal failed because its membership fixture used the wrong SDK command fields; the corrected run is retained separately.
+
+The previous native floor-plan image and signed SQL revocation rehearsals are also rerun. These checks do not establish a physical-device, managed-provider, full process/key-custody restart, unsent floor-plan departure prompt or whole release-case pass. Billing remains disabled, the KES 10,000 monthly total baseline remains unchanged, and the vendor resources and old live system stay available.

@@ -27,6 +27,17 @@ test('floor-plan screen exposes labelled file preparation/removal and waits for 
   assert.match(html, /Checking this tab for an original request/);
   assert.doesNotMatch(html, /<iframe|<video|<img|Bearer|leaseNonce|generationId|storeId/);
 });
+
+test('floor-plan recovery file controls stay disabled before authority verification and describe current author access', () => {
+  const html = render(React.createElement(FloorPlanWorkspace, props));
+  assert.match(html, /Restore encrypted floor-plan recovery file/);
+  assert.match(html, /same workspace and current author access/);
+  assert.match(html, /<fieldset aria-label="Encrypted recovery file" disabled/);
+  assert.doesNotMatch(
+    html,
+    /Save encrypted recovery file|realtor\.sealed-recovery|operationId|expectedVersion|storageKey/,
+  );
+});
 test('read-only floor-plan view shows actual saved metadata and makes no implicit image or upload request', () => {
   const html = render(
     React.createElement(FloorPlanWorkspace, {

@@ -80,6 +80,10 @@ async function readFloorPlanScreenForAudience(
     state,
     editable: reviewer ? false : final.protocol.editable,
     audience: reviewer ? ('reviewer' as const) : ('author' as const),
+    recoveryEnabled:
+      env.PRIVATE_RECOVERY_MODE === 'synthetic-sealed-original-v1' &&
+      env.PRIVATE_RECOVERY_FLOOR_PLAN_MODE === 'synthetic-floor-plan-original-v1' &&
+      /^[0-9a-f]{64}$/.test(env.PRIVATE_RECOVERY_STORAGE_KEY ?? ''),
   });
 }
 export function readFloorPlanScreen(

@@ -16,6 +16,19 @@ const typed = Object.getPrototypeOf(Uint8Array.prototype),
   kind = Object.getOwnPropertyDescriptor(typed, Symbol.toStringTag)!.get!,
   offset = Object.getOwnPropertyDescriptor(typed, 'byteOffset')!.get!,
   arrayLength = Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, 'byteLength')!.get!;
+export function captureFloorPlanSource(source: unknown): Uint8Array<ArrayBuffer> {
+  if (!ArrayBuffer.isView(source) || kind.call(source) !== 'Uint8Array')
+    throw Error('Choose ordinary bytes.');
+  const backing = buffer.call(source);
+  arrayLength.call(backing);
+  const size = length.call(source);
+  if (size < 1 || size > 10485760 || !(buffer.call(source) instanceof ArrayBuffer))
+    throw Error('Choose a bounded file.');
+  const bytes = new Uint8Array(size);
+  Uint8Array.prototype.set.call(bytes, new Uint8Array(backing, offset.call(source), size));
+  return bytes;
+}
+
 /** No source bytes are retained by this adapter. The caller must retain the original command before sending. */
 export function createFloorPlanClient(
   input: VideoScope,
@@ -34,18 +47,7 @@ export function createFloorPlanClient(
         : validateFloorPlanAttachmentCommand(input);
     if (command.listingId !== scope.listingId || command.revision !== scope.revision)
       throw Error('Changed floor-plan target.');
-    let bytes: Uint8Array<ArrayBuffer> | undefined;
-    if (preparation && !recover) {
-      if (!ArrayBuffer.isView(source) || kind.call(source) !== 'Uint8Array')
-        throw Error('Choose ordinary bytes.');
-      const backing = buffer.call(source);
-      arrayLength.call(backing);
-      const size = length.call(source);
-      if (size < 1 || size > 10485760 || !(buffer.call(source) instanceof ArrayBuffer))
-        throw Error('Choose a bounded file.');
-      bytes = new Uint8Array(size);
-      Uint8Array.prototype.set.call(bytes, new Uint8Array(backing, offset.call(source), size));
-    }
+    const bytes = preparation && !recover ? captureFloorPlanSource(source) : undefined;
     const deadline = new AbortController(),
       timer = setTimeout(() => deadline.abort(), preparation && !recover ? 65000 : 15000),
       signal = caller ? AbortSignal.any([caller, deadline.signal]) : deadline.signal;
