@@ -16,6 +16,10 @@ import {
   sealOwnedFloorPlanResources,
   sealOwnedFloorPlanNativeRecord,
   loadOwnedFloorPlanNativeRecord,
+  OWNED_FLOOR_PLAN_TRANSPORT_FILE,
+  assertOwnedFloorPlanTransportAbsent,
+  sealOwnedFloorPlanTransport,
+  loadOwnedFloorPlanTransport,
 } from '../../../scripts/floor-plan-resource-custody.mjs';
 import { readOwnedNativeHistory } from './owned-floor-plan-native-ledger.mjs';
 import {
@@ -359,6 +363,276 @@ const ownerConfig = (f, initialize, nextPort = 0, authorityPort = 0, apiPort = 0
   authorityPort,
   apiPort,
 });
+const protectedConfig = (f, initialize, nextPort = 0, authorityPort = 0, apiPort = 0) => ({
+  ...ownerConfig(f, initialize, nextPort, authorityPort, apiPort),
+  mode: 'owned-native-floor-plan-transport-owner-v1',
+});
+const transportInput = (f) => ({
+  ...f.capsuleInput,
+  file: path.join(f.root, OWNED_FLOOR_PLAN_TRANSPORT_FILE),
+});
+const transportFacts = (sql, nextPort = 30101, authorityPort = 30102, apiPort = 30103) => ({
+  version: 1,
+  databaseId: sql.binding.databaseId,
+  resourceDigest: sql.binding.resourceDigest,
+  authorityPort,
+  apiPort,
+  nextPort,
+});
+
+test('transport custody is exclusive, snapshots data and refuses tampering, scope and codec substitution', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    input = transportInput(f);
+  await sql.close();
+  const facts = transportFacts(sql),
+    expected = { ...facts };
+  await assertOwnedFloorPlanTransportAbsent(input, mode);
+  const sealing = sealOwnedFloorPlanTransport(input, facts, mode, f.options);
+  facts.apiPort = 30104;
+  const sealed = await sealing,
+    loaded = await loadOwnedFloorPlanTransport(input, mode, f.options);
+  assert.deepEqual(loaded.transport, expected);
+  assert.equal(loaded.transportDigest, sealed.transportDigest);
+  assert.ok(Object.isFrozen(loaded.transport));
+  await assert.rejects(assertOwnedFloorPlanTransportAbsent(input, mode));
+  await assert.rejects(sealOwnedFloorPlanTransport(input, expected, mode, f.options));
+  await assert.rejects(loadOwnedFloorPlanTransport({ ...input, actorId: id(10) }, mode, f.options));
+  await assert.rejects(
+    loadOwnedFloorPlanTransport(
+      { ...input, file: path.join(f.root, 'floor-plan-sql.sealed.json') },
+      mode,
+      f.options,
+    ),
+  );
+  const original = await readFile(input.file),
+    damaged = JSON.parse(original);
+  damaged.tag = (damaged.tag[0] === 'A' ? 'B' : 'A') + damaged.tag.slice(1);
+  await writeFile(input.file, JSON.stringify(damaged) + '\n');
+  await assert.rejects(loadOwnedFloorPlanTransport(input, mode, f.options));
+  await writeFile(input.file, await readFile(path.join(f.root, 'floor-plan-sql.sealed.json')));
+  await assert.rejects(loadOwnedFloorPlanTransport(input, mode, f.options));
+  await writeFile(input.file, original);
+  await rename(input.file, input.file + '.held');
+  await assert.rejects(loadOwnedFloorPlanTransport(input, mode, f.options));
+  await rename(input.file + '.held', input.file);
+  assert.deepEqual((await loadOwnedFloorPlanTransport(input, mode, f.options)).transport, expected);
+});
+test('transport custody refuses wrong database or digest, invalid/aliased ports and caller getters before file creation', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    input = transportInput(f);
+  await sql.close();
+  const facts = transportFacts(sql),
+    before = await tree(f.root);
+  for (const bad of [
+    { ...facts, databaseId: randomUUID() },
+    { ...facts, resourceDigest: 'a'.repeat(64) },
+    { ...facts, apiPort: 0 },
+    { ...facts, nextPort: 65536 },
+    { ...facts, authorityPort: facts.apiPort },
+    { ...facts, extra: 1 },
+  ])
+    await assert.rejects(sealOwnedFloorPlanTransport(input, bad, mode, f.options));
+  let invoked = 0;
+  const bad = { ...facts };
+  Object.defineProperty(bad, 'apiPort', {
+    enumerable: true,
+    get() {
+      invoked++;
+      return 30103;
+    },
+  });
+  await assert.rejects(sealOwnedFloorPlanTransport(input, bad, mode, f.options));
+  assert.equal(invoked, 0);
+  assert.deepEqual(await tree(f.root), before);
+});
+test('protected owner refuses missing original transport on resume and existing transport on fresh enrollment without SQL mutation', async (t) => {
+  const f = await fixture(t),
+    before = await tree(f.root),
+    input = transportInput(f);
+  await assert.rejects(startOwnedFloorPlanOwner(protectedConfig(f, false), mode, f.options));
+  assert.deepEqual(await tree(f.root), before);
+  await writeFile(input.file, 'retained unknown original\n');
+  const present = await tree(f.root);
+  await assert.rejects(startOwnedFloorPlanOwner(protectedConfig(f, true), mode, f.options));
+  assert.deepEqual(await tree(f.root), present);
+  assert.ok(!(await readdir(f.root)).includes('floor-plan-pgdata'));
+});
+test('protected zero-port resume adopts sealed originals and refuses each occupied port or explicit mismatch before SQL/native work', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true);
+  await sql.close();
+  const reservations = [
+    await reserveLoopbackPort(),
+    await reserveLoopbackPort(),
+    await reserveLoopbackPort(),
+  ];
+  const ports = reservations.map((r) => r.port);
+  for (const r of reservations) await r.release();
+  const facts = transportFacts(sql, ...ports);
+  await sealOwnedFloorPlanTransport(transportInput(f), facts, mode, f.options);
+  const before = await tree(f.root);
+  for (const p of ports) {
+    const occupied = await reserveLoopbackPort(p);
+    try {
+      await assert.rejects(
+        startOwnedFloorPlanOwner(protectedConfig(f, false), mode, f.options),
+        (e) => e.code === 'EADDRINUSE',
+      );
+      await assert.rejects(reserveLoopbackPort(p), (e) => e.code === 'EADDRINUSE');
+      assert.deepEqual(await tree(f.root), before);
+    } finally {
+      await occupied.release();
+    }
+  }
+  const mismatch = ports[0] === 65535 ? ports[0] - 1 : ports[0] + 1;
+  await assert.rejects(
+    startOwnedFloorPlanOwner(protectedConfig(f, false, mismatch), mode, f.options),
+  );
+  assert.deepEqual(await tree(f.root), before);
+  const inspect = await f.open();
+  assert.equal(
+    (
+      await inspect.db.query(
+        'SELECT count(*)::int AS n FROM app_private.owned_floor_plan_native_runs',
+      )
+    ).rows[0].n,
+    0,
+  );
+});
+
+test(
+  'protected owner resumes real DPAPI ports and exact HTTP image in a new Windows process without reenrollment',
+  { skip: process.platform !== 'win32', timeout: 150000 },
+  async (t) => {
+    const f = await fixture(t, true, id(11), true),
+      owner = await startOwnedFloorPlanOwner(protectedConfig(f, true), mode);
+    assert.equal(owner.transportPolicy, 'owned-floor-plan-transport-custody-v1');
+    assert.equal(owner.nextStarted, false);
+    const image = await httpImage(owner),
+      raw = await readFile(transportInput(f).file),
+      ports = { nextPort: owner.reservedNextPort, origin: owner.origin, issuer: owner.issuer };
+    assert.deepEqual(
+      Object.keys(JSON.parse(raw)).sort(),
+      ['policy', 'iv', 'tag', 'ciphertext'].sort(),
+    );
+    await owner.close();
+    f.allowConfirmedNativeCleanup();
+    const moduleUrl = new URL('./owned-floor-plan-owner.mjs', import.meta.url).href;
+    const child = `import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {startOwnedFloorPlanOwner} from ${JSON.stringify(moduleUrl)};import {RealtorApiClient} from '@realtor/api-client';const v=JSON.parse(readFileSync(0,'utf8'));const o=await startOwnedFloorPlanOwner(v.config,v.env);try{const api=new RealtorApiClient({baseUrl:o.origin,allowLoopbackHttp:true,privacyNoticeVersion:'synthetic'});const attachment=await api.getFloorPlanAttachmentOriginal(v.attachment,{bearerToken:o.bearerToken});const r=await fetch(v.url,{headers:{authorization:'Bearer '+o.bearerToken}});if(r.status!==200)throw Error('Original protected image unavailable');const data=Buffer.from(await r.arrayBuffer());const old=await fetch(v.url,{headers:{authorization:'Bearer '+v.oldToken}});await old.arrayBuffer();const out={pid:process.pid,databaseId:o.databaseId,sequence:o.sequence,runId:o.runId,origin:o.origin,issuer:o.issuer,nextPort:o.reservedNextPort,policy:o.transportPolicy,bytes:data.length,sha:createHash('sha256').update(data).digest('hex'),attachment,oldBearerStatus:old.status,nextStarted:o.nextStarted};await o.close();console.log(JSON.stringify(out));}finally{await o.close();}`;
+    f.holdNativeCleanup();
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', child], {
+      cwd: path.resolve(fileURLToPath(new URL('../../../', import.meta.url))),
+      input: JSON.stringify({
+        config: protectedConfig(f, false),
+        env: mode,
+        url: image.url,
+        attachment: image.attachment,
+        oldToken: owner.bearerToken,
+      }),
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 45000,
+      maxBuffer: 1024 * 1024,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const observed = JSON.parse(result.stdout.trim());
+    assert.notEqual(observed.pid, process.pid);
+    assert.equal(observed.databaseId, owner.databaseId);
+    assert.notEqual(observed.runId, owner.runId);
+    assert.equal(observed.sequence, 2);
+    assert.equal(observed.origin, ports.origin);
+    assert.equal(observed.issuer, ports.issuer);
+    assert.equal(observed.nextPort, ports.nextPort);
+    assert.equal(observed.policy, owner.transportPolicy);
+    assert.equal(observed.oldBearerStatus, 401);
+    assert.equal(observed.nextStarted, false);
+    assert.equal(observed.sha, image.sha);
+    assert.equal(observed.bytes, image.bytes);
+    assert.deepEqual(observed.attachment, image.saved);
+    assert.deepEqual(await readFile(transportInput(f).file), raw);
+    f.allowConfirmedNativeCleanup();
+    const inspect = await f.open();
+    assert.deepEqual(
+      (
+        await inspect.db.query(
+          'SELECT (SELECT count(*)::int FROM app_private.owned_floor_plan_native_runs) AS runs,(SELECT count(*)::int FROM app_private.owned_floor_plan_native_stops) AS stops,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_registrations) AS registrations,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_attachments) AS attachments',
+        )
+      ).rows[0],
+      { runs: 2, stops: 2, registrations: 1, attachments: 1 },
+    );
+    t.diagnostic(
+      JSON.stringify({
+        ownedFloorPlanTransport: {
+          actualNewWindowsProcess: true,
+          currentUserDpapi: true,
+          genuineSupervisedPng: true,
+          zeroResumeAdoptsSealedOriginalPorts: true,
+          transportCiphertextUnchangedOnResume: true,
+          originalDatabaseImageAndReceiptPreserved: true,
+          oldBearerRefused: true,
+          runs: 2,
+          protectedStops: 2,
+          extraRegistrations: 0,
+          extraAttachments: 0,
+          outputBytes: image.bytes,
+          outputSha256: image.sha,
+          nextStarted: false,
+          nextBrowserRestartVerified: false,
+        },
+      }),
+    );
+  },
+);
+test(
+  'protected owner refuses missing, substituted and tampered original transport before another native claim',
+  { skip: process.platform !== 'win32', timeout: 120000 },
+  async (t) => {
+    const f = await fixture(t, false, id(11), true),
+      owner = await startOwnedFloorPlanOwner(protectedConfig(f, true), mode, f.options);
+    await owner.close();
+    f.allowConfirmedNativeCleanup();
+    const input = transportInput(f),
+      original = await readFile(input.file);
+    const before = await tree(f.root);
+    const refuse = async () => {
+      f.holdNativeCleanup();
+      let unexpected;
+      try {
+        await assert.rejects(
+          startOwnedFloorPlanOwner(protectedConfig(f, false), mode, f.options).then((o) => {
+            unexpected = o;
+            return o;
+          }),
+        );
+      } finally {
+        await unexpected?.close();
+      }
+      f.allowConfirmedNativeCleanup();
+    };
+    await rename(input.file, input.file + '.held');
+    await refuse();
+    await rename(input.file + '.held', input.file);
+    const damaged = JSON.parse(original);
+    damaged.ciphertext = (damaged.ciphertext[0] === 'A' ? 'B' : 'A') + damaged.ciphertext.slice(1);
+    await writeFile(input.file, JSON.stringify(damaged) + '\n');
+    await refuse();
+    await writeFile(input.file, await readFile(path.join(f.root, 'floor-plan-sql.sealed.json')));
+    await refuse();
+    await writeFile(input.file, original);
+    assert.deepEqual(await tree(f.root), before);
+    const inspect = await f.open();
+    assert.deepEqual(
+      (
+        await inspect.db.query(
+          'SELECT (SELECT count(*)::int FROM app_private.owned_floor_plan_native_runs) AS runs,(SELECT count(*)::int FROM app_private.owned_floor_plan_native_stops) AS stops',
+        )
+      ).rows[0],
+      { runs: 1, stops: 1 },
+    );
+  },
+);
 
 test('private owner refuses occupied web port before creating SQL, lock or native history', async (t) => {
   const f = await fixture(t),

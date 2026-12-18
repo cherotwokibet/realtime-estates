@@ -353,6 +353,81 @@ export async function loadOwnedFloorPlanSqlBinding(input, env = process.env, opt
   });
 }
 
+export const OWNED_FLOOR_PLAN_TRANSPORT_FILE = 'floor-plan-transport.sealed.json';
+const transportCodec = Object.freeze({
+  policy: 'owned-floor-plan-transport-custody-v1',
+  fileName: OWNED_FLOOR_PLAN_TRANSPORT_FILE,
+  capture(value) {
+    const v = plain(value, [
+      'version',
+      'databaseId',
+      'resourceDigest',
+      'authorityPort',
+      'apiPort',
+      'nextPort',
+    ]);
+    const ports = [v.authorityPort, v.apiPort, v.nextPort];
+    if (
+      v.version !== 1 ||
+      typeof v.resourceDigest !== 'string' ||
+      !/^[0-9a-f]{64}$/.test(v.resourceDigest) ||
+      !ports.every((p) => Number.isInteger(p) && p >= 1 && p <= 65535) ||
+      new Set(ports).size !== 3
+    )
+      fail();
+    return Object.freeze({
+      version: 1,
+      databaseId: uuid(v.databaseId),
+      resourceDigest: v.resourceDigest,
+      authorityPort: v.authorityPort,
+      apiPort: v.apiPort,
+      nextPort: v.nextPort,
+    });
+  },
+  async check(value, c, env, options) {
+    const transport = transportCodec.capture(value);
+    const sql = await loadOwnedFloorPlanSqlBinding(
+      { ...c, file: path.join(path.dirname(c.file), sqlCodec.fileName) },
+      env,
+      options,
+    );
+    if (
+      transport.databaseId !== sql.binding.databaseId ||
+      transport.resourceDigest !== sql.binding.resourceDigest
+    )
+      fail();
+    return transport;
+  },
+});
+/** Fresh enrollment preflight only; neither this nor the record is a native launch permit. */
+export async function assertOwnedFloorPlanTransportAbsent(input, env = process.env) {
+  const c = capture(input, env, transportCodec.fileName),
+    parent = await parentSnapshot(c.file);
+  try {
+    await lstat(c.file);
+  } catch (error) {
+    if (error?.code === 'ENOENT') {
+      await sameParent(parent);
+      return;
+    }
+    throw error;
+  }
+  fail();
+}
+export async function sealOwnedFloorPlanTransport(input, transport, env = process.env, options) {
+  const result = await sealOwned(input, transport, env, options, transportCodec);
+  return Object.freeze({ policy: result.policy, transportDigest: result.resourceDigest });
+}
+export async function loadOwnedFloorPlanTransport(input, env = process.env, options) {
+  const result = await loadOwned(input, env, options, transportCodec);
+  return Object.freeze({
+    policy: result.policy,
+    scope: result.scope,
+    transport: result.identity,
+    transportDigest: result.resourceDigest,
+  });
+}
+
 // Immutable per-run observations, not serialized Windows launch/retirement permits.
 function nativeCodec(input) {
   const descriptor = input && !isProxy(input) && Object.getOwnPropertyDescriptor(input, 'file');
