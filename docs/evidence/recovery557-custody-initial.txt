@@ -1,0 +1,48 @@
+✔ resource capsule is authenticated by existing protected owner key and exact pinned scope without plaintext key or identity fields (318.7942ms)
+✔ wrong tenant, actor, listing, revision, owner or root cannot authenticate and never changes original files (224.3631ms)
+✔ tampered, extra, duplicate/noncanonical, oversized and hardlinked capsules refuse without repair (263.1351ms)
+✔ exclusive enrollment never replaces an original and concurrent enrollment admits exactly one capsule (307.7191ms)
+✔ copied capsule and a different valid owner bundle cannot substitute for the original protected binding (309.6489ms)
+✔ missing original custody, capsule or durable store never seeds or rewrites state (192.2458ms)
+✖ encrypted custody preserves an uncertain journal and worker slot without reconstructing launch authority (59.9585ms)
+✔ scope and resource input are captured before awaiting custody; invalid modes and accessors perform no writes (294.1329ms)
+✖ actual fresh Windows process unlocks owner DPAPI custody and original receipt with every retained file unchanged (4523.3683ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 7
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6640.3239
+
+✖ failing tests:
+
+test at apps\api\dev\floor-plan-resource-custody.test.mjs:229:1
+✖ encrypted custody preserves an uncertain journal and worker slot without reconstructing launch authority (59.9585ms)
+  Error [SyntheticWorkerAdmissionError]: Synthetic worker admission: INVALID_INPUT.
+      at fail (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/media/dist/worker-admission.js:38:11)
+      at plain (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/media/dist/worker-admission.js:67:16)
+      at Object.reserve (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/packages/media/dist/worker-admission.js:517:25)
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/floor-plan-resource-custody.test.mjs:232:39)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    code: 'INVALID_INPUT'
+  }
+
+test at apps\api\dev\floor-plan-resource-custody.test.mjs:286:1
+✖ actual fresh Windows process unlocks owner DPAPI custody and original receipt with every retained file unchanged (4523.3683ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  null !== 0
+  
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/api/dev/floor-plan-resource-custody.test.mjs:322:12)
+      at async Test.run (node:internal/test_runner/test:1389:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: null,
+    expected: 0,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
