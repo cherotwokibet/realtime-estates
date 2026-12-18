@@ -1,0 +1,11 @@
+# Original native floor-plan resources
+
+18 December 2026. Checkpoint 556 adds a resource bundle for the existing synthetic native floor-plan pipeline. Fresh construction now records the five independent durable store identities, journal identity, attempt directory and worker identity in the native preview's version-two resource record.
+
+`reopenFloorPlanResources` accepts an independently trusted expected identity. It snapshots plain own data before asynchronous I/O, requires direct children of the exact original root, distinct store identities and the original journal/worker binding, and uses the existing durable store and worker reopening guards. Missing or mismatched material is refused without creating replacement directories or records. It never discovers an arbitrary directory and treats its contents as ownership authority.
+
+Reopening preserves byte receipts, journal intent and an uncertain worker slot. Historical inspection cannot recreate a live launch ticket, a worker permit or proof of native termination. The new-process test records a synthetic uncertain attempt without launching a worker, closes the original bundle, reads the exact committed bytes in another Node process, and checks that every directory and file hash remains unchanged. The retained slot still blocks another attempt and old live capabilities are refused.
+
+Fresh native preview creation uses this same bundle. Its existing empty-root, isolated SQL role, trusted executable and confirmed native retirement checks remain in place. No HTTP endpoint, account permission, automatic retry, ownership bypass or request/CI limit is added.
+
+This is a prerequisite for full application recovery. The enclosing launcher must still bind these expected identities to protected owner custody, the original encryption key and instance, original SQL state and independently confirmed prior native containment. The current floor-plan launcher remains fresh-only. An unprotected resource JSON file alone is not authorization to reopen a native runtime. Full authority/Next/browser replacement, physical devices, managed provider, operator UAT and cutover remain unverified. Whole task 05-7 and all 14 release gates remain open; billing remains disabled and the KES 10,000 monthly total baseline is unchanged.

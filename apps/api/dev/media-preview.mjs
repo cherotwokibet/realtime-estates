@@ -1,3 +1,4 @@
+import { createFloorPlanResources } from '@realtor/media/floor-plan-resources';
 /** Explicit local synthetic composition. Owned roots are retained, never rotated or repaired. */
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, open, opendir, realpath, unlink } from 'node:fs/promises';
@@ -573,7 +574,7 @@ export async function createNativeFloorPlanPreview({
     identity,
   );
   const stores = [];
-  let requests, journal, worker, supervisor, processor, delivery, preparation, closing;
+  let requests, journal, worker, supervisor, processor, delivery, preparation, closing, resources;
   let fenced = false;
   const close = () => {
     fenced = true;
@@ -585,8 +586,7 @@ export async function createNativeFloorPlanPreview({
         if (!retirement || !ownsWindowsSyntheticRetirement(supervisor, retirement))
           throw Error('Floor-plan native retirement is unconfirmed; owned resources retained.');
       }
-      for (const resource of [processor, requests, worker, journal, ...stores])
-        await resource?.close();
+      for (const resource of [processor, requests, resources]) await resource?.close();
     })());
   };
   const api = (t, sql, args) =>
@@ -636,20 +636,12 @@ export async function createNativeFloorPlanPreview({
     }
   }
   try {
-    async function store() {
-      const s = await createDurableSyntheticStore(root);
-      stores.push(s);
-      return s;
-    }
-    const inputStore = await store(),
-      requestStore = await store(),
-      journalStore = await store(),
-      outputStore = await store(),
-      metadataStore = await store();
-    const attemptParent = path.join(root, 'attempts');
-    await mkdir(attemptParent, { mode: 0o700 });
-    journal = await createSyntheticAttemptJournal({ store: journalStore, attemptParent });
-    worker = await createSyntheticWorkerAdmission({ parentDirectory: root, journal });
+    resources = await createFloorPlanResources(root);
+    const { inputStore, requestStore, outputStore, metadataStore } = resources;
+    stores.push(...resources.stores);
+    journal = resources.journal;
+    worker = resources.worker;
+    const attemptParent = resources.identity.attemptParent;
     requests = createFloorPlanRequests({ inputStore, requestStore });
     supervisor = await createWindowsSyntheticSupervisor({
       powerShellPath: config.powerShellPath,
@@ -764,7 +756,8 @@ export async function createNativeFloorPlanPreview({
       root,
       'floor-plan-resources.json',
       {
-        version: 1,
+        version: 2,
+        identity: resources.identity,
         stores: stores.map((s) => path.basename(s.rootDirectory)),
         worker: path.basename(worker.rootDirectory),
       },

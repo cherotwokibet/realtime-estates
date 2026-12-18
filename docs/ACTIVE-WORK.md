@@ -1,3 +1,7 @@
+## Checkpoint 556 started - 18 December 2026 EAT
+
+Clean1d7f8c00, no active owned preview/test/publication. Implement a dedicated native floor-plan resource bundle with captured store/journal/worker identities and read-only reopening of exactly those original resources. Preserve blocked native attempts and never mint launch/termination capabilities from historical records. Integrate fresh creation into the existing native preview without relaxing its empty-root or executable admission. Protected owner custody, persistent SQL composition and actual full launcher replacement remain separate next steps; no full-process acceptance is implied. Preserve1202browsernotes/manual27, all CI deadlines,59/97(61%),billingdisabled/KES10,000monthlytotal/vendoroldlive/474APK.
+
 ## Checkpoint 555 published and preserved - 18 December 2026 EAT
 
 Product eae8a71c6807c336f4eecd19d49cd667aa6e4397 is on origin/main and passed all eight CI50209218711 jobs. Explicit floor-plan attachment retry first checks the original receipt, then rechecks the exact ciphertext, current authority and competing originals before any same-operation write. An absent receipt never erases or replaces the original. Already applied receipts and reloads remain read-only; preparation cannot replay absent source bytes. Reciprocal locks still block writes while permitting outcome reads.
