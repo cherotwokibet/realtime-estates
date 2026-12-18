@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateFloorPlanNativeResources556: {
+    path: 'docs/evidence/2026-12-18-recovery556.json',
+    counts: null,
+    commit: '394846e2e3ee1c684d51dc2d3a600d0fad081d08',
+    observedDate: '2026-12-18',
+    environment:
+      'Original floor-plan byte receipts, journal intent and uncertain worker slots can now be reopened in a new Node process without changing files or minting launch authority. Fresh native preview creation uses the same five-store bundle and records its exact identities. Missing state, foreign bindings, altered identities, hardlinked markers and production configuration are refused; current empty-root, SQL-role, trusted executable and native retirement checks remain. Windows media275, focused resource9, native preview8 and planner14 passed. Real compiled agent/admin retry profiles each passed6groups; sealed recovery6, native image6 and signed SQL revocation10 also passed. All eight exact-source CI jobs passed, including Linux media249 plus26Windows-only skips (all9new resource groups executed),831core plus4Windows-only skips,60UI,36reference, SDK359 and PostgreSQL75. All prior browser profiles and both20-minute deadlines remain. Protected owner custody, persistent floor-plan SQL and full launcher replacement are still open; this resource-level process check is not full application recovery. Completion stays59/97(61%); all14launch gates remain open and billing stays disabled.',
+  },
   privateFloorPlanExplicitRetry555: {
     path: 'docs/evidence/2026-12-18-recovery555.json',
     counts: null,
@@ -2048,6 +2056,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateFloorPlanNativeResources556',
       'privateFloorPlanExplicitRetry555',
       'privateFloorPlanSealedController554',
       'privateFloorPlanSealedOriginals553',
