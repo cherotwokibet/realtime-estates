@@ -19,6 +19,16 @@
     "caseCount": 35
   },
   "executions": {
+    "privateOwnedFloorPlanResourceAdmission559": {
+      "path": "docs/evidence/2026-12-18-recovery559.json",
+      "counts": null,
+      "commit": "570f6df7fd00a49919f1f4e24597a514464190c5",
+      "observedDate": "2026-12-18",
+      "environment": "Original SQL-session admission now reauthenticates the exact floor-plan resources and checks current membership, assignment and draft facts before and after reading them. Only the original live handle can admit once; copied, proxy, closed and concurrent handles refuse. Blocked workers and journals stay unchanged. Revocation during an in-flight custody read refuses after the original resources reopen. SQL close waits for admitted reads and resource cleanup before releasing its ownership lock. This admission exports no worker, store, supervisor or launch permit. Local SQL/resource checks18, planner14 and formatting passed; all8exact-sourceCIjobs passed. Native containment, protected graceful handoff and full authority/Next/browser restart remain unverified. Completion stays59/97(61%); all14release gates remain open and billing stays disabled.",
+      "sha256": "400e8b406cdac10fd9a7491177261a88e91d9ebd06b7e06fb4004853f56fff2e",
+      "hashScope": "UTF-8 text with CRLF normalized to LF; raw log contents otherwise retained",
+      "coverage": "Limited to the named tests and environment. Not a complete acceptance-case or release-gate pass."
+    },
     "privateOwnedFloorPlanSql558": {
       "path": "docs/evidence/2026-12-18-recovery558.json",
       "counts": null,
@@ -2897,6 +2907,7 @@
       "status": "partial",
       "releaseCasePassed": false,
       "evidence": [
+        "privateOwnedFloorPlanResourceAdmission559",
         "privateOwnedFloorPlanSql558",
         "privateFloorPlanResourceCustody557",
         "privateFloorPlanNativeResources556",
