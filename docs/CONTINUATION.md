@@ -1,3 +1,7 @@
+## Checkpoint 561 CI teardown failure corrected - 18 December 2026 EAT
+
+Product7f2da3cebd04ad4c92c322cb2a9b7ccd8145b8fe CI50343656866 transition-browser job155302677299 completed approve behavior checks, then failed ENOTEMPTY removing its owned Chrome profile after parent exit. Exact initial terminal log retained at evidence/ci561-initial-transition-browser.txt. Added bounded filesystem cleanup retries only after existing owned process exits and canonical disposable-root validation; persistent failure still fails. No assertions, browser profiles, deadlines or release gates relaxed. Full source CI will run again; no all8pass claim. Local final31WindowsSQL/10custody/8nativeAPI/12supervisor/14planner remain their earlier source scope. Dashboard still462; all1212priornotes/manual27 exported safely before edits.
+
 ## Checkpoint 561 local verification passed - 18 December 2026 EAT
 
 Explicit owned native core admission now consumes original live SQL/resources and maintained services. Private append-only SQL generation history is bound to exclusive encrypted claim/stop capsules. Stop sealing requires the actual original supervisor retirement, original parent and exact run relationship plus independently idle worker state. SQL close joins native shutdown and protected stop before ownership release; uncertain handoff retains ownership. Missing, orphaned, stale or pending history refuses without repair or ID rotation. Fresh defaults remain unchanged.

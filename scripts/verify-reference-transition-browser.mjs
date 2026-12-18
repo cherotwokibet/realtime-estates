@@ -508,6 +508,8 @@ try {
       temp = await realpath(tmpdir());
     assert.equal(dirname(target).toLowerCase(), temp.toLowerCase());
     assert.ok(basename(target).startsWith('realtor-reference-transition-browser-'));
-    await rm(target, { recursive: true, force: false });
+    // Chrome descendants may finish profile writes just after the owned parent exits.
+    // Retry only this validated disposable root; a persistent failure still fails CI.
+    await rm(target, { recursive: true, force: false, maxRetries: 5, retryDelay: 100 });
   }
 }
