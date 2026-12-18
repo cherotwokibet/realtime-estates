@@ -3,7 +3,8 @@ import { createServer } from 'node:net';
 export async function reserveLoopbackPort(requestedPort = 0) {
   if (!Number.isInteger(requestedPort) || requestedPort < 0 || requestedPort > 65535)
     throw Error('A valid synthetic loopback port is required.');
-  const server = createServer();
+  // A held reservation serves nothing and must not retain stray client sockets.
+  const server = createServer((socket) => socket.destroy());
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(requestedPort, '127.0.0.1', resolve);

@@ -1,7 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:net';
+import { createServer, Socket } from 'node:net';
 import { reserveLoopbackPort } from './loopback-port.mjs';
+
+test(
+  'held reservation rejects stray TCP clients so confirmed release cannot hang on their sockets',
+  { timeout: 5000 },
+  async () => {
+    const reserved = await reserveLoopbackPort(),
+      socket = new Socket();
+    try {
+      const ended = new Promise((resolve, reject) => {
+        socket.once('close', resolve);
+        socket.once('error', (e) => {
+          if (e.code !== 'ECONNRESET') reject(e);
+        });
+      });
+      socket.connect(reserved.port, '127.0.0.1');
+      await ended;
+      assert.equal(socket.destroyed, true);
+      await reserved.release();
+    } finally {
+      socket.destroy();
+      await reserved.release();
+    }
+  },
+);
 
 test('explicit original port refuses a second reservation and is reused only after release', async () => {
   const first = await reserveLoopbackPort();

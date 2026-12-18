@@ -258,7 +258,7 @@ export function admitOwnedFloorPlanResources(session) {
   state.admission.catch(() => {});
   return state.admission;
 }
-function capsuleSnapshot(value) {
+export function snapshotOwnedFloorPlanCapsule(value) {
   const keys = [
     'file',
     'custodyFile',
@@ -393,7 +393,7 @@ export async function openOwnedFloorPlanSql(
   options,
 ) {
   if (mode !== policy || typeof initialize !== 'boolean') fail();
-  capsuleInput = capsuleSnapshot(capsuleInput);
+  capsuleInput = snapshotOwnedFloorPlanCapsule(capsuleInput);
   const resources = await loadOwnedFloorPlanResources(capsuleInput, env, options),
     scope = resources.scope;
   if (

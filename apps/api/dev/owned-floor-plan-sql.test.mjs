@@ -26,6 +26,7 @@ import {
 } from './owned-floor-plan-sql.mjs';
 import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
 import { startOwnedFloorPlanHttp } from './owned-floor-plan-http.mjs';
+import { startOwnedFloorPlanOwner } from './owned-floor-plan-owner.mjs';
 import { reserveLoopbackPort } from '../../../scripts/loopback-port.mjs';
 import { RealtorApiClient } from '@realtor/api-client';
 import { createSyntheticFloorPlanServices } from './floor-plan-services.mjs';
@@ -349,6 +350,219 @@ const httpConfig = (authorityPort = 0, apiPort = 0) => ({
   authorityPort,
   apiPort,
 });
+const ownerConfig = (f, initialize, nextPort = 0, authorityPort = 0, apiPort = 0) => ({
+  mode: 'owned-native-floor-plan-owner-v1',
+  capsuleInput: { ...f.capsuleInput },
+  initialize,
+  powerShellPath: nativeConfig().powerShellPath,
+  nextPort,
+  authorityPort,
+  apiPort,
+});
+
+test('private owner refuses occupied web port before creating SQL, lock or native history', async (t) => {
+  const f = await fixture(t),
+    occupied = await reserveLoopbackPort(),
+    before = await tree(f.root);
+  try {
+    await assert.rejects(
+      startOwnedFloorPlanOwner(ownerConfig(f, true, occupied.port), mode, f.options),
+      (e) => e.code === 'EADDRINUSE',
+    );
+    assert.deepEqual(await tree(f.root), before);
+  } finally {
+    await occupied.release();
+  }
+});
+test('private owner rejects accessor/proxy configuration and aliased ports without invoking caller getters', async (t) => {
+  const f = await fixture(t),
+    c = ownerConfig(f, true);
+  let invoked = 0;
+  const invalid = { ...c };
+  Object.defineProperty(invalid, 'capsuleInput', {
+    enumerable: true,
+    get() {
+      invoked++;
+      return c.capsuleInput;
+    },
+  });
+  await assert.rejects(startOwnedFloorPlanOwner(invalid, mode, f.options));
+  await assert.rejects(
+    startOwnedFloorPlanOwner(
+      new Proxy(c, {
+        get() {
+          invoked++;
+          throw Error('getter');
+        },
+      }),
+      mode,
+      f.options,
+    ),
+  );
+  const badEnv = { ...mode };
+  Object.defineProperty(badEnv, 'NODE_ENV', {
+    enumerable: true,
+    get() {
+      invoked++;
+      return 'development';
+    },
+  });
+  await assert.rejects(startOwnedFloorPlanOwner(c, badEnv, f.options));
+  await assert.rejects(
+    startOwnedFloorPlanOwner(ownerConfig(f, true, 32123, 32123, 0), mode, f.options),
+  );
+  assert.equal(invoked, 0);
+  assert.ok(!(await readdir(f.root)).includes('floor-plan-pgdata'));
+});
+test(
+  'private owner releases only its reserved web port after confirmed pre-native API collision',
+  { skip: process.platform !== 'win32' },
+  async (t) => {
+    const f = await fixture(t),
+      initial = await f.open(true);
+    await initial.close();
+    const web = await reserveLoopbackPort(),
+      api = await reserveLoopbackPort();
+    const p = web.port;
+    await web.release();
+    let available;
+    try {
+      await assert.rejects(
+        startOwnedFloorPlanOwner(ownerConfig(f, false, p, 0, api.port), mode, f.options),
+        (e) => e.code === 'EADDRINUSE',
+      );
+      available = await reserveLoopbackPort(p);
+      const inspect = await f.open();
+      assert.equal(
+        (
+          await inspect.db.query(
+            'SELECT count(*)::int AS n FROM app_private.owned_floor_plan_native_runs',
+          )
+        ).rows[0].n,
+        0,
+      );
+    } finally {
+      await available?.release();
+      await api.release();
+    }
+  },
+);
+test(
+  'actual new Windows private owner preserves DPAPI HTTP image while holding web reservation and hiding SQL controls',
+  { skip: process.platform !== 'win32', timeout: 150000 },
+  async (t) => {
+    const f = await fixture(t, true, id(11), true),
+      config = ownerConfig(f, true),
+      env = { ...mode };
+    const opening = startOwnedFloorPlanOwner(config, env);
+    config.capsuleInput.actorId = id(10);
+    config.initialize = false;
+    config.nextPort = -1;
+    env.PRIVATE_RECOVERY_CUSTODY_MODE = 'changed-after-admission';
+    let owner = await opening;
+    assert.equal(owner.nextStarted, false);
+    assert.deepEqual(
+      Object.keys(owner).sort(),
+      [
+        'policy',
+        'origin',
+        'issuer',
+        'expiresAt',
+        'databaseId',
+        'runId',
+        'sequence',
+        'reservedNextPort',
+        'nextStarted',
+        'close',
+      ].sort(),
+    );
+    assert.ok(!JSON.stringify(owner).includes(owner.bearerToken));
+    await assert.rejects(
+      reserveLoopbackPort(owner.reservedNextPort),
+      (e) => e.code === 'EADDRINUSE',
+    );
+    await assert.rejects(
+      startOwnedFloorPlanOwner(ownerConfig(f, false, owner.reservedNextPort), mode),
+      (e) => e.code === 'EADDRINUSE',
+    );
+    const image = await httpImage(owner),
+      databaseId = owner.databaseId,
+      runId = owner.runId;
+    const reopen = ownerConfig(
+      f,
+      false,
+      owner.reservedNextPort,
+      Number(new URL(owner.issuer).port),
+      Number(new URL(owner.origin).port),
+    );
+    const closing = owner.close();
+    assert.equal(owner.close(), closing);
+    await closing;
+    f.allowConfirmedNativeCleanup();
+    const moduleUrl = new URL('./owned-floor-plan-owner.mjs', import.meta.url).href;
+    const child = `import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {startOwnedFloorPlanOwner} from ${JSON.stringify(moduleUrl)};import {RealtorApiClient} from '@realtor/api-client';const v=JSON.parse(readFileSync(0,'utf8'));const o=await startOwnedFloorPlanOwner(v.config,v.env);try{const api=new RealtorApiClient({baseUrl:o.origin,allowLoopbackHttp:true,privacyNoticeVersion:'synthetic'});const attachment=await api.getFloorPlanAttachmentOriginal(v.attachment,{bearerToken:o.bearerToken});const r=await fetch(v.url,{headers:{authorization:'Bearer '+o.bearerToken}});if(r.status!==200)throw Error('Original owner image unavailable');const data=Buffer.from(await r.arrayBuffer());const out={pid:process.pid,databaseId:o.databaseId,sequence:o.sequence,runId:o.runId,nextPort:o.reservedNextPort,nextStarted:o.nextStarted,bytes:data.length,sha:createHash('sha256').update(data).digest('hex'),attachment};await o.close();console.log(JSON.stringify(out));}finally{await o.close();}`;
+    f.holdNativeCleanup();
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', child], {
+      cwd: path.resolve(fileURLToPath(new URL('../../../', import.meta.url))),
+      input: JSON.stringify({
+        config: reopen,
+        env: mode,
+        url: image.url,
+        attachment: image.attachment,
+      }),
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 45000,
+      maxBuffer: 1024 * 1024,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const observed = JSON.parse(result.stdout.trim());
+    assert.notEqual(observed.pid, process.pid);
+    assert.equal(observed.databaseId, databaseId);
+    assert.notEqual(observed.runId, runId);
+    assert.equal(observed.sequence, 2);
+    assert.equal(observed.nextPort, reopen.nextPort);
+    assert.equal(observed.nextStarted, false);
+    assert.equal(observed.sha, image.sha);
+    assert.equal(observed.bytes, image.bytes);
+    assert.deepEqual(observed.attachment, image.saved);
+    f.allowConfirmedNativeCleanup();
+    const free = await reserveLoopbackPort(reopen.nextPort);
+    await free.release();
+    const inspect = await f.open();
+    assert.deepEqual(
+      (
+        await inspect.db.query(
+          'SELECT (SELECT count(*)::int FROM app_private.owned_floor_plan_native_runs) AS runs,(SELECT count(*)::int FROM app_private.owned_floor_plan_native_stops) AS stops,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_registrations) AS registrations,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_attachments) AS attachments',
+        )
+      ).rows[0],
+      { runs: 2, stops: 2, registrations: 1, attachments: 1 },
+    );
+    t.diagnostic(
+      JSON.stringify({
+        ownedFloorPlanOwner: {
+          actualNewWindowsProcess: true,
+          currentUserDpapi: true,
+          genuineSupervisedPng: true,
+          privateSqlAndHttpHandlesNotExported: true,
+          configurationAndEnvironmentCapturedBeforeAwait: true,
+          webPortHeldBeforeAndDuringNativeWork: true,
+          originalWebPortReservedAcrossReplacement: true,
+          webPortReleasedOnlyAfterConfirmedClose: true,
+          originalImageAndReceiptPreserved: true,
+          runs: 2,
+          protectedStops: 2,
+          extraRegistrations: 0,
+          extraAttachments: 0,
+          outputBytes: image.bytes,
+          outputSha256: image.sha,
+          nextStarted: false,
+          nextBrowserRestartVerified: false,
+        },
+      }),
+    );
+  },
+);
 const httpClient = (h) =>
   new RealtorApiClient({
     baseUrl: h.origin,
