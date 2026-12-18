@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedFloorPlanTransport564: {
+    path: 'docs/evidence/2026-12-19-recovery564.json',
+    counts: null,
+    commit: 'a0976d7c07ef8de5fe197fd8ab6de4cf7b7fb7a9',
+    observedDate: '2026-12-19',
+    environment:
+      'Protected transport now seals the original database/resource identity and exact API, signing-authority and web ports. Zero-valued resume adopts only those sealed originals; missing/tampered/substituted records, explicit mismatches and each occupied original port refuse without SQL/native mutation, reseeding or replacement ports. All three reserve before SQL/native work; current SQL authority is rechecked after custody IO. A new Windows process using CurrentUser DPAPI preserved the genuine image and attachment receipt without duplicate writes or transport reenrollment, and rejected the old token. Legacy/fresh defaults remain. No Next/browser child is launched; child containment and bootstrap IPC remain open.59/97(61%),all14gates open,billingunchanged.',
+  },
   privateOwnedFloorPlanOwner563: {
     path: 'docs/evidence/2026-12-18-recovery563.json',
     counts: null,
@@ -2112,6 +2120,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedFloorPlanTransport564',
       'privateOwnedFloorPlanOwner563',
       'privateOwnedFloorPlanHttp562',
       'privateOwnedNativeFloorPlanCore561',
