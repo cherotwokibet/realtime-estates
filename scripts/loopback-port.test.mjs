@@ -2,6 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:net';
 import { reserveLoopbackPort } from './loopback-port.mjs';
+
+test('explicit original port refuses a second reservation and is reused only after release', async () => {
+  const first = await reserveLoopbackPort();
+  let second;
+  try {
+    await assert.rejects(reserveLoopbackPort(first.port), (e) => e.code === 'EADDRINUSE');
+    await first.release();
+    second = await reserveLoopbackPort(first.port);
+    assert.equal(second.port, first.port);
+    await assert.rejects(reserveLoopbackPort(first.port), (e) => e.code === 'EADDRINUSE');
+  } finally {
+    await first.release();
+    await second?.release();
+  }
+});
+test('invalid explicit ports refuse before opening a listener', async () => {
+  for (const port of [-1, 65536, 1.5, NaN, Infinity, '0', null, {}, []])
+    await assert.rejects(reserveLoopbackPort(port));
+});
 test('held child port cannot be reused by a fixture and becomes bindable only after explicit release', async () => {
   const reserved = await reserveLoopbackPort(),
     fixture = createServer(),

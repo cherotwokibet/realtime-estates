@@ -25,10 +25,15 @@ import {
 import { applyTestMigrations } from '../../../database/test-helpers/migrations.mjs';
 import { seedSyntheticSealedMedia } from '../../../database/test-helpers/synthetic-sealed-media.mjs';
 import { seedGuardedListingDraft } from '../../../database/test-helpers/guarded-listing-fixture.mjs';
-import { createServer } from 'node:http';
-import { exportJWK, generateKeyPair, SignJWT } from 'jose';
+import {
+  startSyntheticStaffAuthority,
+  STAFF_PREVIEW_AUDIENCE as AUDIENCE,
+  listenSyntheticLoopback as listen,
+  closeSyntheticServer as closeServer,
+  guardSyntheticStaffRequest,
+} from './staff-loopback-authority.mjs';
 import { PGlite } from '@electric-sql/pglite';
-import { createIdentityVerifier, parseBearerHeader } from '../dist/auth.js';
+import { parseBearerHeader } from '../dist/auth.js';
 import { createApiService } from '../dist/service.js';
 import { PostgresTransactionDatabase } from '../dist/database.js';
 import { createStaffRuntimePools } from './staff-runtime-pools.mjs';
@@ -109,8 +114,6 @@ const COMPANIES = Object.freeze({
     name: 'Synthetic Sample Staff Preview',
   }),
 });
-const LIFETIME_SECONDS = 1800;
-const AUDIENCE = 'synthetic-realtor-staff-preview';
 class StaffPreviewConfigurationError extends Error {}
 function configuration({
   tenantSlug = 'realtime-estates',
@@ -877,24 +880,6 @@ function failure(status, code, message, extra = {}) {
     { 'X-Request-Id': requestId, ...extra },
   );
 }
-async function listen(server, port) {
-  await new Promise((resolve, reject) => {
-    server.once('error', reject);
-    server.listen(port, '127.0.0.1', resolve);
-  });
-  const address = server.address();
-  if (!address || typeof address === 'string')
-    throw new StaffPreviewConfigurationError('Expected a loopback TCP listener.');
-  return `http://127.0.0.1:${address.port}`;
-}
-async function closeServer(server) {
-  if (!server?.listening) return;
-  await new Promise((resolve, reject) => {
-    server.close((error) => (error ? reject(error) : resolve()));
-    server.closeIdleConnections();
-  });
-}
-
 /** Token is handed only to the calling development launcher, never an HTTP login route. */
 async function initializeStaffPreviewSql(db, selected, options = {}) {
   const {
@@ -1367,7 +1352,7 @@ export async function startStaffPreview(options = {}) {
   const db = new PGlite();
   let database, coordinator, nativeMedia, nativeFloor, journeyManifest;
   let apiServer;
-  let jwksServer;
+  let authority;
   try {
     journeyManifest = await initializeStaffPreviewSql(db, selected, options);
     const pools = createStaffRuntimePools(
@@ -1381,75 +1366,19 @@ export async function startStaffPreview(options = {}) {
       coordinator = new MediaCoordinatorDatabase(pools.media);
       await coordinator.checkConnection();
     }
-    const { publicKey, privateKey } = await generateKeyPair('RS256');
-    const kid = randomUUID(),
-      keys = { keys: [{ ...(await exportJWK(publicKey)), kid, alg: 'RS256', use: 'sig' }] };
-    let issuer;
-    jwksServer = createServer({ maxHeaderSize: 8192 }, (incoming, outgoing) => {
-      const allowed = issuer && incoming.headers.host === new URL(issuer).host;
-      const acceptableOrigin =
-        incoming.headers.origin === undefined || incoming.headers.origin === issuer;
-      if (
-        !allowed ||
-        !acceptableOrigin ||
-        incoming.method !== 'GET' ||
-        incoming.url !== '/.well-known/jwks.json' ||
-        (incoming.headers['content-length'] !== undefined &&
-          incoming.headers['content-length'] !== '0') ||
-        incoming.headers['transfer-encoding']
-      ) {
-        outgoing.writeHead(404, { 'Cache-Control': 'no-store', Connection: 'close' });
-        outgoing.end();
-        incoming.resume();
-        return;
-      }
-      outgoing.writeHead(200, {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      outgoing.end(JSON.stringify(keys));
-    });
-    jwksServer.requestTimeout = 5000;
-    jwksServer.headersTimeout = 5000;
-    jwksServer.keepAliveTimeout = 1000;
-    jwksServer.maxHeadersCount = 20;
-    issuer = await listen(jwksServer, 0);
-    const verify = createIdentityVerifier({
-      issuer,
-      audience: AUDIENCE,
-      jwksUrl: issuer + '/.well-known/jwks.json',
-      allowLoopbackHttpForTests: true,
-    });
-    const now = Math.floor(Date.now() / 1000),
-      expiresAt = new Date((now + LIFETIME_SECONDS) * 1000).toISOString();
-    const issueToken = (subject) =>
-      new SignJWT({ synthetic: true })
-        .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
-        .setIssuer(issuer)
-        .setAudience(AUDIENCE)
-        .setSubject(subject)
-        .setIssuedAt(now)
-        .setExpirationTime(now + LIFETIME_SECONDS)
-        .sign(privateKey);
+    authority = await startSyntheticStaffAuthority();
+    const { issuer, expiresAt, issueToken, verify } = authority;
     const bearerToken = await issueToken(actorId);
     await verify(bearerToken); // Exercise the real loopback JWKS resolver before handing off.
     let invitationRecipient;
     if (staffInvitationRedemptionMode) {
       const recipientId = id(tenantSlug === 'realtime-estates' ? 50 : 60),
         recipientEmail = 'invitation-recipient@synthetic.example.invalid';
-      const token = await new SignJWT({
+      const token = await issueToken(recipientId, {
         synthetic: true,
         email: recipientEmail,
         email_verified: true,
-      })
-        .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
-        .setIssuer(issuer)
-        .setAudience(AUDIENCE)
-        .setSubject(recipientId)
-        .setIssuedAt(now)
-        .setExpirationTime(now + LIFETIME_SECONDS)
-        .sign(privateKey);
+      });
       invitationRecipient = Object.freeze(
         Object.defineProperty({ actorId: recipientId, recipientEmail }, 'bearerToken', {
           value: token,
@@ -1541,16 +1470,10 @@ export async function startStaffPreview(options = {}) {
         mediaPool: pools.media,
       });
     let origin;
-    let allowedHosts = new Set();
     const guard = (request) => {
-      const url = new URL(request.url),
-        requestOrigin = request.headers.get('origin');
-      if (!allowedHosts.has(url.host) || !allowedHosts.has(request.headers.get('host') ?? ''))
-        return failure(404, 'NOT_FOUND', 'Staff preview host is unavailable.');
-      if (requestOrigin !== null && requestOrigin !== origin)
-        return failure(403, 'FORBIDDEN', 'Staff preview origin is unavailable.');
-      if (request.headers.has('cookie'))
-        return failure(400, 'INVALID_INPUT', 'Staff preview does not accept cookie credentials.');
+      const boundary = guardSyntheticStaffRequest(request, origin);
+      if (boundary) return boundary;
+      const url = new URL(request.url);
       const reviewQueue = url.pathname === '/v2/staff/reviews';
       const nativeCatalogue = !!nativeMedia && url.pathname === '/v2/properties';
       const enquiryQueue =
@@ -2359,14 +2282,13 @@ export async function startStaffPreview(options = {}) {
         : undefined,
     );
     origin = await listen(apiServer, port);
-    allowedHosts = new Set([new URL(origin).host, `localhost:${new URL(origin).port}`]);
     let closing;
     const close = () =>
       (closing ??= (async () => {
         try {
           await Promise.all([
             closeServer(apiServer),
-            closeServer(jwksServer),
+            authority?.close(),
             nativeMedia?.close(),
             nativeFloor?.close(),
           ]);
@@ -2476,7 +2398,7 @@ export async function startStaffPreview(options = {}) {
     try {
       await Promise.all([
         closeServer(apiServer),
-        closeServer(jwksServer),
+        authority?.close(),
         nativeMedia?.close(),
         nativeFloor?.close(),
       ]);

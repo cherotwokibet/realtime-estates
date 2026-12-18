@@ -25,6 +25,9 @@ import {
   admitOwnedNativeFloorPlan,
 } from './owned-floor-plan-sql.mjs';
 import { asActor } from '../../../database/tests/public-media-fixtures.mjs';
+import { startOwnedFloorPlanHttp } from './owned-floor-plan-http.mjs';
+import { reserveLoopbackPort } from '../../../scripts/loopback-port.mjs';
+import { RealtorApiClient } from '@realtor/api-client';
 import { createSyntheticFloorPlanServices } from './floor-plan-services.mjs';
 import { syntheticPng } from '../../../packages/media/tests/fixtures.mjs';
 import {
@@ -339,6 +342,217 @@ async function coreImage(runtime) {
   assert.equal(sha, prepared.prepared.sha256);
   return { ctx, command, attachment, saved, sha, bytes: image.data.length };
 }
+
+const httpConfig = (authorityPort = 0, apiPort = 0) => ({
+  mode: 'owned-native-floor-plan-http-v1',
+  powerShellPath: nativeConfig().powerShellPath,
+  authorityPort,
+  apiPort,
+});
+const httpClient = (h) =>
+  new RealtorApiClient({
+    baseUrl: h.origin,
+    allowLoopbackHttp: true,
+    privacyNoticeVersion: 'synthetic',
+  });
+async function httpImage(h) {
+  const api = httpClient(h),
+    options = { bearerToken: h.bearerToken, timeoutMs: 60000 };
+  const command = {
+    policy: 'synthetic-floor-plan-preparation-command-v1',
+    listingId: id(400),
+    revision: 1,
+    expectedVersion: '3',
+    requestId: randomUUID(),
+  };
+  let seed = 123;
+  const source = syntheticPng(256, 256, () => {
+    seed ^= seed << 13;
+    seed ^= seed >>> 17;
+    seed ^= seed << 5;
+    return [seed & 255, (seed >>> 8) & 255, (seed >>> 16) & 255, 255];
+  });
+  const prepared = await api.prepareFloorPlan(command, source, options);
+  const attachment = {
+    ...command,
+    policy: 'synthetic-floor-plan-attachment-command-v1',
+    operationId: randomUUID(),
+  };
+  const saved = await api.saveFloorPlanAttachment(attachment, options);
+  assert.deepEqual(await api.getFloorPlanAttachmentOriginal(attachment, options), saved);
+  const url =
+    h.origin + `/v2/staff/listings/${id(400)}/floor-plan-images/1/${attachment.operationId}`;
+  const response = await fetch(url, { headers: { authorization: 'Bearer ' + h.bearerToken } });
+  assert.equal(response.status, 200);
+  const data = Buffer.from(await response.arrayBuffer()),
+    sha = createHash('sha256').update(data).digest('hex');
+  assert.equal(sha, prepared.sha256);
+  assert.equal(data.length, prepared.bytes);
+  return { api, options, command, attachment, saved, url, sha, bytes: data.length };
+}
+
+test('owned HTTP refuses occupied original API port before any native claim or supervisor', async (t) => {
+  const f = await fixture(t),
+    sql = await f.open(true),
+    occupied = await reserveLoopbackPort();
+  try {
+    await assert.rejects(
+      startOwnedFloorPlanHttp(sql, httpConfig(0, occupied.port)),
+      (e) => e.code === 'EADDRINUSE',
+    );
+    assert.deepEqual(
+      (
+        await sql.db.query(
+          'SELECT count(*)::int AS n FROM app_private.owned_floor_plan_native_runs',
+        )
+      ).rows,
+      [{ n: 0 }],
+    );
+    assert.deepEqual(await readdir(f.identity.attemptParent), []);
+    assert.deepEqual(
+      (await readdir(f.root)).filter((n) => n.startsWith('floor-plan-native-')),
+      [],
+    );
+    assert.equal((await sql.db.query('SELECT 1 AS n')).rows[0].n, 1);
+  } finally {
+    await occupied.release();
+  }
+});
+
+for (const actor of [11, 10])
+  test(
+    `signed owned HTTP actor ${actor} prepares genuine image, removes it and refuses revoked current membership`,
+    { skip: process.platform !== 'win32', timeout: 120000 },
+    async (t) => {
+      const f = await fixture(t, false, id(actor), true),
+        sql = await f.open(true);
+      let h;
+      try {
+        h = await startOwnedFloorPlanHttp(sql, httpConfig());
+        await assert.rejects(startOwnedFloorPlanHttp(sql, httpConfig()));
+        assert.equal(Object.getOwnPropertyDescriptor(h, 'bearerToken').enumerable, false);
+        assert.ok(!JSON.stringify(h).includes(h.bearerToken));
+        const image = await httpImage(h);
+        for (const [headers, status] of [
+          [{ authorization: 'Bearer invalid' }, 401],
+          [{ authorization: 'Bearer ' + h.bearerToken, origin: 'https://unowned.invalid' }, 403],
+          [{ authorization: 'Bearer ' + h.bearerToken, cookie: 'synthetic=1' }, 400],
+        ])
+          assert.equal((await fetch(image.url, { headers })).status, status);
+        const state = await image.api.getFloorPlan(id(400), 1, image.options);
+        await image.api.saveFloorPlanAttachment(
+          {
+            ...image.attachment,
+            operationId: randomUUID(),
+            expectedVersion: state.version,
+            requestId: null,
+          },
+          image.options,
+        );
+        assert.equal((await image.api.getFloorPlan(id(400), 1, image.options)).floorPlan, null);
+        assert.notEqual(
+          (await fetch(image.url, { headers: { authorization: 'Bearer ' + h.bearerToken } }))
+            .status,
+          200,
+        );
+        await sql.db.exec('SET SESSION AUTHORIZATION postgres; RESET ROLE;');
+        await sql.db.query(
+          'UPDATE app_private.memberships SET active=false,revoked_at=now() WHERE user_id=$1',
+          [id(actor)],
+        );
+        const denied = await fetch(
+          h.origin + `/v2/staff/listings/${id(400)}/floor-plan-revisions/1`,
+          { headers: { authorization: 'Bearer ' + h.bearerToken } },
+        );
+        assert.ok(denied.status >= 400);
+        await denied.arrayBuffer();
+        await h.close();
+        f.allowConfirmedNativeCleanup();
+      } finally {
+        await h?.close();
+        if (h) f.allowConfirmedNativeCleanup();
+      }
+    },
+  );
+
+test(
+  'actual new Windows process resumes original signed HTTP image and attachment under DPAPI custody',
+  { skip: process.platform !== 'win32', timeout: 150000 },
+  async (t) => {
+    const f = await fixture(t, true, id(11), true),
+      sql = await f.open(true);
+    let h = await startOwnedFloorPlanHttp(sql, httpConfig());
+    const image = await httpImage(h),
+      firstRun = h.runId,
+      oldToken = h.bearerToken;
+    const configuration = httpConfig(
+      Number(new URL(h.issuer).port),
+      Number(new URL(h.origin).port),
+    );
+    await h.close();
+    f.allowConfirmedNativeCleanup();
+    const sqlUrl = new URL('./owned-floor-plan-sql.mjs', import.meta.url).href,
+      httpUrl = new URL('./owned-floor-plan-http.mjs', import.meta.url).href;
+    const child = `import {readFileSync} from 'node:fs';import {createHash} from 'node:crypto';import {openOwnedFloorPlanSql} from ${JSON.stringify(sqlUrl)};import {startOwnedFloorPlanHttp} from ${JSON.stringify(httpUrl)};import {RealtorApiClient} from '@realtor/api-client';const v=JSON.parse(readFileSync(0,'utf8'));const s=await openOwnedFloorPlanSql({mode:'owned-floor-plan-sql-fixture-v1',capsuleInput:v.input,initialize:false},v.env);const h=await startOwnedFloorPlanHttp(s,v.configuration);try{const api=new RealtorApiClient({baseUrl:h.origin,allowLoopbackHttp:true,privacyNoticeVersion:'synthetic'});const saved=await api.getFloorPlanAttachmentOriginal(v.attachment,{bearerToken:h.bearerToken});const response=await fetch(v.url,{headers:{authorization:'Bearer '+h.bearerToken}});if(response.status!==200)throw Error('Original HTTP image unavailable');const data=Buffer.from(await response.arrayBuffer());const stale=await fetch(v.url,{headers:{authorization:'Bearer '+v.oldToken}});await stale.arrayBuffer();const out={pid:process.pid,databaseId:s.binding.databaseId,sequence:h.sequence,runId:h.runId,origin:h.origin,issuer:h.issuer,bytes:data.length,sha:createHash('sha256').update(data).digest('hex'),attachment:saved,oldTokenStatus:stale.status};await h.close();console.log(JSON.stringify(out));}finally{await h.close();}`;
+    f.holdNativeCleanup();
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', child], {
+      cwd: path.resolve(fileURLToPath(new URL('../../../', import.meta.url))),
+      input: JSON.stringify({
+        input: f.capsuleInput,
+        env: mode,
+        configuration,
+        attachment: image.attachment,
+        url: image.url,
+        oldToken,
+      }),
+      encoding: 'utf8',
+      windowsHide: true,
+      timeout: 45000,
+      maxBuffer: 1024 * 1024,
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const observed = JSON.parse(result.stdout.trim());
+    assert.notEqual(observed.pid, process.pid);
+    assert.equal(observed.databaseId, sql.binding.databaseId);
+    assert.equal(observed.sequence, 2);
+    assert.notEqual(observed.runId, firstRun);
+    assert.equal(observed.origin, h.origin);
+    assert.equal(observed.issuer, h.issuer);
+    assert.equal(observed.sha, image.sha);
+    assert.equal(observed.bytes, image.bytes);
+    assert.deepEqual(observed.attachment, image.saved);
+    assert.equal(observed.oldTokenStatus, 401);
+    f.allowConfirmedNativeCleanup();
+    const inspect = await f.open();
+    assert.deepEqual(
+      (
+        await inspect.db.query(
+          'SELECT (SELECT count(*)::int FROM app_private.owned_floor_plan_native_runs) AS runs,(SELECT count(*)::int FROM app_private.owned_floor_plan_native_stops) AS stops,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_registrations) AS registrations,(SELECT count(*)::int FROM app_private.synthetic_floor_plan_attachments) AS attachments',
+        )
+      ).rows[0],
+      { runs: 2, stops: 2, registrations: 1, attachments: 1 },
+    );
+    t.diagnostic(
+      JSON.stringify({
+        ownedFloorPlanHttp: {
+          actualNewWindowsProcess: true,
+          currentUserDpapi: true,
+          genuineSupervisedPng: true,
+          originalImageAndReceiptPreserved: true,
+          originalApiAndAuthorityPortsReused: true,
+          staleBearerRefused: true,
+          runs: 2,
+          protectedStops: 2,
+          extraRegistrations: 0,
+          extraAttachments: 0,
+          outputBytes: image.bytes,
+          outputSha256: image.sha,
+          nextBrowserRestartVerified: false,
+        },
+      }),
+    );
+  },
+);
 
 test(
   'owned native core joins genuine service retirement before SQL release and resumes its original image without duplicate registration',
