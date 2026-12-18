@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedFloorPlanOwner563: {
+    path: 'docs/evidence/2026-12-18-recovery563.json',
+    counts: null,
+    commit: '14bd852cef787bd18198eaf41136684776587331',
+    observedDate: '2026-12-18',
+    environment:
+      'Private floor-plan ownership now keeps SQL and HTTP control handles internal and reserves the requested web port before database/native startup. Configuration and custody environment are captured before awaits; occupied or aliased ports and caller accessors/proxies refuse. The web reservation stays held until confirmed HTTP/native shutdown and SQL release, and stray TCP clients cannot hold it open. A real new Windows process under CurrentUser DPAPI preserved the original image and attachment receipt across two protected generations without duplicate registration or attachment. Next/browser children are not launched; protected transport persistence and child-tree containment remain open.59/97(61%),all14gates open,billingunchanged.',
+  },
   privateOwnedFloorPlanHttp562: {
     path: 'docs/evidence/2026-12-18-recovery562.json',
     counts: null,
@@ -2104,6 +2112,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedFloorPlanOwner563',
       'privateOwnedFloorPlanHttp562',
       'privateOwnedNativeFloorPlanCore561',
       'privateOwnedFloorPlanRuntimeDatabase560',
