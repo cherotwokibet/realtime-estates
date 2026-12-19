@@ -314,6 +314,12 @@ test('Nairobi civil conversion is exact at midnight, leap days, low years and fr
     assert.throws(() => toNairobiInput(wire));
 });
 
+test('displayed viewing slots retain fractional seconds and Nairobi date rollover', () => {
+  assert.match(formatEnquiryTime('2090-01-01T09:00:00.123Z'), /12:00:00\.123 EAT/);
+  assert.match(formatEnquiryTime('2090-01-01T10:00:00.456Z'), /13:00:00\.456 EAT/);
+  assert.match(formatEnquiryTime('2026-12-19T21:00:00.007Z'), /20 Dec 2026.*00:00:00\.007 EAT/);
+});
+
 test('Nairobi date helpers produce identical results under unrelated host timezones', () => {
   const moduleUrl = new URL('../dist/tests/lib/enquiry-model.js', import.meta.url).href;
   const code = `import {fromNairobiInput,toNairobiInput,formatEnquiryTime} from ${JSON.stringify(moduleUrl)};process.stdout.write(JSON.stringify([fromNairobiInput('2026-10-13T00:00:00.456'),toNairobiInput('2026-10-13T12:00:00.456Z'),formatEnquiryTime('2026-10-13T12:00:00.456Z')]));`;

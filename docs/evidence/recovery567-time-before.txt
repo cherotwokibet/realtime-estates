@@ -1,0 +1,51 @@
+✔ lifecycle choices reflect persisted states without granting permission or inventing transitions (2.779ms)
+✔ form and command factories retain raw dates/reasons while binding exactly seven original fields (2.8944ms)
+✔ reopen follows the actual saved assignment and reason, rescheduling preserves millisecond intent (0.4227ms)
+✔ Nairobi civil conversion is exact at midnight, leap days, low years and fractional seconds (51.4565ms)
+✖ displayed viewing slots retain fractional seconds and Nairobi date rollover (1.5112ms)
+✔ Nairobi date helpers produce identical results under unrelated host timezones (183.2025ms)
+✔ follow-up due labels use EAT civil days and never infer a completion or viewing (0.2707ms)
+✔ command validation refuses extra authority, accessors, unsupported versions and malformed selectors (0.7753ms)
+✔ browser transport uses fixed actor paths, omitted credentials, instance header and frozen bounded DTOs (39.5091ms)
+✔ apply snapshots canonical command/options and emits one numeric seven-field wire request (7.0775ms)
+✔ pre-dispatch client configuration, selectors, signal and command failures never become uncertain (1.5355ms)
+✔ bounded stream collector accepts byte chunks and exact cap without unbounded response methods (3.0873ms)
+✔ oversized, inconsistent, shared, detached and invalid UTF-8 streams are cancelled conservatively (4.8541ms)
+✔ standard browser-decoded compression remains bounded and redirects/ranges/wrong scopes fail (1.8715ms)
+✔ raw duplicate decoded keys, rounded integer tokens and private or inconsistent page fields fail (4.3822ms)
+✔ detail and original receipt correlation failures cannot adopt unrelated or malformed state (3.7802ms)
+✔ known safe HTTP failures hide diagnostic text, respect uncertainty and never retry (14.1004ms)
+✔ a lost committed reply recovers only the retained original operation without another POST (0.8334ms)
+✔ deadlines and cancellation bound pending transports/streams and retain write uncertainty (73.1449ms)
+✔ late ignored fetch completions are cancelled after abort and cannot become usable data (1.6865ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 19
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 608.5067
+
+✖ failing tests:
+
+test at apps\admin\tests\enquiry.test.mjs:317:1
+✖ displayed viewing slots retain fractional seconds and Nairobi date rollover (1.5112ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /12:00:00\.123 EAT/. Input:
+  
+  '1 Jan 2090, 12:00:00 EAT (UTC+03:00)'
+  
+      at TestContext.<anonymous> (file:///C:/Users/BONIFACE/Realtime%20System/RealEstate/realtor-platform/apps/admin/tests/enquiry.test.mjs:318:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1382:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:960:18)
+      at Test.postRun (node:internal/test_runner/test:1522:19)
+      at Test.run (node:internal/test_runner/test:1447:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:960:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '1 Jan 2090, 12:00:00 EAT (UTC+03:00)',
+    expected: /12:00:00\.123 EAT/,
+    operator: 'match',
+    diff: 'simple'
+  }

@@ -171,8 +171,10 @@ export function formatEnquiryTime(value: string | null): string {
     new Intl.DateTimeFormat('en-KE', {
       timeZone: 'UTC',
       dateStyle: 'medium',
-      timeStyle: 'medium',
-    }).format(date) + ' EAT (UTC+03:00)'
+    }).format(date) +
+    ', ' +
+    local.slice(11) +
+    ' EAT (UTC+03:00)'
   );
 }
 export function enquiryDueLabel(value: string | null, now: number = Date.now()): string {
