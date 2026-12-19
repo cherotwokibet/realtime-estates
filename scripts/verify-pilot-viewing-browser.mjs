@@ -255,6 +255,13 @@ try {
   const agreementInput =
     "[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Phone agreement time'))?.querySelector('input')";
   const agreementCheck = "document.querySelector('.enq-agreement-check input')";
+  const agreementNotes = 'Synthetic explicit phone agreement; no actual phone call.';
+  assert.equal(
+    await evaluate(
+      `(()=>{const e=[...document.querySelectorAll('label')].find(l=>l.textContent.includes('Phone agreement notes'))?.querySelector('textarea');if(!e)return false;Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,'value').set.call(e,${JSON.stringify(agreementNotes)});e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`,
+    ),
+    true,
+  );
   assert.equal(await evaluate(`(${agreementInput}).value`), '');
   assert.equal(await evaluate(`(${agreementCheck}).checked`), false);
   await click('Confirm agreed viewing time');
@@ -279,6 +286,7 @@ try {
   checks.push('Agreement time alone cannot replace explicit phone acknowledgement.');
   await evaluate(`(${agreementCheck}).click()`);
   await until(() => evaluate(`(${agreementCheck}).checked`), 'explicit phone acknowledgement');
+  assert.equal(await evaluate(`(${agreementInput}).form.checkValidity()`), true);
   await click('Confirm agreed viewing time');
   await until(
     () => evaluate("document.body.innerText.includes('Viewing result uncertain')"),
@@ -290,6 +298,7 @@ try {
   assert.deepEqual(original.command.slot, fixture.slot);
   assert.equal(original.command.agreedAt, agreedAt);
   assert.equal(original.command.channel, 'phone');
+  assert.equal(original.command.notes, agreementNotes);
   assert.equal(draftPosts.length, 1);
   const saved = await fixture.api.getViewingV2(fixture.enquiryId, fixture.viewingId, fixture.agent);
   assert.equal(saved.schedule.status, 'confirmed');
