@@ -38,6 +38,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          command -v adb
+          adb version
           test -c /dev/kvm
           sudo setfacl -m "u:$(id -u):rw" /dev/kvm
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-36;google_apis;x86_64' 'emulator' </dev/null
@@ -50,7 +54,8 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -avd realtor-pilot-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >"$RUNNER_TEMP/realtor-emulator.txt" 2>&1 &
           booted=false
           for attempt in $(seq 1 120); do
-            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = '1' ]; then booted=true; break; fi
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>>"$RUNNER_TEMP/realtor-adb.txt" | tr -d '\r')" = '1' ]; then booted=true; break; fi
+            if [ "$((attempt % 15))" = '0' ]; then adb devices -l | tee -a "$RUNNER_TEMP/realtor-adb.txt"; fi
             sleep 2
           done
           test "$booted" = true
@@ -74,6 +79,7 @@ jobs:
           path: |
             ${{ runner.temp }}/realtor-native-pilot-evidence
             ${{ runner.temp }}/realtor-emulator.txt
+            ${{ runner.temp }}/realtor-adb.txt
       - name: Stop only the owned test emulator
         if: always()
         run: |

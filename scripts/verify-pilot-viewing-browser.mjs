@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { startStaffPreview } from '../apps/api/dev/staff-preview.mjs';
 import { preparePilotViewing } from './pilot-viewing-fixture.mjs';
-import { toNairobiInput } from '../apps/admin/dist/tests/lib/enquiry-model.js';
+import { fromNairobiInput, toNairobiInput } from '../apps/admin/dist/tests/lib/enquiry-model.js';
 const [tenantSlug] = process.argv.slice(2);
 assert(
   process.env.NODE_ENV !== 'production' &&
@@ -268,7 +268,9 @@ try {
   assert.equal(await evaluate(`(${agreementInput}).validity.valueMissing`), true);
   assert.equal(draftPosts.length, 0);
   checks.push('Blank agreement time cannot execute a confirmation.');
-  const agreedAt = new Date().toISOString(),
+  // Native datetime-local inputs normalize trailing fractional zeros.
+  // Force that boundary on every run and compare the exact represented instant.
+  const agreedAt = new Date(Math.floor(Date.now() / 10) * 10).toISOString(),
     local = toNairobiInput(agreedAt);
   assert.equal(
     await evaluate(
@@ -277,7 +279,7 @@ try {
     true,
   );
   await until(
-    () => evaluate(`(${agreementInput}).value===${JSON.stringify(local)}`),
+    async () => fromNairobiInput(await evaluate(`(${agreementInput}).value`)) === agreedAt,
     'explicit agreement input',
   );
   await click('Confirm agreed viewing time');

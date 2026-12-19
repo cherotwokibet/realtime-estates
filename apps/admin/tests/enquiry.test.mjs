@@ -281,6 +281,8 @@ test('Nairobi civil conversion is exact at midnight, leap days, low years and fr
     ['0099-12-31T23:59:59.999', '0099-12-31T20:59:59.999Z'],
     ['9999-12-31T23:59:59.999', '9999-12-31T20:59:59.999Z'],
     ['2026-10-13T15:00:00.4', '2026-10-13T12:00:00.400Z'],
+    ['2026-10-13T15:00:00.12', '2026-10-13T12:00:00.120Z'],
+    ['2026-10-13T15:00:00.120', '2026-10-13T12:00:00.120Z'],
   ];
   for (const [local, wire] of cases) {
     assert.equal(fromNairobiInput(local), wire);
