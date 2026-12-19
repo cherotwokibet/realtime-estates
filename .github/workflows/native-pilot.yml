@@ -1,0 +1,77 @@
+name: Connected Android pilot
+on:
+  push:
+    branches: [main]
+    paths:
+      [
+        'apps/mobile/**',
+        'scripts/native-pilot-*.mjs',
+        'scripts/verify-native-pilot.py',
+        '.github/workflows/native-pilot.yml',
+      ]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-pilot-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  native-pilot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+      EXPO_NO_TELEMETRY: '1'
+      ANDROID_AVD_HOME: ${{ runner.temp }}/realtor-native-pilot-avd
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:packages && npm run build --workspace=@realtor/api
+      - name: Prepare owned Android emulator and pinned official Expo Go
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-36;google_apis;x86_64' 'emulator' </dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name realtor-pilot-ci --package 'system-images;android-36;google_apis;x86_64' --device pixel_4
+          curl --fail --location --output "$RUNNER_TEMP/expo-go-57.0.9.apk" 'https://github.com/expo/expo-go-releases/releases/download/Expo-Go-57.0.9/Expo-Go-57.0.9.apk'
+          echo '14c18828a3d04e43922245920bd941b978fd1c7a5aec88a0188032f0bb4972ce  '"$RUNNER_TEMP/expo-go-57.0.9.apk" | sha256sum --check
+          "$ANDROID_HOME/emulator/emulator" -avd realtor-pilot-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >"$RUNNER_TEMP/realtor-emulator.txt" 2>&1 &
+          booted=false
+          for attempt in $(seq 1 120); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = '1' ]; then booted=true; break; fi
+            sleep 2
+          done
+          test "$booted" = true
+          test "$(adb -s emulator-5554 emu avd name | head -1 | tr -d '\r')" = 'realtor-pilot-ci'
+          test "$(adb -s emulator-5554 shell getprop ro.kernel.qemu | tr -d '\r')" = '1'
+          adb -s emulator-5554 shell settings put global window_animation_scale 0
+          adb -s emulator-5554 shell settings put global transition_animation_scale 0
+          adb -s emulator-5554 shell settings put global animator_duration_scale 0
+          adb -s emulator-5554 shell wm size 720x1280
+          adb -s emulator-5554 shell wm density 320
+          adb -s emulator-5554 install "$RUNNER_TEMP/expo-go-57.0.9.apk"
+      - name: Exercise maintained native screen and original enquiry recovery
+        run: python scripts/verify-native-pilot.py
+      - name: Preserve native evidence and diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-pilot-${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: error
+          path: |
+            ${{ runner.temp }}/realtor-native-pilot-evidence
+            ${{ runner.temp }}/realtor-emulator.txt
+      - name: Stop only the owned test emulator
+        if: always()
+        run: |
+          if [ "$(adb -s emulator-5554 emu avd name 2>/dev/null | head -1 | tr -d '\r')" = 'realtor-pilot-ci' ]; then adb -s emulator-5554 emu kill; fi

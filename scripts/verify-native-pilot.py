@@ -1,0 +1,180 @@
+"""Actual React Native/Expo Go interaction, only on the owned disposable CI AVD."""
+from pathlib import Path
+import subprocess, os, sys, json, time, re, hashlib, urllib.request, xml.etree.ElementTree as ET, signal
+
+ROOT = Path(__file__).resolve().parents[1]
+assert sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'
+assert os.environ.get('REALTOR_ANDROID_PILOT_POLICY') == 'owned-disposable-ci-v1'
+OUT = Path(os.environ['RUNNER_TEMP']) / 'realtor-native-pilot-evidence'
+OUT.mkdir(exist_ok=True)
+SERIAL = 'emulator-5554'
+SDK = Path(os.environ['ANDROID_HOME'])
+ADB = SDK / 'platform-tools/adb'
+
+def adb(*args):
+    return subprocess.check_output([str(ADB), '-s', SERIAL, *args], text=True, timeout=30).strip()
+
+assert adb('shell', 'getprop', 'ro.kernel.qemu') == '1'
+assert adb('emu', 'avd', 'name').splitlines()[0] == 'realtor-pilot-ci'
+assert adb('shell', 'getprop', 'ro.product.cpu.abi') == 'x86_64'
+
+def wait(fn, label, seconds=60):
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        try:
+            value = fn()
+            if value:
+                return value
+        except (ET.ParseError, subprocess.SubprocessError, OSError):
+            pass
+        time.sleep(.5)
+    raise AssertionError('Native UI deadline: ' + label)
+
+def tree():
+    adb('shell', 'uiautomator', 'dump', '/sdcard/realtor-pilot.xml')
+    return ET.fromstring(adb('shell', 'cat', '/sdcard/realtor-pilot.xml'))
+
+def bounds(node):
+    return tuple(int(n) for n in re.findall(r'\d+', node.attrib.get('bounds', '')))
+
+def find(label, partial=False, root=None):
+    for node in (root if root is not None else tree()).iter('node'):
+        values = [node.attrib.get('text', ''), node.attrib.get('content-desc', '')]
+        if any((label in v if partial else label == v) for v in values):
+            b = bounds(node)
+            if len(b) == 4 and b[2] > b[0] and b[3] > b[1] and node.attrib.get('enabled') == 'true':
+                return node
+    return None
+
+def scroll(down=True):
+    nodes = list(tree().iter('node'))
+    view = next((n for n in nodes if n.attrib.get('scrollable') == 'true'), None)
+    b = bounds(view) if view is not None else (0, 100, 720, 1150)
+    x = (b[0] + b[2]) // 2
+    top, bottom = b[1] + (b[3]-b[1]) // 4, b[1] + 3*(b[3]-b[1]) // 4
+    adb('shell', 'input', 'swipe', str(x), str(bottom if down else top), str(x), str(top if down else bottom), '250')
+
+def tap(label, partial=False):
+    for direction, count in [(True, 8), (False, 16)]:
+        for _ in range(count):
+            node = find(label, partial)
+            if node is not None:
+                b = bounds(node)
+                adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2))
+                return
+            scroll(direction)
+    raise AssertionError('Native control not found: ' + label)
+
+def type_value(label, value):
+    tap(label)
+    adb('shell', 'input', 'text', value)
+    adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
+
+def capture(company, name):
+    xml = adb('shell', 'cat', '/sdcard/realtor-pilot.xml')
+    (OUT / f'{company}-{name}.xml').write_text(xml, encoding='utf-8')
+    png = subprocess.check_output([str(ADB), '-s', SERIAL, 'exec-out', 'screencap', '-p'], timeout=30)
+    (OUT / f'{company}-{name}.png').write_bytes(png)
+
+def rpc(process, kind):
+    process.stdin.write(json.dumps({'kind':kind})+'\n'); process.stdin.flush()
+    return json.loads(process.stdout.readline())
+
+def stop_group(process):
+    if process and process.poll() is None:
+        os.killpg(process.pid, signal.SIGTERM)
+        try: process.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            os.killpg(process.pid, signal.SIGKILL); process.wait(timeout=8)
+
+proofs = []
+for company in ['realtime-estates', 'sample-homes']:
+    backend = metro = None
+    metro_log = backend_log = None
+    try:
+        backend_log = (OUT / (company+'-backend.txt')).open('w', encoding='utf-8')
+        backend = subprocess.Popen(['node', 'scripts/native-pilot-backend.mjs', company], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=backend_log, text=True, start_new_session=True)
+        ready = json.loads(backend.stdout.readline())
+        assert ready['ready'] and ready['origin'] == 'http://127.0.0.1:4101'
+        target = ready['target']; assert target['bedrooms'] == 0
+        env = {k:v for k,v in os.environ.items() if not k.startswith(('TENANT_', 'MOBILE_', 'STAFF_', 'PRIVATE_RECOVERY_', 'WEB_'))}
+        env.update({'NODE_ENV':'development','CI':'1','EXPO_NO_TELEMETRY':'1','TENANT_SLUG':company,'MOBILE_CATALOGUE_MODE':'synthetic-public-pilot-v1','MOBILE_API_ORIGIN':ready['origin'],'MOBILE_ALLOW_LOOPBACK_API':'true','REACT_NATIVE_PACKAGER_HOSTNAME':'127.0.0.1'})
+        metro_log = (OUT / (company+'-metro.txt')).open('w', encoding='utf-8')
+        metro = subprocess.Popen(['node', str(ROOT/'node_modules/expo/bin/cli'), 'start', '--localhost', '--port', '8081', '--go'], cwd=ROOT/'apps/mobile', env=env, stdout=metro_log, stderr=subprocess.STDOUT, start_new_session=True)
+        def metro_ready():
+            assert metro.poll() is None, 'Metro exited before native loading.'
+            return b'packager-status:running' in urllib.request.urlopen('http://127.0.0.1:8081/status', timeout=2).read()
+        wait(metro_ready, 'Metro ready', 120)
+        adb('reverse', 'tcp:8081', 'tcp:8081'); adb('reverse', 'tcp:4101', 'tcp:4101')
+        assert 'Success' in adb('shell', 'pm', 'clear', 'host.exp.exponent')
+        adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'exp://127.0.0.1:8081', '-p', 'host.exp.exponent')
+        def loaded():
+            t = tree()
+            if find('Published homes', root=t) is not None:
+                return True
+            # Only dismiss known first-use development information, never permission grants.
+            for label in ['Got it', 'Continue']:
+                node = find(label, root=t)
+                if node is not None:
+                    b=bounds(node); adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+            return False
+        wait(loaded, 'actual connected native screen', 180)
+        checks = ['Current maintained connected catalogue rendered in Expo Go on the owned Android x86_64 emulator.']
+        capture(company, 'catalogue')
+        type_value('Minimum price (KES)', target['price'])
+        type_value('Maximum price (KES)', target['price'])
+        type_value('Exact bedrooms (0 for studio or bedsitter)', '0')
+        tap('Search published homes')
+        tap('View '+target['title'])
+        wait(lambda: find(target['title']), 'selected current publication')
+        filtered=rpc(backend,'state')['lastSearch']
+        assert filtered['beds']=='0' and filtered['min']==target['price'] and filtered['max']==target['price']
+        checks.append('Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.')
+        tap('Request a viewing')
+        tap('I agree to save this fictional enquiry', partial=True)
+        tap('Send viewing request')
+        wait(lambda: find('The result is unconfirmed.', partial=True), 'unknown acknowledgement', 45)
+        before = rpc(backend, 'state')
+        assert before['submittedAttempts'] >= 1 and before['distinctOperationKeys'] == 1 and before['distinctReceipts'] == 1 and before['firstReplyLostAfterCommit']
+        assert before['enquiry']['origin'] == 'mobile' and before['enquiry']['listingId'] == target['id']
+        checks.append('An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.')
+        capture(company, 'uncertain')
+        adb('shell','input','keyevent','KEYCODE_HOME')
+        time.sleep(1)
+        adb('shell','monkey','-p','host.exp.exponent','-c','android.intent.category.LAUNCHER','1')
+        def original_retained():
+            t=tree()
+            if find('The result is unconfirmed.', partial=True, root=t) is not None: return True
+            node=find('Resume viewing request',root=t)
+            if node is not None:
+                b=bounds(node);adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+            return False
+        wait(original_retained,'same pending original after background/foreground',45)
+        checks.append('Background and foreground retained the original unconfirmed enquiry in the running native app.')
+        assert rpc(backend,'release')['released']
+        tap('Retry original request')
+        wait(lambda: find('Your viewing request was received.',partial=True),'original receipt',45)
+        after=rpc(backend,'state')
+        assert after['submittedAttempts'] > before['submittedAttempts'] and after['distinctOperationKeys'] == 1 and after['distinctReceipts'] == 1
+        assert after['enquiry'] == before['enquiry'] and after['enquiry']['version'] == '1' and after['viewingCount'] == 0
+        assert find(after['enquiry']['id'],partial=True) is not None
+        checks.append('Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing.')
+        capture(company,'received')
+        tap('Done'); tap('Back to results')
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':'Expo Go 57.0.9 / React Native 0.86.3','androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':False,'nativeNewListingCreationVerified':False,'publicationPauseVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        print(json.dumps(proofs[-1]),flush=True)
+    except BaseException:
+        try:
+            tree();capture(company,'failure')
+            (OUT/(company+'-logcat.txt')).write_text(adb('logcat','-d','-t','500'),encoding='utf-8')
+        except BaseException: pass
+        raise
+    finally:
+        stop_group(metro)
+        if backend and backend.poll() is None:
+            try: backend.stdin.write('{"kind":"close"}\n');backend.stdin.flush();backend.wait(timeout=15)
+            except (OSError,subprocess.TimeoutExpired):stop_group(backend)
+        if metro_log:metro_log.close()
+        if backend_log:backend_log.close()
+manifest={'sourceCommit':os.environ['GITHUB_SHA'],'companies':proofs,'physicalDeviceVerified':False,'standaloneApkVerified':False,'fileSha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.iterdir() if p.is_file()}}
+(OUT/'proof.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
