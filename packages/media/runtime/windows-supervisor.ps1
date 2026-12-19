@@ -15,6 +15,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -36,6 +37,7 @@ namespace Realtor.LocalMedia
         internal string WorkingDirectory;
         internal int TimeoutMs;
         internal uint MaxProcesses;
+        internal string Bootstrap;
     }
 
     internal sealed class SafeFailure : Exception
@@ -63,6 +65,15 @@ namespace Realtor.LocalMedia
         private const uint StopExitCode = 0xe0000001;
         // ProcThreadAttributeValue(13, false, true, false), Windows 10+.
         private static readonly UIntPtr PROC_THREAD_ATTRIBUTE_JOB_LIST = new UIntPtr(0x0002000d);
+        private static readonly UIntPtr PROC_THREAD_ATTRIBUTE_HANDLE_LIST = new UIntPtr(0x00020002);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SECURITY_ATTRIBUTES
+        {
+            internal uint Length;
+            internal IntPtr SecurityDescriptor;
+            [MarshalAs(UnmanagedType.Bool)] internal bool InheritHandle;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct JOBOBJECT_BASIC_LIMIT_INFORMATION
@@ -197,6 +208,17 @@ namespace Realtor.LocalMedia
         [DllImport("kernel32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool CloseHandle(IntPtr handle);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool CreatePipe(out IntPtr read, out IntPtr write,
+            ref SECURITY_ATTRIBUTES attributes, uint size);
+        [DllImport("kernel32.dll", EntryPoint = "CreateFileW", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr CreateFile(string name, uint access, uint share,
+            ref SECURITY_ATTRIBUTES attributes, uint disposition, uint flags, IntPtr template);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool WriteFile(IntPtr file, byte[] bytes, uint count,
+            out uint written, IntPtr overlapped);
 
         // This method only reports managed/native structure sizes; it launches
         // nothing and can be called during compile-only binding review.
@@ -251,6 +273,8 @@ namespace Realtor.LocalMedia
         {
             IntPtr job = IntPtr.Zero, attributes = IntPtr.Zero;
             IntPtr jobList = IntPtr.Zero, environment = IntPtr.Zero;
+            IntPtr bootstrapRead = IntPtr.Zero, bootstrapWrite = IntPtr.Zero;
+            IntPtr nullOutput = IntPtr.Zero, handleList = IntPtr.Zero;
             PROCESS_INFORMATION process = new PROCESS_INFORMATION();
             bool attributesInitialized = false;
             Stopwatch deadline = Stopwatch.StartNew();
@@ -269,11 +293,12 @@ namespace Realtor.LocalMedia
                     throw new SafeFailure("JOB_LIMITS_FAILED");
 
                 UIntPtr attributeSize = UIntPtr.Zero;
-                InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref attributeSize);
+                int attributeCount = config.Bootstrap == null ? 1 : 2;
+                InitializeProcThreadAttributeList(IntPtr.Zero, attributeCount, 0, ref attributeSize);
                 if (attributeSize.ToUInt64() == 0 || attributeSize.ToUInt64() > 65536)
                     throw new SafeFailure("ATTRIBUTE_SETUP_FAILED");
                 attributes = Marshal.AllocHGlobal(checked((int)attributeSize.ToUInt64()));
-                if (!InitializeProcThreadAttributeList(attributes, 1, 0, ref attributeSize))
+                if (!InitializeProcThreadAttributeList(attributes, attributeCount, 0, ref attributeSize))
                     throw new SafeFailure("ATTRIBUTE_SETUP_FAILED");
                 attributesInitialized = true;
                 jobList = Marshal.AllocHGlobal(IntPtr.Size);
@@ -286,6 +311,27 @@ namespace Realtor.LocalMedia
                 var startup = new STARTUPINFOEX();
                 startup.StartupInfo.cb = (uint)Marshal.SizeOf<STARTUPINFOEX>();
                 startup.lpAttributeList = attributes;
+                if (config.Bootstrap != null)
+                {
+                    var security = new SECURITY_ATTRIBUTES {
+                        Length = (uint)Marshal.SizeOf<SECURITY_ATTRIBUTES>(), InheritHandle = true };
+                    if (!CreatePipe(out bootstrapRead, out bootstrapWrite, ref security, 8192) ||
+                        !SetHandleInformation(bootstrapWrite, HANDLE_FLAG_INHERIT, 0))
+                        throw new SafeFailure("BOOTSTRAP_PIPE_FAILED");
+                    nullOutput = CreateFile("NUL", 0x40000000, 3, ref security, 3, 0, IntPtr.Zero);
+                    if (nullOutput == IntPtr.Zero || nullOutput == new IntPtr(-1))
+                        throw new SafeFailure("BOOTSTRAP_PIPE_FAILED");
+                    handleList = Marshal.AllocHGlobal(2 * IntPtr.Size);
+                    Marshal.WriteIntPtr(handleList, bootstrapRead);
+                    Marshal.WriteIntPtr(handleList, IntPtr.Size, nullOutput);
+                    if (!UpdateProcThreadAttribute(attributes, 0, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+                        handleList, new UIntPtr((uint)(2 * IntPtr.Size)), IntPtr.Zero, IntPtr.Zero))
+                        throw new SafeFailure("BOOTSTRAP_PIPE_FAILED");
+                    startup.StartupInfo.dwFlags = 0x00000100; // STARTF_USESTDHANDLES
+                    startup.StartupInfo.hStdInput = bootstrapRead;
+                    startup.StartupInfo.hStdOutput = nullOutput;
+                    startup.StartupInfo.hStdError = nullOutput;
+                }
                 SupervisorResult early = CheckControl(control, job, process.hProcess);
                 if (early != null) return early;
                 if (deadline.ElapsedMilliseconds >= config.TimeoutMs)
@@ -293,10 +339,11 @@ namespace Realtor.LocalMedia
 
                 var commandLine = new StringBuilder(BuildCommandLine(config));
                 uint flags = CREATE_SUSPENDED | CREATE_UNICODE_ENVIRONMENT | EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW;
-                // No inherited handles, STARTF_USESTDHANDLES or child console.
+                // Legacy media inherits no handles. The explicit web profile inherits
+                // only its anonymous stdin and NUL output via HANDLE_LIST, never the job.
                 // JOB_LIST associates the new process before its first thread runs.
                 if (!CreateProcess(config.ExecutablePath, commandLine, IntPtr.Zero, IntPtr.Zero,
-                    false, flags, environment, config.WorkingDirectory, ref startup, out process))
+                    config.Bootstrap != null, flags, environment, config.WorkingDirectory, ref startup, out process))
                     throw new SafeFailure("PROCESS_CREATE_FAILED");
                 bool member;
                 if (!IsProcessInJob(process.hProcess, job, out member) || !member)
@@ -305,6 +352,22 @@ namespace Realtor.LocalMedia
                 if (early != null) return early;
                 if (deadline.ElapsedMilliseconds >= config.TimeoutMs)
                     return StopAndConfirm(job, process.hProcess, "timed_out", "WALL_TIMEOUT");
+                if (config.Bootstrap != null)
+                {
+                    // A <=4097-byte frame fits the explicitly requested 8192-byte pipe.
+                    // Deliver before the suspended child's first instruction, then EOF.
+                    byte[] frame = Encoding.UTF8.GetBytes(config.Bootstrap + "\n");
+                    try
+                    {
+                        uint written;
+                        if (!WriteFile(bootstrapWrite, frame, (uint)frame.Length, out written, IntPtr.Zero)
+                            || written != frame.Length) throw new SafeFailure("BOOTSTRAP_WRITE_FAILED");
+                    }
+                    finally { Array.Clear(frame, 0, frame.Length); config.Bootstrap = null; }
+                    CloseHandle(bootstrapWrite); bootstrapWrite = IntPtr.Zero;
+                    CloseHandle(bootstrapRead); bootstrapRead = IntPtr.Zero;
+                    CloseHandle(nullOutput); nullOutput = IntPtr.Zero;
+                }
                 if (ResumeThread(process.hThread) != 1)
                     throw new SafeFailure("PROCESS_RESUME_FAILED");
 
@@ -339,6 +402,11 @@ namespace Realtor.LocalMedia
                 if (attributes != IntPtr.Zero) Marshal.FreeHGlobal(attributes);
                 if (jobList != IntPtr.Zero) Marshal.FreeHGlobal(jobList);
                 if (environment != IntPtr.Zero) Marshal.FreeHGlobal(environment);
+                if (bootstrapWrite != IntPtr.Zero) CloseHandle(bootstrapWrite);
+                if (bootstrapRead != IntPtr.Zero) CloseHandle(bootstrapRead);
+                if (nullOutput != IntPtr.Zero && nullOutput != new IntPtr(-1)) CloseHandle(nullOutput);
+                if (handleList != IntPtr.Zero) Marshal.FreeHGlobal(handleList);
+                config.Bootstrap = null;
                 if (job != IntPtr.Zero) CloseHandle(job);
             }
         }
@@ -474,9 +542,19 @@ namespace Realtor.LocalMedia
                 var names = new HashSet<string>(StringComparer.Ordinal);
                 foreach (JsonProperty property in root.EnumerateObject())
                     if (!names.Add(property.Name)) throw new SafeFailure("INVALID_CONFIGURATION");
-                if (names.Count != 5 || !names.SetEquals(new[] {
-                    "executablePath", "arguments", "workingDirectory", "timeoutMs", "maxProcesses" }))
+                bool webProfile = names.Count == 7 && names.SetEquals(new[] {
+                    "executablePath", "arguments", "workingDirectory", "timeoutMs", "maxProcesses", "profile", "bootstrap" });
+                if (!webProfile && (names.Count != 5 || !names.SetEquals(new[] {
+                    "executablePath", "arguments", "workingDirectory", "timeoutMs", "maxProcesses" })))
                     throw new SafeFailure("INVALID_CONFIGURATION");
+                string bootstrap = null;
+                if (webProfile)
+                {
+                    if (GetString(root.GetProperty("profile"), 64) != "owned-web-bootstrap-v1")
+                        throw new SafeFailure("INVALID_CONFIGURATION");
+                    bootstrap = GetString(root.GetProperty("bootstrap"), 4096);
+                    ValidateBootstrap(bootstrap);
+                }
                 string executable = GetString(root.GetProperty("executablePath"), 4096);
                 string directory = GetString(root.GetProperty("workingDirectory"), 4096);
                 ValidateLocalPath(executable, false);
@@ -496,9 +574,35 @@ namespace Realtor.LocalMedia
                 if (timeout < 1 || timeout > 120000 || (maxProcesses != 1 && maxProcesses != 4))
                     throw new SafeFailure("INVALID_CONFIGURATION");
                 var config = new Configuration { ExecutablePath = executable, Arguments = arguments.ToArray(),
-                    WorkingDirectory = directory, TimeoutMs = timeout, MaxProcesses = (uint)maxProcesses };
+                    WorkingDirectory = directory, TimeoutMs = timeout, MaxProcesses = (uint)maxProcesses,
+                    Bootstrap = bootstrap };
                 if (BuildCommandLine(config).Length > 30000) throw new SafeFailure("INVALID_CONFIGURATION");
                 return config;
+            }
+        }
+
+        private static void ValidateBootstrap(string source)
+        {
+            if (Encoding.UTF8.GetByteCount(source) > 4096) throw new SafeFailure("INVALID_CONFIGURATION");
+            using (JsonDocument document = JsonDocument.Parse(source,
+                new JsonDocumentOptions { MaxDepth = 2, CommentHandling = JsonCommentHandling.Disallow, AllowTrailingCommas = false }))
+            {
+                JsonElement root = document.RootElement;
+                if (root.ValueKind != JsonValueKind.Object) throw new SafeFailure("INVALID_CONFIGURATION");
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                foreach (JsonProperty property in root.EnumerateObject())
+                    if (!names.Add(property.Name)) throw new SafeFailure("INVALID_CONFIGURATION");
+                if (!names.SetEquals(new[] { "apiOrigin", "bearerToken", "port" }))
+                    throw new SafeFailure("INVALID_CONFIGURATION");
+                string origin = GetString(root.GetProperty("apiOrigin"), 64);
+                Match match = Regex.Match(origin, @"\Ahttp://127\.0\.0\.1:([1-9][0-9]{0,4})\z");
+                if (!match.Success || Int32.Parse(match.Groups[1].Value) > 65535)
+                    throw new SafeFailure("INVALID_CONFIGURATION");
+                string bearer = GetString(root.GetProperty("bearerToken"), 3072);
+                if (!Regex.IsMatch(bearer, @"\A[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\z"))
+                    throw new SafeFailure("INVALID_CONFIGURATION");
+                int port = GetInteger(root.GetProperty("port"));
+                if (port < 1 || port > 65535) throw new SafeFailure("INVALID_CONFIGURATION");
             }
         }
 

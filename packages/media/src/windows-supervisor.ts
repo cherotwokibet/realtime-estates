@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { lstat, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isProxy } from 'node:util/types';
 
 export interface WindowsSyntheticSupervisorOptions {
   readonly powerShellPath: string;
@@ -40,6 +41,145 @@ export interface WindowsSyntheticSupervisor {
     request: WindowsSyntheticProcessRequest,
     options?: { readonly signal?: AbortSignal },
   ): Promise<WindowsSyntheticOutcome>;
+}
+export interface WindowsOwnedWebBootstrap {
+  readonly apiOrigin: string;
+  readonly bearerToken: string;
+  readonly port: number;
+}
+export interface WindowsOwnedWebProcessRequest extends WindowsSyntheticProcessRequest {
+  /** Private anonymous stdin only; never argv, environment, output or a disk file. */
+  readonly bootstrap: WindowsOwnedWebBootstrap;
+}
+export interface WindowsOwnedWebSupervisor {
+  readonly policy: 'owned-web-bootstrap-v1';
+  run(
+    request: WindowsOwnedWebProcessRequest,
+    options?: { readonly signal?: AbortSignal },
+  ): Promise<WindowsSyntheticOutcome>;
+}
+const ownedWebSupervisors = new WeakMap<object, WindowsSyntheticSupervisor>();
+
+function ownData(input: unknown, required: readonly string[], optional: readonly string[] = []) {
+  if (
+    !input ||
+    typeof input !== 'object' ||
+    isProxy(input) ||
+    Object.getPrototypeOf(input) !== Object.prototype ||
+    Reflect.ownKeys(input).some(
+      (key) => typeof key !== 'string' || ![...required, ...optional].includes(key),
+    )
+  )
+    invalid();
+  const captured: Record<string, unknown> = {};
+  for (const key of [...required, ...optional]) {
+    const d = Object.getOwnPropertyDescriptor(input, key);
+    if (!d) {
+      if (required.includes(key)) invalid();
+      else continue;
+    }
+    if (!d.enumerable || !Object.hasOwn(d, 'value')) invalid();
+    captured[key] = d.value;
+  }
+  return captured;
+}
+
+/** Bounded own-data wire encoding. It grants no launch or retirement authority. */
+export function encodeOwnedWebBootstrap(input: WindowsOwnedWebBootstrap): string {
+  const data = ownData(input, ['apiOrigin', 'bearerToken', 'port']);
+  const match =
+    typeof data.apiOrigin === 'string' &&
+    /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(data.apiOrigin);
+  if (
+    !match ||
+    Number(match[1]) > 65535 ||
+    typeof data.bearerToken !== 'string' ||
+    !/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(data.bearerToken) ||
+    data.bearerToken.length > 3072 ||
+    !Number.isInteger(data.port) ||
+    (data.port as number) < 1 ||
+    (data.port as number) > 65535
+  )
+    invalid();
+  const line = JSON.stringify({
+    apiOrigin: data.apiOrigin,
+    bearerToken: data.bearerToken,
+    port: data.port,
+  });
+  if (Buffer.byteLength(line, 'utf8') > 4096) invalid();
+  return line;
+}
+const captureOwnedWebBootstrap = encodeOwnedWebBootstrap;
+
+/** Separate trusted Node web profile, retaining the media adapter's 120s/1-or-4 bounds.
+ * The native host inherits only a private stdin read handle and a NUL output handle.
+ * No Next/Chrome executable or SQL/web-port capability is exposed by this facade. */
+export async function createWindowsOwnedWebSupervisor(options: {
+  readonly powerShellPath: string;
+  readonly attemptParent: string;
+}): Promise<WindowsOwnedWebSupervisor> {
+  const captured = ownData(options, ['powerShellPath', 'attemptParent']);
+  if (typeof captured.powerShellPath !== 'string' || typeof captured.attemptParent !== 'string')
+    invalid();
+  const base = await createWindowsSupervisor(
+    {
+      powerShellPath: captured.powerShellPath,
+      attemptParent: captured.attemptParent,
+    },
+    'owned-web-bootstrap-v1',
+  );
+  const facade: WindowsOwnedWebSupervisor = Object.freeze({
+    policy: 'owned-web-bootstrap-v1',
+    run(request: WindowsOwnedWebProcessRequest, options?: { readonly signal?: AbortSignal }) {
+      let captured: Record<string, unknown>;
+      let capturedOptions: { readonly signal?: AbortSignal } | undefined;
+      try {
+        captured = ownData(
+          request,
+          ['executablePath', 'arguments', 'workingDirectory', 'timeoutMs', 'bootstrap'],
+          ['maxProcesses'],
+        );
+        const args = captured.arguments;
+        if (
+          !Array.isArray(args) ||
+          isProxy(args) ||
+          args.length < 1 ||
+          args.length > 64 ||
+          Reflect.ownKeys(args).length !== args.length + 1
+        )
+          invalid();
+        const copied: string[] = [];
+        for (let i = 0; i < args.length; i++) {
+          const d = Object.getOwnPropertyDescriptor(args, String(i));
+          if (!d?.enumerable || !Object.hasOwn(d, 'value') || typeof d.value !== 'string')
+            invalid();
+          copied.push(d.value);
+        }
+        captured.arguments = copied;
+        if (options !== undefined) {
+          const selected = ownData(options, [], ['signal']);
+          capturedOptions = selected as { readonly signal?: AbortSignal };
+        }
+        // Copy the credential fields and reject accessors before asynchronous path IO.
+        const wire = encodeOwnedWebBootstrap(captured.bootstrap as WindowsOwnedWebBootstrap);
+        captured.bootstrap = JSON.parse(wire) as WindowsOwnedWebBootstrap;
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      return base.run(captured as unknown as WindowsOwnedWebProcessRequest, capturedOptions);
+    },
+  });
+  ownedWebSupervisors.set(facade, base);
+  return facade;
+}
+
+/** Fence the original web instance and confirm its native job drained. Unknown stays false. */
+export async function retireWindowsOwnedWebSupervisor(
+  supervisor: WindowsOwnedWebSupervisor,
+): Promise<boolean> {
+  const original = ownedWebSupervisors.get(supervisor);
+  if (!original) invalid();
+  return (await retireWindowsSyntheticSupervisor(original)) !== null;
 }
 export type WindowsSupervisorErrorCode =
   | 'UNSUPPORTED_PLATFORM'
@@ -250,6 +390,14 @@ async function checkPath(
 export async function createWindowsSyntheticSupervisor(
   options: WindowsSyntheticSupervisorOptions,
 ): Promise<WindowsSyntheticSupervisor> {
+  return createWindowsSupervisor(options);
+}
+
+/** Internal shared native adapter. Only the separate owned-web facade selects bootstrap IO. */
+async function createWindowsSupervisor(
+  options: WindowsSyntheticSupervisorOptions,
+  webProfile?: 'owned-web-bootstrap-v1',
+): Promise<WindowsSyntheticSupervisor> {
   if (process.platform !== 'win32')
     throw new WindowsSupervisorError(
       'UNSUPPORTED_PLATFORM',
@@ -343,6 +491,14 @@ export async function createWindowsSyntheticSupervisor(
         workingDirectory: request.workingDirectory,
         timeoutMs: request.timeoutMs,
         maxProcesses: request.maxProcesses ?? 1,
+        ...(webProfile
+          ? {
+              profile: webProfile,
+              bootstrap: captureOwnedWebBootstrap(
+                (request as WindowsOwnedWebProcessRequest).bootstrap,
+              ),
+            }
+          : {}),
       };
       let node: CheckedPath, attempt: CheckedPath;
       try {
@@ -518,8 +674,10 @@ export async function createWindowsSyntheticSupervisor(
   }
 
   const result = Object.freeze({ run });
-  supervisorParents.set(result, canonical(parent.location));
-  if (typeof ownerRunId === 'string') supervisorRuns.set(result, ownerRunId);
+  if (!webProfile) {
+    supervisorParents.set(result, canonical(parent.location));
+    if (typeof ownerRunId === 'string') supervisorRuns.set(result, ownerRunId);
+  }
   retirements.set(result, () => {
     retiring = true;
     retirement ??= drained.then(() => {
