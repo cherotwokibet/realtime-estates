@@ -101,7 +101,11 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
   return (
     <SafeAreaView style={s.root}>
       <KeyboardForm>
-        <ScrollView contentContainerStyle={{ padding: 20 }} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          key={selected?.id ?? 'results'}
+          contentContainerStyle={{ padding: 20 }}
+          keyboardShouldPersistTaps="handled"
+        >
           <Text accessibilityRole="header" style={s.brand}>
             Published homes
           </Text>
