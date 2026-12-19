@@ -37,8 +37,10 @@ def tree():
 def bounds(node):
     return tuple(int(n) for n in re.findall(r'\d+', node.attrib.get('bounds', '')))
 
-def find(label, partial=False, root=None):
+def find(label, partial=False, root=None, class_name=None):
     for node in (root if root is not None else tree()).iter('node'):
+        if class_name is not None and node.attrib.get('class') != class_name:
+            continue
         values = [node.attrib.get('text', ''), node.attrib.get('content-desc', '')]
         if any((label in v if partial else label == v) for v in values):
             b = bounds(node)
@@ -54,10 +56,10 @@ def scroll(down=True):
     top, bottom = b[1] + (b[3]-b[1]) // 4, b[1] + 3*(b[3]-b[1]) // 4
     adb('shell', 'input', 'swipe', str(x), str(bottom if down else top), str(x), str(top if down else bottom), '250')
 
-def tap(label, partial=False):
+def tap(label, partial=False, class_name=None):
     for direction, count in [(True, 8), (False, 16)]:
         for _ in range(count):
-            node = find(label, partial)
+            node = find(label, partial, class_name=class_name)
             if node is not None:
                 b = bounds(node)
                 adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2))
@@ -66,7 +68,7 @@ def tap(label, partial=False):
     raise AssertionError('Native control not found: ' + label)
 
 def type_value(label, value):
-    tap(label)
+    tap(label, class_name='android.widget.EditText')
     adb('shell', 'input', 'text', value)
     adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 

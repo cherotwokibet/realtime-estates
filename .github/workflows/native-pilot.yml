@@ -45,6 +45,8 @@ jobs:
           printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name realtor-pilot-ci --package 'system-images;android-36;google_apis;x86_64' --device pixel_4
           curl --fail --location --output "$RUNNER_TEMP/expo-go-57.0.9.apk" 'https://github.com/expo/expo-go-releases/releases/download/Expo-Go-57.0.9/Expo-Go-57.0.9.apk'
           echo '14c18828a3d04e43922245920bd941b978fd1c7a5aec88a0188032f0bb4972ce  '"$RUNNER_TEMP/expo-go-57.0.9.apk" | sha256sum --check
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          test -f "$HOME/.android/adbkey"
           "$ANDROID_HOME/emulator/emulator" -avd realtor-pilot-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >"$RUNNER_TEMP/realtor-emulator.txt" 2>&1 &
           booted=false
           for attempt in $(seq 1 120); do
