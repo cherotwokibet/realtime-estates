@@ -89,6 +89,12 @@ def stop_group(process):
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL); process.wait(timeout=8)
 
+def resumed_project_tasks():
+    dump = adb('shell', 'dumpsys', 'activity', 'activities')
+    return {match.group(1) for line in dump.splitlines()
+            if 'ResumedActivity' in line and 'host.exp.exponent/' in line
+            for match in re.finditer(r'\bt(\d+)\b', line)}
+
 proofs = []
 for company in ['realtime-estates', 'sample-homes']:
     backend = metro = None
@@ -160,9 +166,19 @@ for company in ['realtime-estates', 'sample-homes']:
         assert before['enquiry']['origin'] == 'mobile' and before['enquiry']['listingId'] == target['id']
         checks.append('An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.')
         capture(company, 'uncertain')
+        tasks = resumed_project_tasks()
+        assert len(tasks) == 1, 'One current Expo project task must be observed before backgrounding.'
+        task_id = next(iter(tasks))
+        process_id = adb('shell', 'pidof', 'host.exp.exponent')
+        assert re.fullmatch(r'\d+', process_id)
         adb('shell','input','keyevent','KEYCODE_HOME')
-        time.sleep(1)
-        adb('shell','monkey','-p','host.exp.exponent','-c','android.intent.category.LAUNCHER','1')
+        wait(lambda: not resumed_project_tasks(), 'Android Home backgrounded the project', 15)
+        # Restore the observed existing task, like Recents. A launcher intent
+        # opens Expo Go Home and is a different navigation operation.
+        focus_result = adb('shell', 'am', 'task', 'focus', task_id)
+        wait(lambda: resumed_project_tasks() == {task_id}, 'same Android project task resumed', 15)
+        assert adb('shell', 'pidof', 'host.exp.exponent') == process_id
+        (OUT/(company+'-task-resume.json')).write_text(json.dumps({'taskId':task_id,'processId':process_id,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'focusResult':focus_result},indent=2)+'\n',encoding='utf-8')
         def original_retained():
             t=tree()
             if find('The result is unconfirmed.', partial=True, root=t) is not None: return True
