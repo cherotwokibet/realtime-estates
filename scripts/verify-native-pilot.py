@@ -125,6 +125,13 @@ for company in ['realtime-estates', 'sample-homes']:
             t = tree()
             if find('Published homes', root=t) is not None:
                 return True
+            # Expo Go opens its development menu on first use. Dismiss only
+            # the observed menu, identified by both its tooling controls.
+            if find('Reload', root=t) is not None and find('Open DevTools', root=t) is not None:
+                node = find('Close', root=t)
+                if node is not None:
+                    b=bounds(node); adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+                    return False
             # Only dismiss known first-use development information, never permission grants.
             for label in ['Got it', 'Continue']:
                 node = find(label, root=t)
