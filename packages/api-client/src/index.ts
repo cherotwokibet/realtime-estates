@@ -7409,6 +7409,12 @@ export class RealtorApiClient {
 }
 export { createEnquiryProxyTransport } from './enquiry-proxy.js';
 
-export { handleSyntheticEnquiry } from './synthetic-enquiry-handler.js';
+// Bind after class initialization; the handler's type-only import does not
+// evaluate this public barrel recursively in React Native's module loader.
+import { createSyntheticEnquiryHandler } from './synthetic-enquiry-handler.js';
+export const handleSyntheticEnquiry = createSyntheticEnquiryHandler(
+  RealtorApiClient,
+  ApiClientError,
+);
 
 export * from './customer-favourites.js';
