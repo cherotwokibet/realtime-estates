@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-11",
+  "updatedAt": "2026-12-19",
   "owner": "Boniface + Codex",
   "purpose": "Execution traceability, not product or release acceptance",
   "originalReport": {
@@ -19,6 +19,16 @@
     "caseCount": 35
   },
   "executions": {
+    "pilotViewing567": {
+      "path": "docs/evidence/2026-12-19-recovery567.json",
+      "counts": null,
+      "commit": "b9a70d305305b6742ba85a33022286b59cbbafe0",
+      "observedDate": "2026-12-19",
+      "environment": "Viewing times now show every saved millisecond in Nairobi. Both synthetic company browser journeys verify the exact proposal, an initially blank agreement time, required explicit phone acknowledgement, original confirmation recovery after a lost reply, reload and a single confirmed history state. Full device, provider and operator acceptance remains open. Accepted tasks remain 59/97 (61%); all 14 launch gates remain open and billing stays disabled.",
+      "sha256": "1f0f0e65c3c59224e5592fbcffcdee3136f2c438e4d6694758652bd44bea9fac",
+      "hashScope": "UTF-8 text with CRLF normalized to LF; raw log contents otherwise retained",
+      "coverage": "Limited to the named tests and environment. Not a complete acceptance-case or release-gate pass."
+    },
     "connectedPilot566": {
       "path": "docs/evidence/2026-12-19-recovery566.json",
       "counts": null,
@@ -3405,6 +3415,7 @@
       "status": "partial",
       "releaseCasePassed": false,
       "evidence": [
+        "pilotViewing567",
         "api212",
         "signed214",
         "admin214",
@@ -3834,6 +3845,18 @@
     }
   ],
   "fixes": [
+    {
+      "id": "FIX-567-01",
+      "cases": [
+        "AC-017"
+      ],
+      "problem": "The shared displayed viewing time omitted milliseconds from the exact saved proposal and agreement.",
+      "status": "retested_in_stated_environment",
+      "evidence": "pilotViewing567",
+      "before": "docs/evidence/recovery567-time-before.txt",
+      "remaining": "The bounded compiled browser confirmation/recovery passes for both synthetic companies. Physical devices, hosted provider delivery and complete operator viewing acceptance remain open.",
+      "beforeSha256": "bebf871edb9d20068f8d339f8ec9ec901fe267f1f6ea1194244f84907fbd079f"
+    },
     {
       "id": "FIX-278-01",
       "cases": [
