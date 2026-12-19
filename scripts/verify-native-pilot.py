@@ -100,13 +100,24 @@ for company in ['realtime-estates', 'sample-homes']:
         assert ready['ready'] and ready['origin'] == 'http://127.0.0.1:4101'
         target = ready['target']; assert target['bedrooms'] == 0
         env = {k:v for k,v in os.environ.items() if not k.startswith(('TENANT_', 'MOBILE_', 'STAFF_', 'PRIVATE_RECOVERY_', 'WEB_'))}
-        env.update({'NODE_ENV':'development','CI':'1','EXPO_NO_TELEMETRY':'1','TENANT_SLUG':company,'MOBILE_CATALOGUE_MODE':'synthetic-public-pilot-v1','MOBILE_API_ORIGIN':ready['origin'],'MOBILE_ALLOW_LOOPBACK_API':'true','REACT_NATIVE_PACKAGER_HOSTNAME':'127.0.0.1'})
+        env.update({'NODE_ENV':'development','CI':'1','EXPO_NO_TELEMETRY':'1','TENANT_SLUG':company,'MOBILE_CATALOGUE_MODE':'synthetic-public-pilot-v1','MOBILE_API_ORIGIN':ready['origin'],'MOBILE_ALLOW_LOOPBACK_API':'true','REACT_NATIVE_PACKAGER_HOSTNAME':'127.0.0.1','NODE_OPTIONS':'--dns-result-order=ipv4first'})
         metro_log = (OUT / (company+'-metro.txt')).open('w', encoding='utf-8')
-        metro = subprocess.Popen(['node', str(ROOT/'node_modules/expo/bin/cli'), 'start', '--localhost', '--port', '8081', '--go'], cwd=ROOT/'apps/mobile', env=env, stdout=metro_log, stderr=subprocess.STDOUT, start_new_session=True)
+        metro = subprocess.Popen(['node', str(ROOT/'node_modules/expo/bin/cli'), 'start', '--localhost', '--port', '8081', '--go', '--max-workers', '2'], cwd=ROOT/'apps/mobile', env=env, stdout=metro_log, stderr=subprocess.STDOUT, start_new_session=True)
+        metro_status = []
         def metro_ready():
             assert metro.poll() is None, 'Metro exited before native loading.'
-            return b'packager-status:running' in urllib.request.urlopen('http://127.0.0.1:8081/status', timeout=2).read()
-        wait(metro_ready, 'Metro ready', 120)
+            try:
+                with urllib.request.urlopen('http://127.0.0.1:8081/status', timeout=2) as response:
+                    body = response.read()
+                    metro_status.append({'status':response.status,'body':body[:256].decode(errors='replace')})
+                    return body == b'packager-status:running'
+            except OSError as error:
+                metro_status.append({'error':str(error)})
+                return False
+        try:
+            wait(metro_ready, 'Metro ready', 120)
+        finally:
+            (OUT/(company+'-metro-status.json')).write_text(json.dumps(metro_status,indent=2)+'\n',encoding='utf-8')
         adb('reverse', 'tcp:8081', 'tcp:8081'); adb('reverse', 'tcp:4101', 'tcp:4101')
         assert 'Success' in adb('shell', 'pm', 'clear', 'host.exp.exponent')
         adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'exp://127.0.0.1:8081', '-p', 'host.exp.exponent')
