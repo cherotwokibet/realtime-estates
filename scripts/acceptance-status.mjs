@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  privateOwnedWebBootstrap565: {
+    path: 'docs/evidence/2026-12-19-recovery565.json',
+    counts: null,
+    commit: '3c430c6d76ddb528eb10e3b07dafecdd5173fe30',
+    observedDate: '2026-12-19',
+    environment:
+      'Owned Windows web bootstrap now uses a private anonymous stdin frame, captures credential/configuration data before awaits and discards child stdout/stderr through explicit inherited NUL handles. Atomic Job Object association and actual zero-process accounting fence lifetime; parent exit with live descendants is terminated and drained. Cancellation and missing-receipt refusal were verified with native fixtures. The separate facade grants no media run ownership; legacy media limits and filtered environment remain unchanged. This profile is not yet integrated into the private floor-plan owner, and no Next/Chrome child or full browser restart is claimed. Acceptance remains 59/97 (61%); all 14 launch gates are open and billing stays disabled.\n',
+  },
   privateOwnedFloorPlanTransport564: {
     path: 'docs/evidence/2026-12-19-recovery564.json',
     counts: null,
@@ -2120,6 +2128,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'privateOwnedWebBootstrap565',
       'privateOwnedFloorPlanTransport564',
       'privateOwnedFloorPlanOwner563',
       'privateOwnedFloorPlanHttp562',
