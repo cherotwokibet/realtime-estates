@@ -22,7 +22,6 @@ jobs:
     env:
       REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
       EXPO_NO_TELEMETRY: '1'
-      ANDROID_AVD_HOME: ${{ runner.temp }}/realtor-native-pilot-avd
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -34,6 +33,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build:packages && npm run build --workspace=@realtor/api
       - name: Prepare owned Android emulator and pinned official Expo Go
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/realtor-native-pilot-avd
         shell: bash
         run: |
           set -euo pipefail
