@@ -1,0 +1,91 @@
+import {
+  RealtorApiClient,
+  type PublicPropertyV2,
+  type PublicSearchInput,
+} from '@realtor/api-client';
+import { resolveDemoTenantSlug } from '@realtor/demo';
+
+export interface MobilePilotConfig {
+  readonly mode: 'synthetic-public-pilot-v1';
+  readonly tenantSlug: 'realtime-estates' | 'sample-homes';
+  readonly apiOrigin: string;
+  readonly allowLoopbackHttp: true;
+}
+/** Explicit guest pilot; no Firebase, staff token or production fallback. */
+export function readMobilePilotConfig(
+  input: unknown,
+  tenant: unknown,
+  development: boolean,
+): MobilePilotConfig | null {
+  if (input === undefined) return null;
+  if (
+    !development ||
+    !['realtime-estates', 'sample-homes'].includes(tenant as string) ||
+    !input ||
+    typeof input !== 'object' ||
+    Object.getPrototypeOf(input) !== Object.prototype
+  )
+    throw Error('Mobile pilot configuration unavailable.');
+  const keys = ['mode', 'apiOrigin', 'allowLoopbackHttp'],
+    descriptors = Object.getOwnPropertyDescriptors(input);
+  if (
+    Reflect.ownKeys(input).length !== keys.length ||
+    keys.some((k) => !descriptors[k]?.enumerable || !Object.hasOwn(descriptors[k]!, 'value'))
+  )
+    throw Error('Mobile pilot configuration unavailable.');
+  const origin = descriptors.apiOrigin!.value;
+  const match =
+    typeof origin === 'string' && /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})$/.exec(origin);
+  if (
+    descriptors.mode!.value !== 'synthetic-public-pilot-v1' ||
+    descriptors.allowLoopbackHttp!.value !== true ||
+    !match ||
+    Number(match[1]) > 65535
+  )
+    throw Error('Mobile pilot configuration unavailable.');
+  return Object.freeze({
+    mode: 'synthetic-public-pilot-v1',
+    tenantSlug: resolveDemoTenantSlug(tenant),
+    apiOrigin: origin,
+    allowLoopbackHttp: true,
+  });
+}
+export async function loadMobilePilotCatalogue(
+  config: MobilePilotConfig,
+  search: PublicSearchInput = {},
+  signal?: AbortSignal,
+  transport: typeof fetch = fetch,
+) {
+  const api = new RealtorApiClient({
+    baseUrl: config.apiOrigin,
+    allowLoopbackHttp: true,
+    privacyNoticeVersion: 'synthetic-staff-notice-v1',
+    fetch: transport,
+  });
+  return api.searchPropertiesV2(search, { signal });
+}
+export function mobilePilotPhotoUrl(
+  config: MobilePilotConfig,
+  property: PublicPropertyV2,
+  index: number,
+): string | null {
+  const photo = property.photos[index];
+  if (!photo) return null;
+  const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+  const match = new RegExp('^synthetic/' + uuid + '/(' + uuid + ')/(' + uuid + ')\\.webp$').exec(
+    photo.key,
+  );
+  if (!match) return null;
+  return (
+    config.apiOrigin +
+    '/v2/public/listings/' +
+    property.id +
+    '/revisions/' +
+    property.revision +
+    '/photos/' +
+    match[1] +
+    '/' +
+    match[2] +
+    '.webp'
+  );
+}

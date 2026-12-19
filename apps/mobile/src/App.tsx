@@ -32,6 +32,8 @@ import type { MobileCustomerSession } from './customer-session';
 import { SyntheticCustomerCatalogue } from './SyntheticCustomerCatalogue';
 import { readNativeFirebaseConfig } from './native-firebase-config';
 import { FirebaseCustomerAccount } from './FirebaseCustomerAccount';
+import { readMobilePilotConfig } from './pilot-catalogue';
+import { MobilePilotCatalogue } from './MobilePilotCatalogue';
 
 const company = resolveMobileCompany(
   Constants.expoConfig?.extra?.tenantSlug,
@@ -280,7 +282,8 @@ function AppContent() {
     firebaseConfig = readNativeFirebaseConfig(Constants.expoConfig?.extra?.nativeFirebase);
     if (
       firebaseConfig &&
-      (referenceConfig.mode !== 'demo' ||
+      (Constants.expoConfig?.extra?.mobilePilot !== undefined ||
+        referenceConfig.mode !== 'demo' ||
         customerSession ||
         Platform.OS === 'web' ||
         (company.tenantId !== null && firebaseConfig.tenantId !== company.tenantId))
@@ -293,6 +296,23 @@ function AppContent() {
       </SafeAreaView>
     );
   }
+  let pilotConfig;
+  try {
+    pilotConfig = readMobilePilotConfig(
+      Constants.expoConfig?.extra?.mobilePilot,
+      tenantSlug,
+      __DEV__,
+    );
+    if (pilotConfig && (referenceConfig.mode !== 'demo' || customerSession || firebaseConfig))
+      throw Error();
+  } catch {
+    return (
+      <SafeAreaView>
+        <Text accessibilityRole="alert">The pilot catalogue is not configured correctly.</Text>
+      </SafeAreaView>
+    );
+  }
+  if (pilotConfig) return <MobilePilotCatalogue config={pilotConfig} />;
   if (firebaseConfig)
     return <FirebaseCustomerAccount key={JSON.stringify(firebaseConfig)} config={firebaseConfig} />;
   if (referenceConfig.mode === 'error')

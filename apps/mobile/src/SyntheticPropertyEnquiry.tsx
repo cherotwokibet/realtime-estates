@@ -9,6 +9,7 @@ import type { MobileReferenceConfig, MobileReferenceItem } from './reference-cat
 import type { createReferenceCatalogueStyles } from './reference-theme';
 import { CatalogueButton } from './ReferenceCatalogueButton';
 import { prepareSyntheticMobileEnquiry } from './property-enquiry';
+import type { MobilePilotConfig } from './pilot-catalogue';
 
 type Draft = {
   listingId: string;
@@ -20,10 +21,14 @@ export function SyntheticPropertyEnquiry({
   config,
   selected,
   styles: s,
+  onLockChange,
 }: {
-  config: Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }>;
-  selected: MobileReferenceItem | null;
+  config:
+    Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }> | MobilePilotConfig;
+  selected:
+    Pick<MobileReferenceItem, 'property'> | { property: { id: string; title: string } } | null;
   styles: ReturnType<typeof createReferenceCatalogueStyles>;
+  onLockChange?: (locked: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -42,10 +47,14 @@ export function SyntheticPropertyEnquiry({
   }, []);
   const status = draft?.attempt?.state.status;
   const locked = status === 'sending' || status === 'uncertain' || status === 'received';
-  if (!config.customerMode) return null;
+  useEffect(() => {
+    onLockChange?.(locked);
+  }, [locked, onLockChange]);
+  if (config.mode !== 'synthetic-public-pilot-v1' && !config.customerMode) return null;
 
   async function submit() {
     if (!draft || active.current || !acknowledged || unavailable) return;
+    onLockChange?.(true);
     let attempt = draft.attempt;
     try {
       if (!attempt || attempt.state.status === 'rejected') {
@@ -97,7 +106,10 @@ export function SyntheticPropertyEnquiry({
       }
     } finally {
       active.current = null;
-      if (mounted.current) refresh((value) => value + 1);
+      if (mounted.current) {
+        onLockChange?.(['sending', 'uncertain', 'received'].includes(attempt?.state.status ?? ''));
+        refresh((value) => value + 1);
+      }
     }
   }
   function close() {

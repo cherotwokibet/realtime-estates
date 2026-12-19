@@ -4,6 +4,7 @@ import { parseCompanySettingsJson, validateDeploymentBrandCore } from '@realtor/
 import { resolveMobileCompany, mobileCompanyIcon } from './src/deployment-company.ts';
 import { resolveMobileReferenceConfig } from './src/reference-catalogue.ts';
 import { readNativeFirebaseConfig } from './src/native-firebase-config.ts';
+import { readMobilePilotConfig } from './src/pilot-catalogue.ts';
 
 /** Build-time synthetic tenant configuration. No signing keys or provider secrets belong here. */
 export default ({ config }: ConfigContext): ExpoConfig => {
@@ -40,6 +41,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   const mode = process.env.MOBILE_CATALOGUE_MODE;
   const extra: Record<string, unknown> = { ...config.extra, tenantSlug };
   delete extra.mobileReference;
+  delete extra.mobilePilot;
   delete extra.nativeFirebase;
   delete extra.companyBrand;
   if (company.brandConfig !== null) extra.companyBrand = company.brandConfig;
@@ -64,7 +66,34 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       throw Error('Invalid native account configuration.');
     }
   }
-  if (mode !== undefined) {
+  if (mode === 'synthetic-public-pilot-v1') {
+    if (
+      links ||
+      process.env.MOBILE_CUSTOMER_MODE !== undefined ||
+      process.env.MOBILE_PUSH_MODE !== undefined ||
+      process.env.MOBILE_DELETION_MODE !== undefined ||
+      process.env.MOBILE_DELETION_FOLLOW_UP_MODE !== undefined ||
+      process.env.MOBILE_CATALOGUE_VIDEO !== undefined ||
+      process.env.MOBILE_CATALOGUE_FLOOR_PLAN !== undefined ||
+      process.env.MOBILE_CATALOGUE_PHOTOS !== undefined ||
+      process.env.MOBILE_FIREBASE_CUSTOMER_CONFIG !== undefined
+    )
+      throw Error('Pilot catalogue flags must be separate.');
+    const candidate = {
+      mode,
+      apiOrigin: process.env.MOBILE_API_ORIGIN,
+      allowLoopbackHttp: process.env.MOBILE_ALLOW_LOOPBACK_API === 'true',
+    };
+    if (
+      !readMobilePilotConfig(
+        candidate,
+        tenantSlug,
+        ['development', 'test'].includes(process.env.NODE_ENV ?? ''),
+      )
+    )
+      throw Error('Invalid pilot catalogue.');
+    extra.mobilePilot = candidate;
+  } else if (mode !== undefined) {
     const candidate = {
       mode,
       ...(links ? { propertyLinkOrigin: links.origin } : {}),

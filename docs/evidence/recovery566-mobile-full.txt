@@ -1,0 +1,133 @@
+
+> realtor-platform@0.1.0 test:mobile
+> npm run test --workspace=@realtor/mobile
+
+
+> @realtor/mobile@0.1.0 test
+> npm run build --workspace=@realtor/api && npm run test:compile --workspace=@realtor/web && tsc -p tsconfig.tests.json && node --test --test-concurrency=1 tests/*.test.mjs
+
+
+> @realtor/api@0.1.0 build
+> tsc -p tsconfig.json
+
+
+> @realtor/web@0.1.0 test:compile
+> tsc -p tsconfig.tests.json
+
+✔ native session is off by default and invalid grants/config never dispatch or invoke accessors (2.9982ms)
+✔ native account validation precedes private reads; snapshots omit credentials and exact scope is validated (26.4053ms)
+✔ lost committed reply freezes one operation until original GET and explicit settlement; no automatic retry (2.1148ms)
+✔ missing original enables only deliberate retry of exact retained command and blocks concurrent writes (2.3434ms)
+✔ switch and logout abort active work and suppress late account/private replies (1.7827ms)
+✔ session expiry and server revocation clear pending private state without resurrecting it (137.0799ms)
+✔ native view subscribers observe command and expiry transitions within the configured catalogue (220.88ms)
+✔ local draft owns its property, trims and freezes text, and repeated taps return one original (2.0213ms)
+✔ demo-company boundaries reject foreign, hosted or unknown listing identities before allocating a draft (0.2796ms)
+✔ viewing preferences validate real calendar days and Nairobi midnight without claiming an appointment (0.3352ms)
+✔ input failures and authority/accessor extras never mutate the local list (0.7591ms)
+✔ bounded drafts reject a late extra save, then removal permits a fresh draft and invalidates old handles (0.3759ms)
+✔ background/reset invalidates both saved and unsaved handles and permits only newly opened drafts (0.1759ms)
+✔ duplicate or invalid generated references cannot replace another property draft (0.1798ms)
+✔ an unavailable clock refuses a new draft without changing state (0.127ms)
+✔ third mobile company presentation matches its UUID/slug and cannot resolve to a demo without a validated brand (2.0937ms)
+✔ third connected mobile catalogue makes an anonymous fixed-origin read with no demo fallback or synthetic customer preset (24.1666ms)
+✔ actual Expo third-company config requires explicit assets and connected mode, binds native account UUID and exposes only validated public brand (320.5411ms)
+✔ public native config is default-off and rejects credentials, getters, foreign keys and insecure origins (1.5999ms)
+✔ actual Expo opt-in exposes only public config and refuses mixing synthetic catalogue or credential extras (299.1037ms)
+✔ protected account binding is rechecked before activation; snapshots never expose token/password and logout clears (19.2207ms)
+✔ unverified, expired or malformed credentials and cleanup errors refuse before private requests (1.1829ms)
+✔ foreign company, redirected/malformed/cached responses, missing membership and changing actor refuse activation (3.0772ms)
+✔ cancelled provider completion cannot reactivate after a subsequent login (3.9531ms)
+✔ cancelled native transport ignoring AbortSignal settles and discards late body without reactivation (1.3036ms)
+✔ timeout or caller abort settles even a hung provider; disposable client cannot sign in again (32.1072ms)
+✔ oversized or stalled account bodies settle without keeping private session state (43.5864ms)
+✔ token expiry clears the activated account rather than silently refreshing in the background (361.455ms)
+✔ removal uses only a current visible row/version and fresh ID, including an unavailable saved listing (26.0926ms)
+✔ lost acknowledgement blocks all new commands/retries until original receipt GET and explicit settlement (2.9666ms)
+✔ missing original permits only explicit retry with byte-identical command and URL; concurrent requests refuse (1.4867ms)
+✔ conflict is never announced as removal; continue refreshes before another versioned command (0.9158ms)
+✔ malformed/foreign receipt remains uncertain and never leads to a blind second POST (3.702ms)
+✔ definite rejection requires reload, while authorization refusal clears the account (2.974ms)
+✔ leaving the view preserves an in-flight write and its later recovery without resubmission (0.7922ms)
+✔ logout/account switch cancels local write state; old replies and stale actions cannot alter the new account (5.5137ms)
+✔ read-only construction never enables mutation and disposed controllers cannot retry retained commands (1.2035ms)
+▶ native customer protocol reaches the maintained HTTP envelope, hosted API and isolated SQL
+  ✔ modeled API login attests and cannot read raw favourite or identity tables (31.0861ms)
+  ✔ native login resolves the real SQL binding and reads actual published saved rows (160.6138ms)
+  ✔ dropped committed acknowledgement recovers the exact SQL original without a second mutation (117.3157ms)
+  ✔ pre-dispatch loss gets a genuine missing original and explicit identical retry commits once (96.1811ms)
+  ✔ a concurrent SQL version change produces conflict without overwriting current facts (56.2052ms)
+  ✔ peer and foreign-company identities cannot recover another account original (60.6922ms)
+  ✔ current SQL membership or binding revocation refuses the next read and clears native state (104.0039ms)
+  ✔ strict server checks reject unverified/revoked/foreign-project authority despite client metadata (36.2168ms)
+  ✔ HTTP envelope refuses forged authority before verification and no token enters SQL originals (6.864ms)
+✔ native customer protocol reaches the maintained HTTP envelope, hosted API and isolated SQL (3079.6677ms)
+ℹ {"transport":"owned-loopback-http","database":"PGlite","authority":"explicitly-injected","gateway":"customer-only","privateInvocation":"injected-service-credential","wireRequests":33,"injectedProviderChecks":61,"realTlsVerified":false,"realFirebaseVerified":false,"managedDatabaseVerified":false}
+✔ inactive sessions do not read; one bounded page uses only validated server cursors and first/reload navigation (27.1941ms)
+✔ first page resets cursor while keeping only the current page and no credential in snapshot (2.064ms)
+✔ foreign accounts, malformed pagination, duplicate/out-of-order IDs and oversized pages refuse without stale data (5.5389ms)
+✔ cursor overlap fails and reload retries that exact page without retaining the previous page (1.3171ms)
+✔ property navigation is current-page available-only and contains no auth, scope, cursor or tracking fields (1.253ms)
+✔ trusted public link configuration rejects accessors, credentials, paths and foreign schemes (0.6675ms)
+✔ leaving the page cancels only its read and late ignored transport replies cannot repopulate it (5.7169ms)
+✔ logout and account switch discard private list/cursors and late replies from the old account (1.4ms)
+✔ expiry clears the page and cancels pending reads with deterministic timer advancement (2.2264ms)
+✔ timeout and transport/authorization errors distinguish retryable view failure from session refusal (40.3114ms)
+✔ read cancellation is isolated from another list read on the same account (1.8743ms)
+✔ disposing a list cancels its outstanding read and permanently prevents further reads or links (1.3014ms)
+✔ mobile pilot selects the shared V2 public search and cannot enable a production, foreign or credential configuration (22.8895ms)
+✔ actual Expo build selects only the guest pilot and refuses mixed reference, account and provider flags (337.6847ms)
+✔ mobile floor-plan build mode is default-off/development-only and rejects identity, accessors and unsupported flags (2.0828ms)
+✔ mobile renders only verified anonymous bytes as exact in-memory data URI using injected native SHA256 (22.6146ms)
+✔ mobile off/pre-cancelled do zero I/O and explicit absence never requests image (1.5454ms)
+✔ mobile changed version, altered bytes, interrupted digest and stale completion expose no image or retry (4.9852ms)
+✔ mobile photo mode is strict, default-off, development-only and rejects accessors/authority extras (1.7735ms)
+✔ selected mobile photo uses exact configured anonymous target and owns decoded fixture bytes only (19.1656ms)
+✔ off, empty, pre-cancelled, invalid target, duplicate key and descriptor aliases never dispatch (0.6759ms)
+✔ denied, malformed headers, overflow, truncated and altered framing expose no image and never retry (2.6265ms)
+✔ uncooperative late transport and stalled body cancel without a late image or retry (25.6162ms)
+✔ owned URI encoding preserves bounded chunk boundaries and cancellation across a large synthetic byte array (99.5536ms)
+✔ native video is explicit build opt-in, development-only and refuses extra authority (1.6507ms)
+✔ native metadata loading never opens provider and explicit action opens canonical URL only (24.0985ms)
+✔ default off and pre-cancelled video do no I/O; late cancelled and mismatched-version responses expose no link (1.9022ms)
+✔ actual Expo config exposes only explicit public development settings and refuses production or orphan flags (443.1251ms)
+✔ Expo generates scoped native property links only for connected catalogue builds (4109.7441ms)
+✔ mobile configuration defaults to demo only when absent and refuses malformed, production, credential or private configuration (2.9128ms)
+✔ mobile read crosses the real SDK once anonymously, preserves exact cents and original references, and searches only public location (84.5362ms)
+✔ mobile distinguishes legacy unknown, approved empty amenities, sale no recurring period and unresolved quote (2.8754ms)
+✔ mobile errors, private additions and cancellation never substitute demo stock or retry (2.8389ms)
+✔ mobile keeps empty success distinct from failure and warns when its bounded page may be incomplete (21.1925ms)
+✔ property links accept the configured origin and an exact canonical listing path (0.5273ms)
+✔ shared property reads use the exact anonymous search with no cache or stale fallback (5.8406ms)
+✔ cold-start and foreground events resolve only the newest request (0.8405ms)
+✔ a late initial URL cannot override a foreground link or a dismissed read (0.1835ms)
+✔ sharing emits a canonical link for the configured company and refuses invalid origins or IDs (0.2842ms)
+✔ mobile adapter reads the real anonymous HTTP/SQL approved historical projection and shared links for two fixed companies (5826.2566ms)
+✔ one anonymous read per attempt; failed refresh offers an explicit timestamped previous response (24.278ms)
+✔ different query or page discards the one-response fallback instead of showing mismatched stock (1.1199ms)
+✔ fallback expires without refreshing its age on failures and refuses a backwards or broken clock (3.7282ms)
+✔ clear invalidates an in-flight result and prevents it repopulating the fallback (0.5634ms)
+✔ a superseded response cannot replace the latest successful search (0.7808ms)
+✔ cancellation offers no cached fallback and late fetch completion cannot refill it (0.7108ms)
+✔ input is detached before I/O; accessors, unknown fields and malformed replies do not become a cache (0.5276ms)
+✔ a temporary API failure preserves a recent result but an access denial or invalid response clears it (4.7887ms)
+✔ a displayed previous result expires at its original deadline without another read (1.0762ms)
+✔ foreground rechecks expire a previous result after suspension or clock rollback (0.2545ms)
+✔ saved filters survive a fresh controller while companies and API origins remain separate (3.1644ms)
+✔ corrupt, oversized, mismatched and future or private fields are discarded before reuse (1.6878ms)
+✔ a late save cannot overwrite a later clear across controller remounts (0.3721ms)
+✔ storage failures stay contained and do not poison later operations (0.4214ms)
+✔ a stalled restore returns unavailable without applying late saved filters (14.763ms)
+✔ timed-out writes remain ordered before clear even after both UI waits end (37.6191ms)
+✔ connected mobile filters cross the anonymous SDK with exact cents, open-plan and bathroom criteria (24.7534ms)
+✔ mobile rejects incomparable prices and malformed boundaries before replacing applied filters (0.353ms)
+✔ reference native controls share both configured company themes and accessible component states (2.0131ms)
+✔ reference native focus preserves pressed colors with a shared outer ring and contrasting gap (0.2158ms)
+ℹ tests 107
+ℹ suites 0
+ℹ pass 107
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 20369.3937

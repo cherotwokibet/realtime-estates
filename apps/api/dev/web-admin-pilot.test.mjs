@@ -19,6 +19,9 @@ import {
   startStaffPreview,
 } from './staff-preview.mjs';
 import { publicGalleryImageUrl, publishNativeGallery } from './public-gallery-fixture.mjs';
+import { runMobilePilotViewing } from '../../../scripts/mobile-pilot-journey.mjs';
+import { loadMobilePilotCatalogue } from '../../mobile/src/pilot-catalogue.ts';
+import { prepareSyntheticMobileEnquiry } from '../../mobile/src/property-enquiry.ts';
 
 const notFound = (error) => error.status === 404;
 
@@ -244,6 +247,23 @@ test(
           assert.equal(confirmed.result.status, 'confirmed');
           const viewing = await api.getViewingV2(enquiryId, requested.viewingId, admin);
           assert.equal(viewing.schedule.status, 'confirmed');
+          const mobile = await runMobilePilotViewing(preview, tenantSlug, property);
+          t.diagnostic(
+            JSON.stringify({
+              connectedPilot: {
+                tenantSlug,
+                listingId,
+                webEnquiryId: enquiryId,
+                mobileEnquiryId: mobile.enquiryId,
+                mobileViewingId: mobile.viewingId,
+                nativePhotos: property.photos.length,
+                fractionalSlot: mobile.slot,
+                lostMobileAcknowledgementReconciled: true,
+                webAndMobileConfirmed: true,
+                physicalDeviceVerified: false,
+              },
+            }),
+          );
 
           const listing = await api.getStaffListingV2(listingId, admin);
           const paused = await api.controlListingV2(
@@ -258,6 +278,23 @@ test(
           );
           assert.equal(paused.decision.outcome, 'applied');
           assert.equal((await web.detail(listingId)).status, 'not_found');
+          assert(
+            !(await loadMobilePilotCatalogue(mobile.config)).items.some((p) => p.id === listingId),
+          );
+          await assert.rejects(
+            prepareSyntheticMobileEnquiry(
+              mobile.config,
+              listingId,
+              'viewing',
+              randomUUID(),
+              fetch,
+            ).submit(),
+            (error) => error.status === 404,
+          );
+          assert.equal(
+            (await api.getViewingV2(mobile.enquiryId, mobile.viewingId, admin)).schedule.status,
+            'confirmed',
+          );
           const pausedResults = await web.list(studioSearch);
           assert.equal(pausedResults.mode, 'connected');
           assert.ok(!pausedResults.items.some(({ id }) => id === listingId));

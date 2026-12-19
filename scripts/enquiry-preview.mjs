@@ -130,6 +130,16 @@ try {
       'Explicit enquiry journey fixture: 60 synthetic admin leads and 53 assigned-agent leads; no real prospects.',
     );
   const { admin, agent } = preview.enquiryStaff;
+  if (pilot)
+    console.log(
+      'Mobile pilot development settings: ' +
+        JSON.stringify({
+          TENANT_SLUG: preview.tenantSlug,
+          MOBILE_CATALOGUE_MODE: 'synthetic-public-pilot-v1',
+          MOBILE_API_ORIGIN: preview.origin,
+          MOBILE_ALLOW_LOOPBACK_API: 'true',
+        }),
+    );
   const inherited = pilot
     ? Object.fromEntries(
         Object.entries(process.env).filter(
