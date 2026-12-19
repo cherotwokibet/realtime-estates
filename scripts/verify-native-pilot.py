@@ -146,14 +146,15 @@ for company in ['realtime-estates', 'sample-homes']:
         type_value('Exact bedrooms (0 for studio or bedsitter)', '0')
         tap('Search published homes')
         tap('View '+target['title'])
-        wait(lambda: find(target['title']), 'selected current publication')
+        wait(lambda: find(target['title']) is not None, 'selected current publication')
         filtered=rpc(backend,'state')['lastSearch']
         assert filtered['beds']=='0' and filtered['min']==target['price'] and filtered['max']==target['price']
+        capture(company, 'selected')
         checks.append('Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.')
         tap('Request a viewing')
         tap('I agree to save this fictional enquiry', partial=True)
         tap('Send viewing request')
-        wait(lambda: find('The result is unconfirmed.', partial=True), 'unknown acknowledgement', 45)
+        wait(lambda: find('The result is unconfirmed.', partial=True) is not None, 'unknown acknowledgement', 45)
         before = rpc(backend, 'state')
         assert before['submittedAttempts'] >= 1 and before['distinctOperationKeys'] == 1 and before['distinctReceipts'] == 1 and before['firstReplyLostAfterCommit']
         assert before['enquiry']['origin'] == 'mobile' and before['enquiry']['listingId'] == target['id']
@@ -173,7 +174,7 @@ for company in ['realtime-estates', 'sample-homes']:
         checks.append('Background and foreground retained the original unconfirmed enquiry in the running native app.')
         assert rpc(backend,'release')['released']
         tap('Retry original request')
-        wait(lambda: find('Your viewing request was received.',partial=True),'original receipt',45)
+        wait(lambda: find('Your viewing request was received.',partial=True) is not None,'original receipt',45)
         after=rpc(backend,'state')
         assert after['submittedAttempts'] > before['submittedAttempts'] and after['distinctOperationKeys'] == 1 and after['distinctReceipts'] == 1
         assert after['enquiry'] == before['enquiry'] and after['enquiry']['version'] == '1' and after['viewingCount'] == 0
