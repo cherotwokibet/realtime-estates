@@ -1,0 +1,25 @@
+{
+  "observedDateEAT": "2026-12-19",
+  "sourceCommit": "6d497a950d068352fe2cfff47e7a984168ca1ad5",
+  "checks": [
+    {
+      "command": "npm run typecheck --workspace=@realtor/mobile",
+      "exitCode": 0,
+      "observedOutput": "tsc --noEmit",
+      "scope": "Final mobile source including the new screen, server hasMore pagination and enquiry navigation lock."
+    },
+    {
+      "command": "node --check scripts/enquiry-preview.mjs",
+      "exitCode": 0,
+      "scope": "Syntax only. No local Next/browser launch claimed."
+    },
+    {
+      "command": "npx prettier <eleven changed mobile/API/launcher files> --write",
+      "exitCode": 0,
+      "scope": "Final changed source formatting; full format check belongs to exact-source CI."
+    }
+  ],
+  "newMobileScreenDeviceInteractionVerified": false,
+  "newApkBuilt": false,
+  "hostedProviderVerified": false
+}

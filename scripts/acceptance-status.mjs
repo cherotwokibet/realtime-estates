@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  connectedPilot566: {
+    path: 'docs/evidence/2026-12-19-recovery566.json',
+    counts: null,
+    commit: '6d497a950d068352fe2cfff47e7a984168ca1ad5',
+    observedDate: '2026-12-19',
+    environment:
+      'A newly published synthetic listing now feeds the same web and mobile catalogue. Both company pilots passed publication with four processed photos, separate web/mobile enquiries, agent assignment and confirmed viewings. Lost mobile acknowledgement recovered the original enquiry; exact fractional viewing time and receipt were retained. Publication pause removes discovery and refuses new enquiries while retaining existing viewings. The new mobile screen still needs an actual device interaction check; no new APK or hosted provider acceptance. Accepted tasks remain 59/97 (61%); all 14 launch gates remain open and billing stays disabled.',
+  },
   privateOwnedWebBootstrap565: {
     path: 'docs/evidence/2026-12-19-recovery565.json',
     counts: null,
@@ -2453,7 +2461,7 @@ const reviewed = [
   [
     26,
     'partial',
-    ['api212', 'sdk212', 'signed212', 'admin212'],
+    ['connectedPilot566', 'api212', 'sdk212', 'signed212', 'admin212'],
     'Guest/staff enquiry validation, idempotency/recovery, denial and rate-control suites pass locally.',
     'Production distributed abuse control and hosted durable delivery/operator acceptance remain open.',
     'Verify the configured distributed rate provider and persistent staging enquiry receipt under lost responses.',
@@ -2461,7 +2469,7 @@ const reviewed = [
   [
     27,
     'partial',
-    ['search210', 'api212', 'signed212', 'admin212'],
+    ['connectedPilot566', 'search210', 'api212', 'signed212', 'admin212'],
     'Actual assignment, contact, follow-up reschedule/closure and role-limited queue journeys verified.',
     'Production identity/persistence, operator review and native journeys remain open.',
     'Repeat assignment/history/closure on the release candidate with a Realtime operator.',
@@ -2469,7 +2477,7 @@ const reviewed = [
   [
     28,
     'partial',
-    ['signed212', 'mobile211', 'secondBrand309', 'secondBrandBrowser309'],
+    ['connectedPilot566', 'signed212', 'mobile211', 'secondBrand309', 'secondBrandBrowser309'],
     'Two synthetic company contexts and shared configuration are exercised; no code fork required.',
     'Full web/mobile/admin identity/contact/storage/cache/notification second-brand acceptance remains open.',
     'Run the entire configured second-brand flow including notifications and device storage separation.',
