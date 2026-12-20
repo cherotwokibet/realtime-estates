@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  ownedGallery574: {
+    path: 'docs/evidence/2026-12-20-recovery574.json',
+    counts: null,
+    commit: '5da504e43550bb4f56469855de883d3d858c2c46',
+    observedDate: '2026-12-20',
+    environment:
+      'Both current independently owned Android debug APKs were built, signature/package/ABI inspected and actually installed on owned Android36/x86_64 emulators. Each passed four current publication images, original enquiry lost-reply/background recovery, signed pause/photo404/fresh-enquiry refusal/search omission and two full public-filter process restarts including durable clear.26 groups/28 PNG-XML/eight WebP files and original APK archives independently verified; application bytes match integrated573 source with all8 Foundation jobs passed. Builds require Metro and synthetic loopback API. Separate company packages do not establish same-package isolation;573 separately verifies it. No uncertain private-write app-kill recovery, physical/iOS/offline/production/provider/operator acceptance;59/97 and all14 gates remain open.',
+  },
   nativeFilters573: {
     path: 'docs/evidence/2026-12-20-recovery573.json',
     counts: null,
@@ -2397,6 +2405,7 @@ const reviewed = [
     14,
     'partial',
     [
+      'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
@@ -2528,6 +2537,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
@@ -2556,6 +2566,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
@@ -2576,6 +2587,7 @@ const reviewed = [
     29,
     'partial',
     [
+      'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
