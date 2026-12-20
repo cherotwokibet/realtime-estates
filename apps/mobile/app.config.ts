@@ -39,6 +39,8 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ? `./assets/icons/${company.demoSlug}-foreground.png`
       : mobileCompanyIcon(process.env.MOBILE_APP_FOREGROUND_ICON);
   const mode = process.env.MOBILE_CATALOGUE_MODE;
+  if (process.env.MOBILE_PILOT_CUSTOMER_MODE !== undefined && mode !== 'synthetic-public-pilot-v1')
+    throw Error('Pilot customer mode requires the connected public pilot.');
   const pilotVariant = process.env.MOBILE_PILOT_BUILD_VARIANT;
   if (
     pilotVariant !== undefined &&
@@ -93,6 +95,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       mode,
       apiOrigin: process.env.MOBILE_API_ORIGIN,
       allowLoopbackHttp: process.env.MOBILE_ALLOW_LOOPBACK_API === 'true',
+      ...(process.env.MOBILE_PILOT_CUSTOMER_MODE === undefined
+        ? {}
+        : { customerMode: process.env.MOBILE_PILOT_CUSTOMER_MODE }),
     };
     if (
       !readMobilePilotConfig(

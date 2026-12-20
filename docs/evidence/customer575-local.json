@@ -1,0 +1,48 @@
+{
+  "checkpoint": 575,
+  "scope": "Local source and signed HTTP checks only; Android customer UI and full new-source regression not yet run",
+  "observedDateEAT": "2026-12-20",
+  "localMemoryKiB": 486172,
+  "localCompiledUiOrEmulatorRun": false,
+  "focusedMobile": {
+    "passed": 13,
+    "failed": 0,
+    "command": "node --test --test-concurrency=1 apps/mobile/tests/pilot-customer-config.test.mjs apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs"
+  },
+  "signedHttpAndGuestRegression": {
+    "passed": 5,
+    "failed": 0,
+    "command": "node --test --test-concurrency=1 apps/api/dev/pilot-customer.test.mjs apps/mobile/tests/native-pilot-fixture.test.mjs",
+    "terminalOutputTail": "customer575-local-terminal.txt",
+    "coverage": [
+      "separate customer-only bridge forwards verified scoped account and refuses staff/public bearer forwarding",
+      "both current catalogue companies use same SQL publication for A save/list/remove with original receipt replay and B-empty isolation",
+      "short grant JWT identity and exact server expiry verified; browser/cookie/body/wrong-persona grant requests refused",
+      "explicit default-off customer mode; omitted guest fixture retains unavailable customer routes",
+      "existing signed guest enquiry lost-reply/background recovery and publication pause/refusal scenarios for both companies"
+    ]
+  },
+  "earlierObservedFailures": [
+    {
+      "result": "local HTTP404 at customer account read",
+      "cause": "new staff service route allowlist had not yet delegated explicitly enabled customer routes",
+      "correction": "added scoped customer-route dispatch after the existing host/origin/cookie boundary"
+    },
+    {
+      "result": "local HTTP403 for customer B",
+      "cause": "older fixture persona14 is the current staff preview's revoked agent",
+      "correction": "new current-pilot B uses distinct customer15; existing revoked14 membership and older reference mapping remain unchanged"
+    },
+    {
+      "result": "local mobile mock returned null",
+      "cause": "mock response lacked the existing required final URL/no-store/nosniff response metadata",
+      "correction": "fixed mock metadata; existing grant-reader checks unchanged"
+    }
+  ],
+  "nativeCustomerUiVerified": false,
+  "wholeTaskAccepted": false,
+  "acceptedTasks": 59,
+  "totalTasks": 97,
+  "acceptedLaunchGates": 0,
+  "billingChanged": false
+}

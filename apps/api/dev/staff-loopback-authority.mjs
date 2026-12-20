@@ -100,6 +100,22 @@ export async function startSyntheticStaffAuthority(port = 0) {
     return Object.freeze({
       issuer,
       expiresAt: new Date(expires * 1000).toISOString(),
+      async issueShortToken(subject) {
+        if (closing) throw Error('Synthetic authority is closed.');
+        const issued = Math.floor(Date.now() / 1000),
+          end = Math.min(issued + 120, expires);
+        if (end <= issued) throw Error('Synthetic authority expired.');
+        const bearerToken = await new SignJWT({ synthetic: true })
+          .setProtectedHeader({ alg: 'RS256', kid, typ: 'JWT' })
+          .setIssuer(issuer)
+          .setAudience(STAFF_PREVIEW_AUDIENCE)
+          .setSubject(subject)
+          .setIssuedAt(issued)
+          .setExpirationTime(end)
+          .sign(privateKey);
+        if (closing) throw Error('Synthetic authority is closed.');
+        return { bearerToken, expiresAt: new Date(end * 1000).toISOString() };
+      },
       async issueToken(subject, claims = { synthetic: true }) {
         if (closing) throw Error('Synthetic authority is closed.');
         const token = await new SignJWT(claims)

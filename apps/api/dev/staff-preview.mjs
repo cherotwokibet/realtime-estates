@@ -3,9 +3,15 @@ import { seedHistoricalConfirmedViewing } from '../../../database/test-helpers/h
  * Independently authored local staff fixture, never a provider/login implementation.
  * Ephemeral RS256 keys, loopback JWKS, disposable PGlite and synthetic metadata only.
  * Fabricated sealed SQL provenance is not actual workflow/decoder/native/storage proof.
- * Tokens/private keys are never logged, persisted or returned from an HTTP endpoint.
+ * Staff tokens/private keys are never logged, persisted or returned from an HTTP endpoint.
+ * Explicit customer mode issues short-lived synthetic customer grants only.
  */
 import { randomUUID } from 'node:crypto';
+import {
+  pilotCustomerMode,
+  initializePilotCustomers,
+  pilotCustomerGrant,
+} from './pilot-customer.mjs';
 import { readFile } from 'node:fs/promises';
 import { publicSearchQuery } from '../dist/public-search.js';
 import { staffEnquiryQueueQuery } from '../dist/enquiry-queue.js';
@@ -127,6 +133,7 @@ function configuration({
   floorPlanReplyFault,
   enquiryPreview,
   enquiryCatalogue,
+  customerPilotMode,
   contactReplyFault,
   viewingReplyFault,
   historicalViewings,
@@ -357,6 +364,15 @@ function configuration({
     throw new StaffPreviewConfigurationError(
       'Pending review fixtures require the explicit accepted-metadata fixture.',
     );
+  if (
+    customerPilotMode !== undefined &&
+    (customerPilotMode !== pilotCustomerMode ||
+      enquiryPreview !== 'synthetic-v1' ||
+      enquiryCatalogue !== 'synthetic-v1')
+  )
+    throw new StaffPreviewConfigurationError(
+      'Customer pilot requires explicit synthetic enquiry/catalogue modes.',
+    );
   if (enquiryPreview !== undefined && enquiryPreview !== 'synthetic-v1')
     throw new StaffPreviewConfigurationError(
       'Choose the explicit synthetic-v1 enquiry preview mode or omit it.',
@@ -502,6 +518,7 @@ function configuration({
     floorPlanReplyFault,
     enquiryPreview,
     enquiryCatalogue,
+    customerPilotMode,
     contactReplyFault,
     viewingReplyFault,
     historicalViewings,
@@ -896,6 +913,7 @@ async function initializeStaffPreviewSql(db, selected, options = {}) {
     floorPlanReplyFault,
     enquiryPreview,
     enquiryCatalogue,
+    customerPilotMode,
     contactReplyFault,
     viewingReplyFault,
     historicalViewings,
@@ -932,6 +950,7 @@ async function initializeStaffPreviewSql(db, selected, options = {}) {
   const company = COMPANIES[tenantSlug];
   let journeyManifest;
   await seed(db, seedAcceptedMedia, seedPendingReviews);
+  if (customerPilotMode) await initializePilotCustomers(db, company.id);
   if (staffMembershipMode)
     await db.exec(
       await readFile(
@@ -1284,6 +1303,7 @@ export async function startStaffPreview(options = {}) {
     floorPlanReplyFault,
     enquiryPreview,
     enquiryCatalogue,
+    customerPilotMode,
     contactReplyFault,
     viewingReplyFault,
     historicalViewings,
@@ -1402,6 +1422,7 @@ export async function startStaffPreview(options = {}) {
     let floorUploadFault = !!floorPlanReplyFault,
       floorAttachFault = !!floorPlanReplyFault;
     const service = createApiService({
+      ...(customerPilotMode ? { customerFavouritesMode: 'synthetic-customer-favourites-v1' } : {}),
       ...(enquiryPreview
         ? { staffCaptureOriginalMode: 'synthetic-staff-capture-original-v1' }
         : {}),
@@ -1475,6 +1496,7 @@ export async function startStaffPreview(options = {}) {
       const boundary = guardSyntheticStaffRequest(request, origin);
       if (boundary) return boundary;
       const url = new URL(request.url);
+      if (customerPilotMode && url.pathname.startsWith('/v2/customer/')) return undefined;
       const reviewQueue = url.pathname === '/v2/staff/reviews';
       const nativeCatalogue = !!nativeMedia && url.pathname === '/v2/properties';
       const enquiryQueue =
@@ -1554,8 +1576,19 @@ export async function startStaffPreview(options = {}) {
     };
     apiServer = createDevelopmentServer(
       async (request) => {
+        if (customerPilotMode) {
+          const grant = await pilotCustomerGrant(
+            request,
+            origin,
+            company.id,
+            authority.issueShortToken,
+          );
+          if (grant) return grant;
+        }
         const denied = guard(request);
         if (denied) return denied;
+        if (customerPilotMode && new URL(request.url).pathname.startsWith('/v2/customer/'))
+          return service(request);
         if (/^\/v2\/staff\/capture-originals\/[^/]+$/.test(new URL(request.url).pathname))
           return service(request);
         if (

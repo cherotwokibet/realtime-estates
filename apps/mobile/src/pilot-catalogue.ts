@@ -10,6 +10,7 @@ export interface MobilePilotConfig {
   readonly tenantSlug: 'realtime-estates' | 'sample-homes';
   readonly apiOrigin: string;
   readonly allowLoopbackHttp: true;
+  readonly customerMode?: 'synthetic-mobile-customer-v1';
 }
 /** Explicit guest pilot; no Firebase, staff token or production fallback. */
 export function readMobilePilotConfig(
@@ -29,7 +30,13 @@ export function readMobilePilotConfig(
   const keys = ['mode', 'apiOrigin', 'allowLoopbackHttp'],
     descriptors = Object.getOwnPropertyDescriptors(input);
   if (
-    Reflect.ownKeys(input).length !== keys.length ||
+    Reflect.ownKeys(input).some(
+      (key) => typeof key !== 'string' || ![...keys, 'customerMode'].includes(key),
+    ) ||
+    (Object.hasOwn(input, 'customerMode') &&
+      (!descriptors.customerMode?.enumerable ||
+        !Object.hasOwn(descriptors.customerMode, 'value') ||
+        descriptors.customerMode.value !== 'synthetic-mobile-customer-v1')) ||
     keys.some((k) => !descriptors[k]?.enumerable || !Object.hasOwn(descriptors[k]!, 'value'))
   )
     throw Error('Mobile pilot configuration unavailable.');
@@ -48,6 +55,9 @@ export function readMobilePilotConfig(
     tenantSlug: resolveDemoTenantSlug(tenant),
     apiOrigin: origin,
     allowLoopbackHttp: true,
+    ...(Object.hasOwn(input, 'customerMode')
+      ? { customerMode: 'synthetic-mobile-customer-v1' as const }
+      : {}),
   });
 }
 export async function loadMobilePilotCatalogue(

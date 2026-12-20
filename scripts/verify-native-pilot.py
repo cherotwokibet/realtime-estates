@@ -4,6 +4,7 @@ from native_pilot_geometry import app_scroll_bounds
 import subprocess, os, sys, json, time, re, hashlib, urllib.request, xml.etree.ElementTree as ET, signal
 
 ROOT = Path(__file__).resolve().parents[1]
+CUSTOMER = os.environ.get('REALTOR_ANDROID_CUSTOMER_PILOT_MODE') == 'synthetic-mobile-customer-v1'
 assert sys.platform == 'linux' and os.environ.get('GITHUB_ACTIONS') == 'true'
 assert os.environ.get('REALTOR_ANDROID_PILOT_POLICY') == 'owned-disposable-ci-v1'
 OUT = Path(os.environ['RUNNER_TEMP']) / 'realtor-native-pilot-evidence'
@@ -105,6 +106,13 @@ def notice_visible(label):
     scroll(False)
     return False
 
+def account_notice(label):
+    for direction,count in [(True,5),(False,10)]:
+        for _ in range(count):
+            if find(label) is not None: return True
+            scroll(direction)
+    return False
+
 def package_pid():
     result = subprocess.run([str(ADB), '-s', SERIAL, 'shell', 'pidof', PACKAGE], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
     assert result.returncode in (0, 1)
@@ -150,6 +158,8 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         target = ready['target']; assert target['bedrooms'] == 0
         env = {k:v for k,v in os.environ.items() if not k.startswith(('TENANT_', 'MOBILE_', 'STAFF_', 'PRIVATE_RECOVERY_', 'WEB_'))}
         env.update({'NODE_ENV':'development','CI':'1','EXPO_NO_TELEMETRY':'1','TENANT_SLUG':company,'MOBILE_CATALOGUE_MODE':'synthetic-public-pilot-v1','MOBILE_API_ORIGIN':ready['origin'],'MOBILE_ALLOW_LOOPBACK_API':'true','REACT_NATIVE_PACKAGER_HOSTNAME':'127.0.0.1','NODE_OPTIONS':'--dns-result-order=ipv4first'})
+        if CUSTOMER:
+            env['MOBILE_PILOT_CUSTOMER_MODE'] = 'synthetic-mobile-customer-v1'
         if CANDIDATE:
             env['MOBILE_PILOT_BUILD_VARIANT'] = 'owned-debug-v1'
         metro_log = (OUT / (company+'-metro.txt')).open('w', encoding='utf-8')
@@ -257,6 +267,40 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         assert filtered['beds']=='0' and filtered['min']==target['price'] and filtered['max']==target['price']
         capture(company, 'selected')
         checks.append('Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.')
+        if CUSTOMER:
+            tap('Sign in as preview customer A')
+            wait(lambda: account_notice('Signed in as preview customer A.'), 'actual current-pilot customer A activation', 45)
+            tap('Save property')
+            wait(lambda: account_notice('Property saved.'), 'actual favourite save acknowledgement', 45)
+            tap('Continue')
+            checks.append('The current owned native catalogue activated signed preview customer A and saved the exact newly published property through the same SQL service.')
+            tap('Your saved properties')
+            wait(lambda: account_notice('Saved property 1'), 'actual A saved page', 45)
+            capture(company,'account-a-saved')
+            checks.append('Customer A opened the maintained native saved-properties controller and read its saved row from the current catalogue API.')
+            tap('Sign in as preview customer B')
+            wait(lambda: account_notice('Signed in as preview customer B.'), 'actual current-pilot customer B activation', 45)
+            tap('Your saved properties')
+            wait(lambda: account_notice('You have no saved properties.'), 'actual B empty saved page', 45)
+            assert find('Saved property 1') is None
+            capture(company,'account-b-empty')
+            checks.append('Switching to separately signed customer B cleared the former private page and read an empty saved list instead of inheriting customer A data.')
+            tap('Sign in as preview customer A')
+            wait(lambda: account_notice('Signed in as preview customer A.'), 'customer A signed back in', 45)
+            tap('Your saved properties')
+            wait(lambda: account_notice('Saved property 1'), 'A server-saved row retained after account switch', 45)
+            tap('Remove saved property 1')
+            wait(lambda: account_notice('Property removed from saved properties.'), 'actual favourite removal acknowledgement', 45)
+            tap('Continue to saved properties')
+            wait(lambda: account_notice('You have no saved properties.'), 'actual A saved list after removal', 45)
+            capture(company,'account-a-removed')
+            checks.append('Signing back in as A recovered its server-saved row; explicit versioned removal and original receipt settlement produced an empty saved list.')
+            tap('Sign out')
+            wait(lambda: account_notice('Choose a preview customer.'), 'actual native sign-out', 45)
+            assert find('Saved property 1') is None and find('Your saved properties') is None
+            assert rpc(backend,'state')['submittedAttempts'] == 0
+            capture(company,'account-signed-out')
+            checks.append('Explicit sign-out hid account-private saved controls and data without an enquiry or an automatically confirmed viewing; the guest enquiry journey then continued on the same selected public property.')
         tap('Request a viewing')
         tap('I agree to save this fictional enquiry', partial=True)
         tap('Send viewing request')
@@ -383,7 +427,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             filter_trace['retainedMarkerForNextCompany'] = retained_brand_marker
             checks.append('The first company saved a distinctive public filter marker for the next company without clearing installed app data.')
         (OUT/(company+'-filters-process-restart.json')).write_text(json.dumps(filter_trace,indent=2)+'\n',encoding='utf-8')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'customerUiVerified':CUSTOMER,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:

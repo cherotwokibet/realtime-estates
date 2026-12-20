@@ -12,6 +12,7 @@ export async function requestSyntheticCustomerGrant(
   persona: 'a' | 'b',
   caller: AbortSignal,
   transport: typeof fetch,
+  currentPilot = false,
 ): Promise<MobileCustomerGrant | null> {
   if (!/^http:\/\/127\.0\.0\.1:[1-9]\d{0,4}$/.test(apiOrigin) || caller.aborted) return null;
   const url = apiOrigin + '/dev/mobile-customer/session';
@@ -71,7 +72,8 @@ export async function requestSyntheticCustomerGrant(
     const grant = JSON.parse(
       new TextDecoder('utf-8', { fatal: true }).decode(bytes.subarray(0, size)),
     );
-    const expected = '00000000-0000-4000-8000-0000000000' + (persona === 'a' ? '13' : '14');
+    const expected =
+      '00000000-0000-4000-8000-0000000000' + (persona === 'a' ? '13' : currentPilot ? '15' : '14');
     // The session controller validates the complete grant and confirms the signed account.
     return grant?.tenantId === tenantId && grant.customerId === expected ? grant : null;
   } catch {

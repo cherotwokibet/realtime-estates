@@ -12,6 +12,10 @@ import { SyntheticPropertyEnquiry } from './SyntheticPropertyEnquiry';
 import PublishedPhotoGallery from './PublishedPhotoGallery';
 import { loadMobilePilotCatalogue, type MobilePilotConfig } from './pilot-catalogue';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { ReactNode } from 'react';
+import type { MobileCustomerSession } from './customer-session';
+import { PilotCustomerAccount } from './PilotCustomerAccount';
+import { FavouriteDetail } from './ReferenceFavourites';
 import {
   createMobilePilotSearchStore,
   defaultMobilePilotFilters,
@@ -20,6 +24,30 @@ import {
 } from './pilot-search';
 
 export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) {
+  const scope = `${config.tenantSlug}:${config.apiOrigin}:${config.customerMode ?? 'guest'}`;
+  return config.customerMode ? (
+    <PilotCustomerAccount key={scope} config={config}>
+      {(session, controls) => (
+        <PilotCatalogueScreen
+          config={config}
+          customerSession={session}
+          customerControls={controls}
+        />
+      )}
+    </PilotCustomerAccount>
+  ) : (
+    <PilotCatalogueScreen key={scope} config={config} />
+  );
+}
+function PilotCatalogueScreen({
+  config,
+  customerSession,
+  customerControls,
+}: {
+  config: MobilePilotConfig;
+  customerSession?: MobileCustomerSession;
+  customerControls?: ReactNode;
+}) {
   const s = useMemo(
     () => StyleSheet.create(createReferenceCatalogueStyles(getDemoTheme(config.tenantSlug))),
     [config.tenantSlug],
@@ -211,6 +239,7 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
             Synthetic pilot. Listings and enquiries share the web and staff preview. No real stock,
             contact delivery or booking.
           </Text>
+          {customerControls}
           {selected ? (
             <>
               {button(
@@ -269,6 +298,9 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
                 config={config}
                 property={selected}
               />
+              {customerSession && (
+                <FavouriteDetail session={customerSession} listingId={selected.id} styles={s} />
+              )}
               <SyntheticPropertyEnquiry
                 config={config}
                 selected={{ property: selected }}

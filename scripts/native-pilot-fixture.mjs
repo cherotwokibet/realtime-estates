@@ -1,4 +1,5 @@
-/** Guest-only fault bridge over the maintained signed HTTP/SQL synthetic preview. */
+/** Anonymous guest bridge with a separate explicit synthetic customer extension. */
+import { routePilotCustomerRequest } from './native-pilot-customer-bridge.mjs';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
@@ -16,7 +17,17 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
   assert(['realtime-estates', 'sample-homes'].includes(tenantSlug));
   assert(Number.isInteger(port) && port >= 0 && port <= 65535);
   const nativeGallery = options.nativeGallery === true;
-  assert.deepEqual(Object.keys(options).sort(), nativeGallery ? ['imageId', 'nativeGallery'] : []);
+  const customerPilot = options.customerPilot === true;
+  assert.deepEqual(Object.keys(options).sort(), [
+    ...(customerPilot ? ['customerPilot'] : []),
+    ...(nativeGallery ? ['imageId', 'nativeGallery'] : []),
+  ]);
+  if (customerPilot)
+    assert(
+      process.platform === 'linux' &&
+        process.env.GITHUB_ACTIONS === 'true' &&
+        process.env.REALTOR_ANDROID_CUSTOMER_PILOT_MODE === 'synthetic-mobile-customer-v1',
+    );
   if (nativeGallery)
     assert(
       process.platform === 'linux' &&
@@ -29,6 +40,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
     tenantSlug,
     enquiryPreview: 'synthetic-v1',
     enquiryCatalogue: 'synthetic-v1',
+    ...(customerPilot ? { customerPilotMode: 'synthetic-mobile-customer-v1' } : {}),
     ...(nativeGallery
       ? {
           journeyFixture: 'web-admin-pilot-v1',
@@ -90,6 +102,8 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
   };
   const server = createServer(async (request, response) => {
     try {
+      if (customerPilot && (await routePilotCustomerRequest(request, response, preview.origin)))
+        return;
       const raw = request.url ?? '';
       const url = new URL(raw, 'http://127.0.0.1');
       const search = request.method === 'GET' && url.pathname === '/v2/properties/search';

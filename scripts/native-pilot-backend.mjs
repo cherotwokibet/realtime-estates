@@ -11,11 +11,14 @@ assert.equal(process.argv.length, 3);
 const actualGallery =
   process.env.REALTOR_ANDROID_NATIVE_GALLERY_MODE === 'owned-linux-publication-v1';
 assert(process.env.REALTOR_ANDROID_NATIVE_GALLERY_MODE === undefined || actualGallery);
-const fixture = await openNativePilotFixture(
-  process.argv[2],
-  4101,
-  actualGallery ? { nativeGallery: true, imageId: process.env.REALTOR_LINUX_MEDIA_IMAGE_ID } : {},
-);
+const fixture = await openNativePilotFixture(process.argv[2], 4101, {
+  ...(actualGallery
+    ? { nativeGallery: true, imageId: process.env.REALTOR_LINUX_MEDIA_IMAGE_ID }
+    : {}),
+  ...(process.env.REALTOR_ANDROID_CUSTOMER_PILOT_MODE === 'synthetic-mobile-customer-v1'
+    ? { customerPilot: true }
+    : {}),
+});
 console.log(
   JSON.stringify({
     ready: true,
