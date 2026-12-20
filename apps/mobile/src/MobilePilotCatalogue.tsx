@@ -10,11 +10,14 @@ import { CatalogueButton } from './ReferenceCatalogueButton';
 import { createReferenceCatalogueStyles } from './reference-theme';
 import { SyntheticPropertyEnquiry } from './SyntheticPropertyEnquiry';
 import PublishedPhotoGallery from './PublishedPhotoGallery';
-import { loadMobilePilotCatalogue, type MobilePilotConfig } from './pilot-catalogue';
+import {
+  loadMobilePilotCatalogue,
+  readMobilePilotProperty,
+  type MobilePilotConfig,
+} from './pilot-catalogue';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import type { ReactNode } from 'react';
 import type { MobileCustomerSession } from './customer-session';
-import { PilotCustomerAccount } from './PilotCustomerAccount';
+import { PilotCustomerAccount, type PilotAccountControls } from './PilotCustomerAccount';
 import { FavouriteDetail } from './ReferenceFavourites';
 import {
   createMobilePilotSearchStore,
@@ -46,7 +49,7 @@ function PilotCatalogueScreen({
 }: {
   config: MobilePilotConfig;
   customerSession?: MobileCustomerSession;
-  customerControls?: ReactNode;
+  customerControls?: PilotAccountControls;
 }) {
   const s = useMemo(
     () => StyleSheet.create(createReferenceCatalogueStyles(getDemoTheme(config.tenantSlug))),
@@ -75,6 +78,51 @@ function PilotCatalogueScreen({
   const [searchError, setSearchError] = useState('');
   const searchStore = useMemo(() => createMobilePilotSearchStore(AsyncStorage, config), [config]);
   const preferenceAction = useRef(0);
+  const detailRead = useRef<AbortController | null>(null);
+  const [detailPhase, setDetailPhase] = useState<'idle' | 'loading' | 'unavailable'>('idle');
+  useEffect(
+    () =>
+      customerSession?.subscribe(() => {
+        detailRead.current?.abort();
+        detailRead.current = null;
+        setDetailPhase('idle');
+      }),
+    [customerSession],
+  );
+  async function openSavedProperty(id: string) {
+    if (!customerSession || enquiryLocked || !foreground.current) return;
+    const scope = customerSession.snapshot(),
+      revision = customerSession.revision();
+    if (scope.status !== 'ready' || scope.phase !== 'idle') return;
+    detailRead.current?.abort();
+    active.current?.abort();
+    active.current = null;
+    setItems([]);
+    setPhase('idle');
+    const controller = new AbortController();
+    detailRead.current = controller;
+    setSelected(null);
+    setDetailPhase('loading');
+    const result = await readMobilePilotProperty(
+      config,
+      id,
+      controller.signal,
+      expoFetch as unknown as typeof fetch,
+    );
+    if (
+      !mounted.current ||
+      !foreground.current ||
+      controller.signal.aborted ||
+      detailRead.current !== controller ||
+      customerSession.revision() !== revision
+    )
+      return;
+    detailRead.current = null;
+    if (result.status === 'found') {
+      setSelected(result.property);
+      setDetailPhase('idle');
+    } else setDetailPhase('unavailable');
+  }
   function applyFilters(f: MobilePilotFilters) {
     setLocation(f.location);
     setMin(f.min);
@@ -163,6 +211,7 @@ function PilotCatalogueScreen({
     setStorageNotice('Restoring saved search filters…');
     setSearchError('');
     setPhase('idle');
+    setDetailPhase('idle');
     void searchStore.load().then((saved) => {
       if (!alive) return;
       const filters = saved.status === 'ready' ? saved.filters : defaultMobilePilotFilters;
@@ -193,6 +242,9 @@ function PilotCatalogueScreen({
         void load(pending);
       }
       if (state !== 'active') {
+        detailRead.current?.abort();
+        detailRead.current = null;
+        setDetailPhase('idle');
         active.current?.abort();
         active.current = null;
         setItems([]);
@@ -205,6 +257,8 @@ function PilotCatalogueScreen({
       mounted.current = false;
       preferenceAction.current++;
       active.current?.abort();
+      detailRead.current?.abort();
+      detailRead.current = null;
       subscription.remove();
     };
   }, [config, searchStore]);
@@ -239,8 +293,22 @@ function PilotCatalogueScreen({
             Synthetic pilot. Listings and enquiries share the web and staff preview. No real stock,
             contact delivery or booking.
           </Text>
-          {customerControls}
-          {selected ? (
+          {customerControls?.({
+            openProperty: (id) => void openSavedProperty(id),
+            navigationBlocked: enquiryLocked || detailPhase === 'loading',
+          })}
+          {detailPhase === 'loading' ? (
+            <Text accessibilityLiveRegion="polite" style={s.notice}>
+              Checking current saved property…
+            </Text>
+          ) : detailPhase === 'unavailable' ? (
+            <View>
+              <Text accessibilityRole="alert" style={s.error}>
+                This saved property is unavailable right now. Refresh your saved list or try again.
+              </Text>
+              {button('Back to results', () => setDetailPhase('idle'))}
+            </View>
+          ) : selected ? (
             <>
               {button(
                 'Back to results',

@@ -5,6 +5,7 @@ import { createServer } from 'node:http';
 import { routePilotCustomerRequest } from '../../../scripts/native-pilot-customer-bridge.mjs';
 import { startStaffPreview } from './staff-preview.mjs';
 import { CustomerFavouritesClient, RealtorApiClient } from '@realtor/api-client';
+import { readMobilePilotProperty } from '../../mobile/src/pilot-catalogue.ts';
 const mode = 'synthetic-mobile-customer-v1';
 const config = { port: 0, enquiryPreview: 'synthetic-v1', enquiryCatalogue: 'synthetic-v1' };
 test('separate customer bridge forwards only explicit customer routes and retains upstream identity checks', async () => {
@@ -83,6 +84,19 @@ test('current catalogue opt-in binds two real signed customers to the same publi
       const target = (await api.searchPropertiesV2({ purpose: 'rent', period: 'month', beds: '0' }))
         .items[0];
       assert(target);
+      const detailConfig = {
+        mode: 'synthetic-public-pilot-v1',
+        tenantSlug,
+        apiOrigin: p.origin,
+        allowLoopbackHttp: true,
+      };
+      const freshDetail = await readMobilePilotProperty(
+        detailConfig,
+        target.id,
+        new AbortController().signal,
+      );
+      assert.equal(freshDetail.status, 'found');
+      assert.equal(freshDetail.property.id, target.id);
       const grants = [];
       for (const persona of ['a', 'b']) {
         const r = await fetch(p.origin + '/dev/mobile-customer/session', {
@@ -141,6 +155,23 @@ test('current catalogue opt-in binds two real signed customers to the same publi
       );
       assert.equal(removed.saved, false);
       assert.equal((await clients[0].listFavourites(auth[0])).items.length, 0);
+      const staff = { bearerToken: p.enquiryStaff.admin.bearerToken };
+      const current = await api.getStaffListingV2(target.id, staff);
+      await api.controlListingV2(
+        {
+          operationId: randomUUID(),
+          kind: 'set_publication',
+          listingId: target.id,
+          expectedListingVersion: current.version,
+          publicationStatus: 'paused',
+        },
+        staff,
+      );
+      assert.equal(
+        (await readMobilePilotProperty(detailConfig, target.id, new AbortController().signal))
+          .status,
+        'unavailable',
+      );
       for (const headers of [
         { Origin: p.origin },
         { 'Sec-Fetch-Site': 'same-origin' },

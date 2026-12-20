@@ -218,6 +218,13 @@ export function createNativeSavedProperties(
         return Promise.resolve(false);
       return read(page.items[page.items.length - 1]!.listingId, pageNumber + 1);
     },
+    availablePropertyId(listingId: string) {
+      return ready() &&
+        phase === 'ready' &&
+        page?.items.some((item) => item.listingId === listingId && item.available)
+        ? listingId
+        : null;
+    },
     propertyUrl(listingId: string) {
       if (
         !ready() ||

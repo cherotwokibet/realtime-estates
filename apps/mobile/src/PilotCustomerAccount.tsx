@@ -16,12 +16,20 @@ import { FavouriteOperation } from './ReferenceFavourites';
 import { createReferenceCatalogueStyles } from './reference-theme';
 
 /** Explicit synthetic account on the current catalogue origin; credentials remain in memory. */
+export type PilotAccountNavigation = {
+  openProperty: (id: string) => void;
+  navigationBlocked: boolean;
+};
+export type PilotAccountControls = (navigation: PilotAccountNavigation) => ReactNode;
 export function PilotCustomerAccount({
   config,
   children,
 }: {
   config: MobilePilotConfig;
-  children: (session: MobileCustomerSession | undefined, controls: ReactNode) => ReactNode;
+  children: (
+    session: MobileCustomerSession | undefined,
+    controls: PilotAccountControls,
+  ) => ReactNode;
 }) {
   const tenantId = syntheticCustomerCompanyId(config.tenantSlug);
   const session = useMemo(
@@ -104,7 +112,7 @@ export function PilotCustomerAccount({
   const account =
     state.status === 'ready' ? (state.account.customerId.endsWith('13') ? 'A' : 'B') : null;
   const operationPending = state.status === 'ready' && state.phase !== 'idle';
-  const controls = (
+  const controls: PilotAccountControls = ({ openProperty, navigationBlocked }) => (
     <View>
       <Text accessibilityRole="header" style={styles.title}>
         Your account
@@ -160,6 +168,12 @@ export function PilotCustomerAccount({
           {account && showSaved && (
             <NativeSavedProperties
               controller={saved}
+              navigationDisabled={navigationBlocked}
+              openProperty={(id) => {
+                saved.hide();
+                setShowSaved(false);
+                openProperty(id);
+              }}
               close={() => {
                 saved.hide();
                 setShowSaved(false);

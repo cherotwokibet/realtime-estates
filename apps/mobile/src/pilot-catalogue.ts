@@ -74,6 +74,31 @@ export async function loadMobilePilotCatalogue(
   });
   return api.searchPropertiesV2(search, { signal });
 }
+
+/** A fresh anonymous ID-only lookup; never join a private saved row to cached stock. */
+export async function readMobilePilotProperty(
+  config: MobilePilotConfig,
+  id: string,
+  signal: AbortSignal,
+  transport: typeof fetch = fetch,
+): Promise<{ status: 'found'; property: PublicPropertyV2 } | { status: 'unavailable' | 'error' }> {
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(id) ||
+    signal.aborted
+  )
+    return { status: 'error' };
+  try {
+    const page = await loadMobilePilotCatalogue(config, { id, limit: 1 }, signal, transport);
+    if (signal.aborted) return { status: 'error' };
+    if (page.total === 0 && page.items.length === 0) return { status: 'unavailable' };
+    const property = page.items[0];
+    return page.total === 1 && page.items.length === 1 && property?.id === id
+      ? { status: 'found', property }
+      : { status: 'error' };
+  } catch {
+    return { status: 'error' };
+  }
+}
 export function mobilePilotPhotoUrl(
   config: MobilePilotConfig,
   property: PublicPropertyV2,

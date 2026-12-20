@@ -5,9 +5,13 @@ import type { NativeSavedPropertiesController } from './native-saved-properties'
 export function NativeSavedProperties({
   controller,
   close,
+  openProperty,
+  navigationDisabled = false,
 }: {
   controller: NativeSavedPropertiesController;
   close: () => void;
+  openProperty?: (id: string) => void;
+  navigationDisabled?: boolean;
 }) {
   const revision = useSyncExternalStore(
     controller.subscribe,
@@ -29,6 +33,12 @@ export function NativeSavedProperties({
   );
   const open = (id: string) => {
     if (controller.revision() !== revision) return;
+    if (navigationDisabled) return;
+    if (openProperty) {
+      const current = controller.availablePropertyId(id);
+      if (current) openProperty(current);
+      return;
+    }
     const url = controller.propertyUrl(id);
     if (!url) return;
     setOpenError(null);
@@ -117,13 +127,15 @@ export function NativeSavedProperties({
                     Saved property {(state.pageNumber - 1) * 20 + index + 1}
                   </Text>
                   {!item.available && <Text>This property is no longer available.</Text>}
-                  {item.available && !controller.propertyUrl(item.listingId) && (
+                  {item.available && !openProperty && !controller.propertyUrl(item.listingId) && (
                     <Text>Property details are unavailable right now.</Text>
                   )}
                   {item.available &&
-                    controller.propertyUrl(item.listingId) &&
-                    button('View property ' + ((state.pageNumber - 1) * 20 + index + 1), () =>
-                      open(item.listingId),
+                    (openProperty || controller.propertyUrl(item.listingId)) &&
+                    button(
+                      'View property ' + ((state.pageNumber - 1) * 20 + index + 1),
+                      () => open(item.listingId),
+                      navigationDisabled,
                     )}
                   {state.removalEnabled &&
                     button(

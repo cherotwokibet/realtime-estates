@@ -1,0 +1,25 @@
+{
+  "checkpoint": 576,
+  "scope": "Local pure source/controller and actual current SQL HTTP checks; new native steps not run",
+  "observedDateEAT": "2026-12-21",
+  "pureSourceAndController": {
+    "passed": 14,
+    "failed": 0,
+    "command": "node --test --test-concurrency=1 apps/mobile/tests/pilot-saved-detail.test.mjs apps/mobile/tests/native-saved-properties.test.mjs"
+  },
+  "signedCurrentCatalogueHttp": {
+    "passed": 3,
+    "failed": 0,
+    "command": "node --test --test-concurrency=1 apps/api/dev/pilot-customer.test.mjs",
+    "additionalProof": "Both companies read the exact current public property through the mobile ID-only helper, then a real signed staff pause makes that fresh helper return unavailable."
+  },
+  "initialLocalFixtureFailures": [
+    "The fresh-detail mock initially asserted an unsent default sort, a string amount instead of the SDK's number, and fewer than four reviewed photos; corrected the fixture/expectations, retaining existing response validation.",
+    "The HTTP pause test initially passed the whole staff descriptor to a strict SDK request-options argument; corrected to its existing bearerToken field only."
+  ],
+  "nativeSavedDetailVerified": false,
+  "activeAccountNativeBackgroundVerified": false,
+  "realCredentialExpiryNativeVerified": false,
+  "localCompiledUiRun": false,
+  "taskAcceptanceChanged": false
+}

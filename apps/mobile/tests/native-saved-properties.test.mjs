@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMobileCustomerSession } from '../dist/tests/src/customer-session.js';
-import { createNativeSavedProperties } from '../dist/tests/src/native-saved-properties.js';
+import { createMobileCustomerSession } from '../src/customer-session.ts';
+import { createNativeSavedProperties } from '../src/native-saved-properties.ts';
 import { readNativeFirebaseConfig } from '../dist/tests/src/native-firebase-config.js';
 const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const token = 'synthetic.private.signature';
@@ -145,15 +145,22 @@ test('property navigation is current-page available-only and contains no auth, s
     'https://properties.synthetic.invalid/properties/' + id(200),
   );
   assert.equal(f.controller.propertyUrl(id(201)), null);
+  assert.equal(f.controller.availablePropertyId(id(200)), id(200));
+  assert.equal(f.controller.availablePropertyId(id(201)), null);
+  assert.equal(f.controller.availablePropertyId(id(999)), null);
   assert.equal(f.controller.propertyUrl(id(999)), null);
   assert.equal(f.controller.propertyUrl(id(200) + '?token=' + token), null);
   f.controller.hide();
   assert.equal(f.controller.propertyUrl(id(200)), null);
+  assert.equal(f.controller.availablePropertyId(id(200)), null);
   assert.equal(f.controller.snapshot().page, null);
   const noLinks = fixture(t, () => json(page()), { links: false });
   await noLinks.login();
   await noLinks.controller.first();
   assert.equal(noLinks.controller.propertyUrl(id(200)), null);
+  assert.equal(noLinks.controller.availablePropertyId(id(200)), id(200));
+  noLinks.session.clear();
+  assert.equal(noLinks.controller.availablePropertyId(id(200)), null);
 });
 test('trusted public link configuration rejects accessors, credentials, paths and foreign schemes', () => {
   const config = {

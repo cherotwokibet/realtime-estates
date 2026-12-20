@@ -278,6 +278,30 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             wait(lambda: account_notice('Saved property 1'), 'actual A saved page', 45)
             capture(company,'account-a-saved')
             checks.append('Customer A opened the maintained native saved-properties controller and read its saved row from the current catalogue API.')
+            tap('View property 1')
+            wait(lambda: rpc(backend,'state')['lastSearch'].get('id') == target['id'] and account_notice(target['title']), 'fresh saved public property opened', 45)
+            detail_query=rpc(backend,'state')['lastSearch']
+            assert detail_query['limit']=='1' and detail_query['offset']=='0' and all(k not in detail_query for k in ['min','max','beds','purpose','period'])
+            if target['actualGallery']:
+                wait(lambda: len(rpc(backend,'state')['photoReads']) == 6, 'new public image after explicit saved detail opening', 45)
+                detail_photos=rpc(backend,'state')['photoReads']
+                assert detail_photos[-1]['status']==200 and detail_photos[-1]['sha256']==detail_photos[0]['sha256']
+            capture(company,'account-saved-detail')
+            checks.append('Opening the saved row dispatched a fresh anonymous ID-only public query for that exact current listing, then rendered current details and the corresponding real public image rather than joining cached search stock.')
+            tap('Your saved properties')
+            wait(lambda: account_notice('Saved property 1'), 'saved private page before account background', 45)
+            account_tasks=resumed_project_tasks(); assert len(account_tasks)==1
+            account_task=next(iter(account_tasks)); account_pid=package_pid()
+            adb('shell','input','keyevent','KEYCODE_HOME')
+            wait(lambda: len(resumed_project_tasks())==0,'active account background',15)
+            adb('shell','am','task','focus',account_task)
+            wait(lambda: resumed_project_tasks()=={account_task},'same active account task resumed',15)
+            assert package_pid()==account_pid
+            wait(lambda: account_notice('Signed in as preview customer A.'),'active account restored after background',45)
+            assert find('Saved property 1') is None
+            capture(company,'account-background-return')
+            (OUT/(company+'-account-task-resume.json')).write_text(json.dumps({'taskId':account_task,'processId':account_pid,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'privateSavedPageHidden':True})+'\n',encoding='utf-8')
+            checks.append('HOME and same-task/process resume preserved the still-valid account while hiding and clearing the private saved page; no stale saved row remained displayed.')
             tap('Sign in as preview customer B')
             wait(lambda: account_notice('Signed in as preview customer B.'), 'actual current-pilot customer B activation', 45)
             tap('Your saved properties')
@@ -301,6 +325,16 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             assert rpc(backend,'state')['submittedAttempts'] == 0
             capture(company,'account-signed-out')
             checks.append('Explicit sign-out hid account-private saved controls and data without an enquiry or an automatically confirmed viewing; the guest enquiry journey then continued on the same selected public property.')
+            tap('Sign in as preview customer A')
+            wait(lambda: account_notice('Signed in as preview customer A.'),'fresh account for real credential expiry',45)
+            tap('Your saved properties')
+            wait(lambda: account_notice('You have no saved properties.'),'private page before real credential expiry',45)
+            expiry_started=time.monotonic()
+            wait(lambda: account_notice('Choose a preview customer.'),'real short credential expired and private page hidden',150)
+            assert find('Your saved properties') is None and find('Saved property 1') is None
+            capture(company,'account-expired')
+            (OUT/(company+'-account-expiry.json')).write_text(json.dumps({'actualCredentialExpiryUiVerified':True,'waitObservedSeconds':time.monotonic()-expiry_started,'privateSavedPageHidden':True,'deviceOrServerClockChanged':False})+'\n',encoding='utf-8')
+            checks.append('The actual short-lived signed account expired while its private saved page was open; the native UI returned to signed-out controls and hid private rows without changing any device/server clock.')
         tap('Request a viewing')
         tap('I agree to save this fictional enquiry', partial=True)
         tap('Send viewing request')
@@ -427,7 +461,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             filter_trace['retainedMarkerForNextCompany'] = retained_brand_marker
             checks.append('The first company saved a distinctive public filter marker for the next company without clearing installed app data.')
         (OUT/(company+'-filters-process-restart.json')).write_text(json.dumps(filter_trace,indent=2)+'\n',encoding='utf-8')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'customerUiVerified':CUSTOMER,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'customerUiVerified':CUSTOMER,'savedDetailNavigationVerified':CUSTOMER,'activeAccountLifecycleVerified':CUSTOMER,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:

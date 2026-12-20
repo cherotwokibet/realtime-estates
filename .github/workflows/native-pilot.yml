@@ -56,7 +56,7 @@ jobs:
       - name: Verify bounded connected gallery bytes and refusals
         run: node --test --test-concurrency=1 apps/mobile/tests/pilot-photos.test.mjs
       - name: Verify public filter persistence and existing ordered storage
-        run: node --test --test-concurrency=1 apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs
+        run: node --test --test-concurrency=1 apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs apps/mobile/tests/pilot-saved-detail.test.mjs apps/mobile/tests/native-saved-properties.test.mjs
       - name: Verify signed current-catalogue customer account and favourites isolation
         run: node --test --test-concurrency=1 apps/api/dev/pilot-customer.test.mjs
       - name: Verify both real gallery backends before starting Android
