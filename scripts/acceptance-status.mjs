@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  nativeFilters573: {
+    path: 'docs/evidence/2026-12-20-recovery573.json',
+    counts: null,
+    commit: '3ce2ed1b21aa5b614c0c1ac231d7730af93c22b7',
+    observedDate: '2026-12-20',
+    environment:
+      'Both maintained Android36/x86_64 Expo Go companies passed public filter restore and clear through four actual owned-app process restarts. Exact KES20,000.01/studio0 restored before real startup reads; cleared criteria remained absent after another process replacement. Same installed app retained Realtime marker while Sample refused inheritance without clearing app data. The actual gallery, original enquiry/background recovery and publication-pause journeys also passed:28 native groups/29 PNG-XML/eight public WebP files. Original ZIP/hash/process/query traces independently verified; all8 exact-source Foundation jobs passed. No unconfirmed private-write app-kill recovery, updated owned APK, physical/iOS/offline/production/provider/operator acceptance;59/97 and all14 launch gates remain open.',
+  },
   nativeGallery572: {
     path: 'docs/evidence/2026-12-20-recovery572.json',
     counts: null,
@@ -2389,6 +2397,7 @@ const reviewed = [
     14,
     'partial',
     [
+      'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
@@ -2519,6 +2528,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
@@ -2546,6 +2556,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
@@ -2565,6 +2576,7 @@ const reviewed = [
     29,
     'partial',
     [
+      'nativeFilters573',
       'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
