@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import sharp from 'sharp';
-import { loadMobilePhoto } from '../dist/tests/src/published-photos.js';
-import { resolveMobileReferenceConfig } from '../dist/tests/src/reference-catalogue.js';
-import { mobileWebpDataUri } from '../dist/tests/src/image-data-uri.js';
+import { loadMobilePhoto } from '../src/published-photos.ts';
+import { resolveMobileReferenceConfig } from '../src/reference-catalogue.ts';
+import { mobileWebpDataUri } from '../src/image-data-uri.ts';
 const id = (n) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const bytes = await sharp({
   create: { width: 320, height: 240, channels: 3, background: '#248ba3' },
