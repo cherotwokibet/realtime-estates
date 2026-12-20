@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  nativeGallery572: {
+    path: 'docs/evidence/2026-12-20-recovery572.json',
+    counts: null,
+    commit: '333b7b8b9614d93735397423112b5d5e9d9f97ae',
+    observedDate: '2026-12-20',
+    environment:
+      'Both actual Android36/x86_64 Expo Go consumers opened a newly created, ordinarily uploaded/converted/attached/reviewed publication at exact KES20,000.01/studio0. Four current anonymous WebP responses per company decoded through native Image onLoad; next/previous navigation retained matching original bytes, then enquiry lost-reply/background/original recovery, signed pause/photo404, new-enquiry refusal and search omission passed.20 native groups/22 screenshots/eight public WebPs are independently hash-verified against signed HTTP proof and decoded originals. Separate owned Linux codec/resource/deadline and both-company signed public-photo pipelines passed. All8 Foundation jobs passed on earlier436 source; explicit accessibility-role and fixture corrections are identified separately. No updated owned APK, staff creation-screen, physical/iOS/offline/production/provider/operator acceptance;59/97/all14 gates remain open and billing disabled.',
+  },
   nativeGallery571: {
     path: 'docs/evidence/2026-12-20-recovery571.json',
     counts: null,
@@ -2381,6 +2389,7 @@ const reviewed = [
     14,
     'partial',
     [
+      'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
       'ownedAndroid569',
@@ -2510,6 +2519,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
       'ownedAndroid569',
@@ -2536,6 +2546,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
       'ownedAndroid569',
@@ -2554,6 +2565,7 @@ const reviewed = [
     29,
     'partial',
     [
+      'nativeGallery572',
       'nativeGallery571',
       'nativePause570',
       'domain212',

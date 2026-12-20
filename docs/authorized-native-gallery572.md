@@ -1,0 +1,22 @@
+# Real publication photos on Android
+
+20 December 2026 EAT. Boniface with Codex. Synthetic data only.
+
+Both configured companies now pass the actual connected Android gallery journey. An ordinary agent creates a new studio, uploads four PNGs, converts and attaches them, then an administrator approves the publication. The consumer searches for its exact KES20,000.01 price and zero bedrooms, opens the new property, and displays all four current public images. Native Image onLoad, next/previous controls, original response bytes and real screenshots are retained.
+
+The same journey creates one enquiry under a deliberately dropped successful reply, backgrounds and resumes the same task/process, pauses publication through the signed staff API, recovers the original receipt, refuses a fresh stale-screen enquiry and omits the paused listing from a new search. New public photo reads also receive404 after pause. No automatically confirmed viewing or duplicate enquiry is created.
+
+| Company      | Actual first photo                                                           | Actual fourth photo                                                          | Original receipt                                                     |
+| ------------ | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Realtime     | [Android screen](evidence/native572-verified-realtime-estates-gallery-1.png) | [Android screen](evidence/native572-verified-realtime-estates-gallery-4.png) | [Receipt](evidence/native572-verified-realtime-estates-received.png) |
+| Sample Homes | [Android screen](evidence/native572-verified-sample-homes-gallery-1.png)     | [Android screen](evidence/native572-verified-sample-homes-gallery-4.png)     | [Receipt](evidence/native572-verified-sample-homes-received.png)     |
+
+[Formal native evidence](evidence/2026-12-20-recovery572.json) verifies twenty native groups, twenty-two PNG/XML captures and eight exact public WebP files from source333b7b8b9614d93735397423112b5d5e9d9f97ae, actual [Android run50629829693](https://github.com/cherotwokibet/realtime-estates/actions/runs/50629829693). Both real backend preflights passed before Android started. The images are synthetic patterns; no vendor/client image rights are assumed.
+
+[Independent signed HTTP evidence](evidence/2026-12-20-linux572-http.json) records eight locally decoded original public responses after real upload, conversion, attachment and approval, mobile-adapter byte identity and signed pause refusal. The additive Linux worker uses an immutable official Node image, no network, read-only root/source, non-root UID/GID, no capabilities/new privileges,256MiB memory+swap, one CPU,32 kernel tasks including threads and a10second native deadline. Observed container settings and stopped PID0 are checked. This is a separate owned-CI profile; it does not claim the Windows supervisor's one-process policy or production suitability. Windows parsing, worker and floor-plan constraints remain in place; private media seals are neither copied nor fabricated.
+
+The first native attempt failed before UI because the fixture omitted the existing combined media/enquiry opt-in. Its original log/archive remain. The next run was deliberately superseded after code inspection showed the real-media profile starts with no fabricated published catalogue; creation now precedes target selection. The final genuine run passed. These fixture corrections do not add a product-defect fix count.
+
+All eight Foundation jobs passed on earlier source4368af12/run50628925301. The final source separately adds explicit image accessibility semantics and corrects/preflights the fixture. Exact integrated-source checks must be reported from their own runs.
+
+The verified runtime is Expo Go57.0.9/React Native0.86.3 on an owned Android36/x86_64 emulator. Current owned APK downloads remain the separately verified checkpoint569 builds. Updated APKs, staff creation-screen operation, physical devices, iOS, offline/production releases and hosted provider/operator acceptance remain open. Accepted tasks remain59/97; all14 launch gates remain open. Billing stays disabled and KES10,000 remains the total monthly client price. Preserve the old474 preview, vendor resources and live service until verified replacement and approved cutover.
