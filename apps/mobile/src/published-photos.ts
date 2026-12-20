@@ -1,9 +1,11 @@
 import { RealtorApiClient, type PublicPhoto } from '@realtor/api-client';
 import type { MobileReferenceConfig } from './reference-catalogue.ts';
+import { readMobilePilotConfig, type MobilePilotConfig } from './pilot-catalogue.ts';
 import { mobileWebpDataUri } from './image-data-uri.ts';
 export type MobilePhotoResult =
   | Readonly<{ status: 'off' | 'empty' | 'unavailable' }>
   | Readonly<{ status: 'ready'; uri: string; alt: string; index: number; count: number }>;
+export type MobilePhotoConfig = MobileReferenceConfig | MobilePilotConfig;
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
   id = new RegExp('^' + uuid + '$'),
   key = new RegExp('^synthetic/(' + uuid + ')/(' + uuid + ')/(' + uuid + ')[.]webp$');
@@ -18,13 +20,18 @@ const own = (v: object, k: string) => {
  * This is not an independent client hash verification (public photo descriptors omit hashes).
  */
 export async function loadMobilePhoto(
-  config: MobileReferenceConfig,
+  config: MobilePhotoConfig,
   property: { id: string; revision: number; photos: readonly PublicPhoto[] },
   index: number,
   caller: AbortSignal,
   transport: typeof fetch = fetch,
 ): Promise<MobilePhotoResult> {
-  if (config.mode !== 'synthetic-reference-public-v1' || config.photoMode === undefined)
+  if (
+    config.mode !== 'synthetic-reference-public-v1' &&
+    config.mode !== 'synthetic-public-pilot-v1'
+  )
+    return Object.freeze({ status: 'off' });
+  if (config.mode === 'synthetic-reference-public-v1' && config.photoMode === undefined)
     return Object.freeze({ status: 'off' });
   const controller = new AbortController(),
     signal = AbortSignal.any([caller, controller.signal]);
@@ -33,7 +40,22 @@ export async function loadMobilePhoto(
     abort = () => {},
     finished = false;
   try {
-    if (config.photoMode !== 'synthetic-native-v1' || signal.aborted) throw Error();
+    if (signal.aborted) throw Error();
+    if (config.mode === 'synthetic-reference-public-v1') {
+      if (config.photoMode !== 'synthetic-native-v1') throw Error();
+    } else {
+      // The connected pilot already loads photos, but must use the same bounded
+      // anonymous byte reader. Preserve its development-only loopback boundary.
+      readMobilePilotConfig(
+        {
+          mode: config.mode,
+          apiOrigin: config.apiOrigin,
+          allowLoopbackHttp: config.allowLoopbackHttp,
+        },
+        config.tenantSlug,
+        true,
+      );
+    }
     const listing = own(property, 'id'),
       revision = own(property, 'revision'),
       photos = own(property, 'photos');

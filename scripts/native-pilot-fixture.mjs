@@ -29,6 +29,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
   const searches = [];
   const searchResults = [];
   const refusedEnquiries = [];
+  const refusedPhotoRequests = [];
   let originalBody;
   const page = await api.searchPropertiesV2({ purpose: 'rent', period: 'month', beds: '0' });
   assert(page.items.length);
@@ -46,6 +47,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
     title: target.title,
     price: `${amount / 100n}.${String(amount % 100n).padStart(2, '0')}`,
     bedrooms: target.bedrooms,
+    photoCount: target.photos.length,
   };
   const server = createServer(async (request, response) => {
     try {
@@ -60,6 +62,13 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
         request.headers.authorization ||
         !(search || enquiry)
       ) {
+        if (
+          request.method === 'GET' &&
+          /^\/v2\/public\/listings\/[^/]+\/revisions\/[^/]+\/photos\/[^/]+\/[^/]+\.webp$/.test(
+            url.pathname,
+          )
+        )
+          refusedPhotoRequests.push(url.pathname);
         response.writeHead(403, {
           'Content-Type': 'application/json',
           'Cache-Control': 'no-store',
@@ -180,6 +189,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
         lastSearchResultIds: searchResults.at(-1) ?? null,
         publicationStatus: (await api.getStaffListingV2(target.id, admin)).publicationStatus,
         refusedEnquiryStatuses: [...refusedEnquiries],
+        refusedPhotoRequests: [...refusedPhotoRequests],
         addedNativeEnquiries: (await nativeEnquiryCount()) - initialNativeEnquiries,
       };
     },

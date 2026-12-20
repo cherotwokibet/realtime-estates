@@ -1,15 +1,19 @@
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { fetch as expoFetch } from 'expo/fetch';
-import type { MobileReferenceConfig, MobileReferenceItem } from './reference-catalogue';
-import { loadMobilePhoto, type MobilePhotoResult } from './published-photos';
+import type { MobileReferenceItem } from './reference-catalogue';
+import {
+  loadMobilePhoto,
+  type MobilePhotoResult,
+  type MobilePhotoConfig,
+} from './published-photos';
 /** One visible owned-byte image. No external Image URL or persistent cache. */
 export default function PublishedPhotoGallery({
   config,
   property,
 }: {
-  config: MobileReferenceConfig;
-  property: MobileReferenceItem['property'];
+  config: MobilePhotoConfig;
+  property: Pick<MobileReferenceItem['property'], 'id' | 'revision' | 'photos'>;
 }) {
   const [index, setIndex] = useState(0),
     [state, setState] = useState<{ key: string; result: MobilePhotoResult } | null>(null);

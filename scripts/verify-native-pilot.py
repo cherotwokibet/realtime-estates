@@ -183,6 +183,17 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         tap('Search published homes')
         tap('View '+target['title'])
         wait(lambda: find(target['title']) is not None, 'selected current publication')
+        assert target['photoCount'] > 0, 'The native metadata-only gallery must have a real descriptor.'
+        def gallery_feedback():
+            if find('Property photo unavailable.', partial=True) is not None:
+                return True
+            scroll()
+            return False
+        wait(gallery_feedback, 'explicit unavailable photo feedback', 45)
+        gallery_state = rpc(backend, 'state')
+        assert len(gallery_state['refusedPhotoRequests']) == 1, 'One bounded photo request, no automatic retry.'
+        capture(company, 'gallery-unavailable')
+        checks.append('A refused metadata-only photo displays explicit native unavailable feedback after one anonymous request; no image-byte success is claimed.')
         filtered=rpc(backend,'state')['lastSearch']
         assert filtered['beds']=='0' and filtered['min']==target['price'] and filtered['max']==target['price']
         capture(company, 'selected')

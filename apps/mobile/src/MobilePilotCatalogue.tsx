@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Image, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetch as expoFetch } from 'expo/fetch';
 import { type PublicPropertyV2, type PublicSearchInput } from '@realtor/api-client';
@@ -9,11 +9,8 @@ import { KeyboardForm } from './KeyboardForm';
 import { CatalogueButton } from './ReferenceCatalogueButton';
 import { createReferenceCatalogueStyles } from './reference-theme';
 import { SyntheticPropertyEnquiry } from './SyntheticPropertyEnquiry';
-import {
-  loadMobilePilotCatalogue,
-  mobilePilotPhotoUrl,
-  type MobilePilotConfig,
-} from './pilot-catalogue';
+import PublishedPhotoGallery from './PublishedPhotoGallery';
+import { loadMobilePilotCatalogue, type MobilePilotConfig } from './pilot-catalogue';
 
 export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) {
   const s = useMemo(
@@ -166,18 +163,11 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
                   {charge.timing === 'one_off' ? 'Once' : 'Per rental period'}
                 </Text>
               ))}
-              {selected.photos.map((photo, index) => {
-                const uri = mobilePilotPhotoUrl(config, selected, index);
-                return uri ? (
-                  <Image
-                    key={photo.key}
-                    accessibilityLabel={photo.alt}
-                    source={{ uri }}
-                    style={{ width: '100%', height: 220, marginVertical: 8 }}
-                    resizeMode="contain"
-                  />
-                ) : null;
-              })}
+              <PublishedPhotoGallery
+                key={`${selected.id}:${selected.revision}`}
+                config={config}
+                property={selected}
+              />
               <SyntheticPropertyEnquiry
                 config={config}
                 selected={{ property: selected }}
