@@ -38,6 +38,8 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build:packages
+      - name: Typecheck the maintained mobile UI before building the APK
+        run: npm run typecheck --workspace=@realtor/mobile
       - name: Build explicit owned debug candidate
         shell: bash
         run: |

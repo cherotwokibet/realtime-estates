@@ -153,7 +153,7 @@ export function PilotCustomerAccount({
               'Your saved properties',
               () => {
                 setShowSaved(true);
-                void saved.open();
+                void saved.first();
               },
               operationPending,
             )}

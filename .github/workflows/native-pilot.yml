@@ -41,6 +41,8 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build:packages && npm run build --workspace=@realtor/api
+      - name: Typecheck the maintained mobile UI before starting Android
+        run: npm run typecheck --workspace=@realtor/mobile
       - name: Resolve official immutable Linux photo worker image
         shell: bash
         run: |
