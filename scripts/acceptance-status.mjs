@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  nativeGallery571: {
+    path: 'docs/evidence/2026-12-20-recovery571.json',
+    counts: null,
+    commit: '67179b679113fa3289aa22b83e3068d768e5f2ba',
+    observedDate: '2026-12-20',
+    environment:
+      'Connected pilot now uses one bounded anonymous photo reader with loading/empty/unavailable feedback and previous/next controls. Both actual Android36/x86_64 Expo Go screens displayed unavailable feedback after one refused metadata-only photo request, then preserved the original enquiry/pause journey.18 native groups/14 genuine screenshots and10 local source tests passed, including existing reference-mode framing/limit/cancellation checks. No successful native gallery bytes, newly created listing, updated owned APK, physical/iOS/offline/production/provider/operator acceptance is claimed.59/97 and all14 gates remain open; billing disabled.',
+  },
   nativePause570: {
     path: 'docs/evidence/2026-12-20-recovery570.json',
     counts: null,
@@ -2372,7 +2380,15 @@ const reviewed = [
   [
     14,
     'partial',
-    ['nativePause570', 'ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'domain212'],
+    [
+      'nativeGallery571',
+      'nativePause570',
+      'ownedAndroid569',
+      'nativePilot568',
+      'search210',
+      'api212',
+      'domain212',
+    ],
     'Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified. Studio0 selection additionally passed through both actual Android guest screens.',
     'Other native room boundaries and all create/edit/import routes still need the complete matrix.',
     'Verify retained numeric room data through normalized authoring/import and native journeys.',
@@ -2494,6 +2510,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'nativeGallery571',
       'nativePause570',
       'ownedAndroid569',
       'nativePilot568',
@@ -2519,6 +2536,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'nativeGallery571',
       'nativePause570',
       'ownedAndroid569',
       'nativePilot568',
@@ -2536,6 +2554,7 @@ const reviewed = [
     29,
     'partial',
     [
+      'nativeGallery571',
       'nativePause570',
       'domain212',
       'api217',
