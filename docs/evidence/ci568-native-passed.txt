@@ -1,0 +1,566 @@
+﻿2026-12-19T23:18:22.9125802Z Current runner version: '2.338.2'
+2026-12-19T23:18:22.9144536Z ##[group]Runner Image Provisioner
+2026-12-19T23:18:22.9145175Z Hosted Compute Agent
+2026-12-19T23:18:22.9145619Z Version: 20261111.635
+2026-12-19T23:18:22.9146123Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-19T23:18:22.9146630Z Build Date: 2026-11-11T01:49:01Z
+2026-12-19T23:18:22.9147129Z Worker ID: {ab3db2a9-34c3-4f15-ae3b-d2944b332d5a}
+2026-12-19T23:18:22.9147626Z Region: us-west-2
+2026-12-19T23:18:22.9148010Z Cloud: AWS
+2026-12-19T23:18:22.9148398Z ##[endgroup]
+2026-12-19T23:18:22.9149334Z ##[group]Operating System
+2026-12-19T23:18:22.9149800Z Ubuntu
+2026-12-19T23:18:22.9150162Z 24.04.5
+2026-12-19T23:18:22.9150544Z LTS
+2026-12-19T23:18:22.9151001Z ##[endgroup]
+2026-12-19T23:18:22.9151435Z ##[group]Runner Image
+2026-12-19T23:18:22.9151920Z Image: ubuntu-24.04
+2026-12-19T23:18:22.9152568Z Version: 20261129.29.1
+2026-12-19T23:18:22.9153517Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-19T23:18:22.9154587Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-19T23:18:22.9155266Z ##[endgroup]
+2026-12-19T23:18:22.9156018Z ##[group]GITHUB_TOKEN Permissions
+2026-12-19T23:18:22.9157698Z Contents: read
+2026-12-19T23:18:22.9158094Z Metadata: read
+2026-12-19T23:18:22.9158698Z ##[endgroup]
+2026-12-19T23:18:22.9160229Z Secret source: Actions
+2026-12-19T23:18:22.9160869Z Cache mode: write
+2026-12-19T23:18:22.9161367Z Prepare workflow directory
+2026-12-19T23:18:22.9427908Z Prepare all required actions
+2026-12-19T23:18:22.9491373Z Getting action download info
+2026-12-19T23:18:23.3883586Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-19T23:18:24.1963606Z Download action repository 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1' (SHA:949feb2413d6458794dcd2491c4babbbce0c15c1)
+2026-12-19T23:18:24.3538577Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-19T23:18:24.6417299Z Complete job name: native-pilot
+2026-12-19T23:18:24.7060405Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-19T23:18:24.7061238Z with:
+2026-12-19T23:18:24.7061549Z   persist-credentials: false
+2026-12-19T23:18:24.7062294Z   repository: cherotwokibet/realtime-estates
+2026-12-19T23:18:24.7067895Z   token: ***
+2026-12-19T23:18:24.7068244Z   ssh-strict: true
+2026-12-19T23:18:24.7068570Z   ssh-user: git
+2026-12-19T23:18:24.7068866Z   clean: true
+2026-12-19T23:18:24.7069223Z   sparse-checkout-cone-mode: true
+2026-12-19T23:18:24.7069640Z   fetch-depth: 1
+2026-12-19T23:18:24.7069981Z   fetch-tags: false
+2026-12-19T23:18:24.7070388Z   show-progress: true
+2026-12-19T23:18:24.7070743Z   lfs: false
+2026-12-19T23:18:24.7071074Z   submodules: false
+2026-12-19T23:18:24.7071416Z   set-safe-directory: true
+2026-12-19T23:18:24.7071851Z   allow-unsafe-pr-checkout: false
+2026-12-19T23:18:24.7072701Z env:
+2026-12-19T23:18:24.7073120Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:18:24.7073781Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:18:24.7074135Z ##[endgroup]
+2026-12-19T23:18:27.0330971Z Syncing repository: cherotwokibet/realtime-estates
+2026-12-19T23:18:27.0332540Z ##[group]Getting Git version info
+2026-12-19T23:18:27.0333015Z Working directory is '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-19T23:18:27.0333681Z [command]/usr/bin/git version
+2026-12-19T23:18:27.1940323Z git version 2.56.1
+2026-12-19T23:18:27.1955054Z ##[endgroup]
+2026-12-19T23:18:27.1963334Z Temporarily overriding HOME='/home/runner/work/_temp/056cae02-3abb-4926-abe6-4068ea32d057' before making global git config changes
+2026-12-19T23:18:27.1964353Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T23:18:27.1967347Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-19T23:18:27.2436947Z Deleting the contents of '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-19T23:18:27.2439247Z ##[group]Determining repository object format
+2026-12-19T23:18:27.2440552Z ##[endgroup]
+2026-12-19T23:18:27.2441431Z ##[group]Initializing the repository
+2026-12-19T23:18:27.2444302Z [command]/usr/bin/git init /home/runner/work/realtime-estates/realtime-estates
+2026-12-19T23:18:27.3889612Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-19T23:18:27.3890519Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-19T23:18:27.3891082Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-19T23:18:27.3891499Z hint: call:
+2026-12-19T23:18:27.3891742Z hint:
+2026-12-19T23:18:27.3892311Z hint: 	git config --global init.defaultBranch <name>
+2026-12-19T23:18:27.3892689Z hint:
+2026-12-19T23:18:27.3893084Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-19T23:18:27.3893636Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-19T23:18:27.3893986Z hint:
+2026-12-19T23:18:27.3894234Z hint: 	git branch -m <name>
+2026-12-19T23:18:27.3894554Z hint:
+2026-12-19T23:18:27.3894889Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-19T23:18:27.3911377Z Initialized empty Git repository in /home/runner/work/realtime-estates/realtime-estates/.git/
+2026-12-19T23:18:27.3921490Z [command]/usr/bin/git remote add origin https://github.com/cherotwokibet/realtime-estates
+2026-12-19T23:18:27.3968399Z ##[endgroup]
+2026-12-19T23:18:27.3969268Z ##[group]Disabling automatic garbage collection
+2026-12-19T23:18:27.3971794Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-19T23:18:27.3997752Z ##[endgroup]
+2026-12-19T23:18:27.3998272Z ##[group]Setting up auth
+2026-12-19T23:18:27.3998600Z Removing SSH command configuration
+2026-12-19T23:18:27.4002003Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T23:18:27.4033415Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T23:18:27.6956833Z Removing HTTP extra header
+2026-12-19T23:18:27.6961843Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T23:18:27.6990069Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T23:18:27.7142464Z Removing includeIf entries pointing to credentials config files
+2026-12-19T23:18:27.7146520Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T23:18:27.7173247Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T23:18:27.7327921Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-19T23:18:27.7350772Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path /home/runner/work/_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:27.7373408Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:27.7394865Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:27.7417498Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:27.7437368Z ##[endgroup]
+2026-12-19T23:18:27.7437807Z ##[group]Fetching the repository
+2026-12-19T23:18:27.7443786Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +b3cd3a8f16353d3d44a8909ff033d19e946157e0:refs/remotes/origin/native-pilot568-screen
+2026-12-19T23:18:30.4042859Z From https://github.com/cherotwokibet/realtime-estates
+2026-12-19T23:18:30.4043512Z  * [new ref]         b3cd3a8f16353d3d44a8909ff033d19e946157e0 -> origin/native-pilot568-screen
+2026-12-19T23:18:30.4051986Z [command]/usr/bin/git branch --list --remote origin/native-pilot568-screen
+2026-12-19T23:18:30.4089987Z   origin/native-pilot568-screen
+2026-12-19T23:18:30.4106960Z [command]/usr/bin/git rev-parse refs/remotes/origin/native-pilot568-screen
+2026-12-19T23:18:30.4120643Z b3cd3a8f16353d3d44a8909ff033d19e946157e0
+2026-12-19T23:18:30.4123553Z ##[endgroup]
+2026-12-19T23:18:30.4124120Z ##[group]Determining the checkout info
+2026-12-19T23:18:30.4124654Z ##[endgroup]
+2026-12-19T23:18:30.4127625Z [command]/usr/bin/git sparse-checkout disable
+2026-12-19T23:18:30.4192414Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-19T23:18:30.4214437Z ##[group]Checking out the ref
+2026-12-19T23:18:30.4217720Z [command]/usr/bin/git checkout --progress --force -B native-pilot568-screen refs/remotes/origin/native-pilot568-screen
+2026-12-19T23:18:30.9357464Z Switched to a new branch 'native-pilot568-screen'
+2026-12-19T23:18:30.9364610Z branch 'native-pilot568-screen' set up to track 'origin/native-pilot568-screen'.
+2026-12-19T23:18:30.9392866Z ##[endgroup]
+2026-12-19T23:18:30.9433592Z [command]/usr/bin/git log -1 --format=%H
+2026-12-19T23:18:30.9454682Z b3cd3a8f16353d3d44a8909ff033d19e946157e0
+2026-12-19T23:18:30.9463259Z ##[group]Removing auth
+2026-12-19T23:18:30.9463593Z Removing SSH command configuration
+2026-12-19T23:18:30.9464048Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T23:18:30.9488046Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T23:18:30.9643507Z Removing HTTP extra header
+2026-12-19T23:18:30.9645429Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T23:18:30.9669150Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T23:18:30.9822953Z Removing includeIf entries pointing to credentials config files
+2026-12-19T23:18:30.9826681Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T23:18:30.9850357Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-19T23:18:30.9850965Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-19T23:18:30.9851446Z includeif.gitdir:/github/workspace/.git.path
+2026-12-19T23:18:30.9851807Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-19T23:18:30.9856236Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-19T23:18:30.9879580Z /home/runner/work/_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:30.9881308Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-75cff1d2\-7388\-418c\-8f46\-ac811f1dfbec\.config
+2026-12-19T23:18:30.9908246Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-19T23:18:30.9925216Z /home/runner/work/_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:30.9931055Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-75cff1d2\-7388\-418c\-8f46\-ac811f1dfbec\.config
+2026-12-19T23:18:30.9955028Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-19T23:18:30.9973105Z /github/runner_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:30.9978236Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-75cff1d2\-7388\-418c\-8f46\-ac811f1dfbec\.config
+2026-12-19T23:18:31.0001537Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-19T23:18:31.0018427Z /github/runner_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config
+2026-12-19T23:18:31.0023699Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-75cff1d2\-7388\-418c\-8f46\-ac811f1dfbec\.config
+2026-12-19T23:18:31.0046063Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T23:18:31.0197219Z Removing credentials config '/home/runner/work/_temp/git-credentials-75cff1d2-7388-418c-8f46-ac811f1dfbec.config'
+2026-12-19T23:18:31.0202536Z ##[endgroup]
+2026-12-19T23:18:31.0390980Z ##[group]Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+2026-12-19T23:18:31.0391353Z with:
+2026-12-19T23:18:31.0391582Z   node-version: 24.19.0
+2026-12-19T23:18:31.0391811Z   cache: npm
+2026-12-19T23:18:31.0392012Z   check-latest: false
+2026-12-19T23:18:31.0394222Z   token: ***
+2026-12-19T23:18:31.0394463Z   package-manager-cache: true
+2026-12-19T23:18:31.0394717Z env:
+2026-12-19T23:18:31.0394963Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:18:31.0395257Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:18:31.0395499Z ##[endgroup]
+2026-12-19T23:18:31.1904909Z Attempting to download 24.19.0...
+2026-12-19T23:18:31.8452340Z Acquiring 24.19.0 - x64 from https://github.com/actions/node-versions/releases/download/24.19.0-30872449280/node-24.19.0-linux-x64.tar.gz
+2026-12-19T23:18:33.9410540Z Extracting ...
+2026-12-19T23:18:33.9542968Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/db5f9202-c3ac-4e2a-a8b2-35f407e4a517 -f /home/runner/work/_temp/10ea6410-d918-434f-a1ac-93cec2d6fe9c
+2026-12-19T23:18:34.9922678Z Adding to the cache ...
+2026-12-19T23:18:35.9315732Z ##[group]Environment details
+2026-12-19T23:18:36.2914781Z node: v24.19.0
+2026-12-19T23:18:36.2915173Z npm: 11.17.0
+2026-12-19T23:18:36.2915567Z yarn: 1.22.22
+2026-12-19T23:18:36.2916276Z ##[endgroup]
+2026-12-19T23:18:36.2926054Z [command]/opt/hostedtoolcache/node/24.19.0/x64/bin/npm config get cache
+2026-12-19T23:18:36.3625173Z /home/runner/.npm
+2026-12-19T23:18:36.6547247Z Cache hit for: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-19T23:18:38.0113839Z Received 0 of 296706356 (0.0%), 0.0 MBs/sec
+2026-12-19T23:18:39.0126935Z Received 71303168 of 296706356 (24.0%), 34.0 MBs/sec
+2026-12-19T23:18:40.0131252Z Received 205520896 of 296706356 (69.3%), 65.3 MBs/sec
+2026-12-19T23:18:40.7978102Z Received 296706356 of 296706356 (100.0%), 74.7 MBs/sec
+2026-12-19T23:18:40.7978910Z Cache Size: ~283 MB (296706356 B)
+2026-12-19T23:18:40.8076750Z [command]/usr/bin/tar -xf /home/runner/work/_temp/0aabd01f-c8ec-4181-a6c4-715f54ba4ba9/cache.tzst -P -C /home/runner/work/realtime-estates/realtime-estates --use-compress-program unzstd
+2026-12-19T23:18:41.0176572Z Cache restored successfully
+2026-12-19T23:18:41.0284411Z Cache restored from key: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-19T23:18:41.0422531Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-19T23:18:41.0423080Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-19T23:18:41.3868397Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:18:41.3868883Z env:
+2026-12-19T23:18:41.3869183Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:18:41.3869508Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:18:41.3869729Z ##[endgroup]
+2026-12-19T23:18:45.9694735Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-19T23:18:46.0926898Z npm warn deprecated uuid@7.0.3: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-19T23:18:50.5762227Z 
+2026-12-19T23:18:50.5763177Z added 717 packages in 9s
+2026-12-19T23:18:50.5770577Z npm warn allow-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-19T23:18:50.5771796Z npm warn allow-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+2026-12-19T23:18:50.5772805Z npm warn allow-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+2026-12-19T23:18:50.5773392Z npm warn allow-scripts
+2026-12-19T23:18:50.5774292Z npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+2026-12-19T23:18:50.6375018Z ##[group]Run npm run build:packages && npm run build --workspace=@realtor/api
+2026-12-19T23:18:50.6375544Z [36;1mnpm run build:packages && npm run build --workspace=@realtor/api[0m
+2026-12-19T23:18:50.6407470Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:18:50.6407757Z env:
+2026-12-19T23:18:50.6408124Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:18:50.6408430Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:18:50.6408653Z ##[endgroup]
+2026-12-19T23:18:50.7177045Z 
+2026-12-19T23:18:50.7177711Z > realtor-platform@0.1.0 build:packages
+2026-12-19T23:18:50.7179209Z > npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/demo && npm run build --workspace=@realtor/api-client && npm run build --workspace=@realtor/media && npm run build --workspace=@realtor/browser-auth
+2026-12-19T23:18:50.7180181Z 
+2026-12-19T23:18:50.8072899Z 
+2026-12-19T23:18:50.8073615Z > @realtor/domain@0.1.0 build
+2026-12-19T23:18:50.8074112Z > tsc -p tsconfig.json
+2026-12-19T23:18:50.8074571Z 
+2026-12-19T23:18:52.7642720Z 
+2026-12-19T23:18:52.7644366Z > @realtor/demo@0.1.0 build
+2026-12-19T23:18:52.7644883Z > tsc -p tsconfig.json
+2026-12-19T23:18:52.7645159Z 
+2026-12-19T23:18:53.6236829Z 
+2026-12-19T23:18:53.6237759Z > @realtor/api-client@0.1.0 build
+2026-12-19T23:18:53.6238259Z > tsc -p tsconfig.json
+2026-12-19T23:18:53.6238479Z 
+2026-12-19T23:18:55.0055477Z 
+2026-12-19T23:18:55.0056120Z > @realtor/media@0.1.0 build
+2026-12-19T23:18:55.0056521Z > tsc -p tsconfig.json
+2026-12-19T23:18:55.0056655Z 
+2026-12-19T23:18:56.4913858Z 
+2026-12-19T23:18:56.4914681Z > @realtor/browser-auth@0.1.0 build
+2026-12-19T23:18:56.4915217Z > tsc -p tsconfig.json
+2026-12-19T23:18:56.4915548Z 
+2026-12-19T23:18:57.4575647Z 
+2026-12-19T23:18:57.4576500Z > @realtor/api@0.1.0 build
+2026-12-19T23:18:57.4576911Z > tsc -p tsconfig.json
+2026-12-19T23:18:57.4577170Z 
+2026-12-19T23:18:59.5439093Z ##[group]Run set -euo pipefail
+2026-12-19T23:18:59.5439483Z [36;1mset -euo pipefail[0m
+2026-12-19T23:18:59.5439813Z [36;1mexport PATH="$ANDROID_HOME/platform-tools:$PATH"[0m
+2026-12-19T23:18:59.5440174Z [36;1mecho "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"[0m
+2026-12-19T23:18:59.5440477Z [36;1mcommand -v adb[0m
+2026-12-19T23:18:59.5440732Z [36;1madb version[0m
+2026-12-19T23:18:59.5440974Z [36;1mtest -c /dev/kvm[0m
+2026-12-19T23:18:59.5441226Z [36;1msudo setfacl -m "u:$(id -u):rw" /dev/kvm[0m
+2026-12-19T23:18:59.5441722Z [36;1m"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-36;google_apis;x86_64' 'emulator' </dev/null[0m
+2026-12-19T23:18:59.5442419Z [36;1mmkdir -p "$ANDROID_AVD_HOME"[0m
+2026-12-19T23:18:59.5443013Z [36;1mprintf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name realtor-pilot-ci --package 'system-images;android-36;google_apis;x86_64' --device pixel_4[0m
+2026-12-19T23:18:59.5444206Z [36;1mcurl --fail --location --output "$RUNNER_TEMP/expo-go-57.0.9.apk" 'https://github.com/expo/expo-go-releases/releases/download/Expo-Go-57.0.9/Expo-Go-57.0.9.apk'[0m
+2026-12-19T23:18:59.5445017Z [36;1mecho '14c18828a3d04e43922245920bd941b978fd1c7a5aec88a0188032f0bb4972ce  '"$RUNNER_TEMP/expo-go-57.0.9.apk" | sha256sum --check[0m
+2026-12-19T23:18:59.5445524Z [36;1m"$ANDROID_HOME/platform-tools/adb" start-server[0m
+2026-12-19T23:18:59.5445817Z [36;1mtest -f "$HOME/.android/adbkey"[0m
+2026-12-19T23:18:59.5446524Z [36;1m"$ANDROID_HOME/emulator/emulator" -avd realtor-pilot-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >"$RUNNER_TEMP/realtor-emulator.txt" 2>&1 &[0m
+2026-12-19T23:18:59.5447154Z [36;1mbooted=false[0m
+2026-12-19T23:18:59.5447401Z [36;1mfor attempt in $(seq 1 120); do[0m
+2026-12-19T23:18:59.5447900Z [36;1m  if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>>"$RUNNER_TEMP/realtor-adb.txt" | tr -d '\r')" = '1' ]; then booted=true; break; fi[0m
+2026-12-19T23:18:59.5448534Z [36;1m  if [ "$((attempt % 15))" = '0' ]; then adb devices -l | tee -a "$RUNNER_TEMP/realtor-adb.txt"; fi[0m
+2026-12-19T23:18:59.5448912Z [36;1m  sleep 2[0m
+2026-12-19T23:18:59.5449129Z [36;1mdone[0m
+2026-12-19T23:18:59.5449375Z [36;1mtest "$booted" = true[0m
+2026-12-19T23:18:59.5449726Z [36;1mtest "$(adb -s emulator-5554 emu avd name | head -1 | tr -d '\r')" = 'realtor-pilot-ci'[0m
+2026-12-19T23:18:59.5450288Z [36;1mtest "$(adb -s emulator-5554 shell getprop ro.kernel.qemu | tr -d '\r')" = '1'[0m
+2026-12-19T23:18:59.5450766Z [36;1madb -s emulator-5554 shell settings put global window_animation_scale 0[0m
+2026-12-19T23:18:59.5451224Z [36;1madb -s emulator-5554 shell settings put global transition_animation_scale 0[0m
+2026-12-19T23:18:59.5451684Z [36;1madb -s emulator-5554 shell settings put global animator_duration_scale 0[0m
+2026-12-19T23:18:59.5452742Z [36;1madb -s emulator-5554 shell wm size 720x1280[0m
+2026-12-19T23:18:59.5453165Z [36;1madb -s emulator-5554 shell wm density 320[0m
+2026-12-19T23:18:59.5453530Z [36;1madb -s emulator-5554 install "$RUNNER_TEMP/expo-go-57.0.9.apk"[0m
+2026-12-19T23:18:59.5484016Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-19T23:18:59.5484354Z env:
+2026-12-19T23:18:59.5484816Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:18:59.5485140Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:18:59.5485760Z   ANDROID_AVD_HOME: /home/runner/work/_temp/realtor-native-pilot-avd
+2026-12-19T23:18:59.5486095Z ##[endgroup]
+2026-12-19T23:18:59.6609317Z /usr/local/lib/android/sdk/platform-tools/adb
+2026-12-19T23:19:00.1744514Z Android Debug Bridge version 1.0.41
+2026-12-19T23:19:00.1745019Z Version 37.0.3-16887417
+2026-12-19T23:19:00.1745424Z Installed as /usr/local/lib/android/sdk/platform-tools/adb
+2026-12-19T23:19:00.1745862Z Running on Linux 7.0.0-1018-aws (x86_64)
+2026-12-19T23:19:08.4439973Z Loading package information...                                                  
+2026-12-19T23:19:08.5041600Z Loading local repository...                                                     
+2026-12-19T23:19:08.5042990Z [                                       ] 3% Loading local repository...        
+2026-12-19T23:19:09.4857563Z [                                       ] 3% Fetch remote repository...         
+2026-12-19T23:19:09.8425728Z [=                                      ] 3% Fetch remote repository...         
+2026-12-19T23:19:09.8815696Z [=                                      ] 4% Fetch remote repository...         
+2026-12-19T23:19:09.9008337Z [=                                      ] 5% Fetch remote repository...         
+2026-12-19T23:19:09.9237281Z [==                                     ] 5% Fetch remote repository...         
+2026-12-19T23:19:09.9738786Z [==                                     ] 6% Fetch remote repository...         
+2026-12-19T23:19:10.0853368Z [==                                     ] 7% Fetch remote repository...         
+2026-12-19T23:19:10.0873338Z [==                                     ] 7% Computing updates...               
+2026-12-19T23:19:10.0958729Z [===                                    ] 8% Computing updates...               
+2026-12-19T23:19:10.1092564Z [===                                    ] 10% Computing updates...              
+2026-12-19T23:19:10.1374034Z [===                                    ] 10% Installing Android Emulator       
+2026-12-19T23:19:10.8278051Z [===                                    ] 10% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.0526512Z [====                                   ] 10% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.2150507Z [====                                   ] 11% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.3722361Z [====                                   ] 12% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.5290649Z [=====                                  ] 13% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.6713478Z [=====                                  ] 14% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.7596820Z [=====                                  ] 15% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.8302541Z [======                                 ] 15% Downloading emulator-linux_x64-169
+2026-12-19T23:19:11.9863299Z [======                                 ] 16% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.1220387Z [======                                 ] 17% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.2241267Z [=======                                ] 18% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.3190195Z [=======                                ] 19% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.3582854Z [=======                                ] 20% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.4065898Z [========                               ] 20% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.4651460Z [========                               ] 21% Downloading emulator-linux_x64-169
+2026-12-19T23:19:12.5253686Z [========                               ] 21% Unzipping...                      
+2026-12-19T23:19:12.5273256Z [========                               ] 21% Unzipping... emulator/            
+2026-12-19T23:19:12.5274006Z [========                               ] 21% Unzipping... emulator/resources/  
+2026-12-19T23:19:12.5580934Z [========                               ] 21% Unzipping... emulator/qsn         
+2026-12-19T23:19:12.6204621Z [========                               ] 21% Unzipping... emulator/emulator    
+2026-12-19T23:19:12.6435678Z [========                               ] 21% Unzipping... emulator/netsimd     
+2026-12-19T23:19:12.7495587Z [========                               ] 22% Unzipping... emulator/netsimd     
+2026-12-19T23:19:12.7496336Z [========                               ] 22% Unzipping... emulator/bin64/      
+2026-12-19T23:19:12.7496913Z [========                               ] 22% Unzipping... emulator/qemu/       
+2026-12-19T23:19:12.7510218Z [========                               ] 22% Unzipping... emulator/NOTICE.txt  
+2026-12-19T23:19:12.7695413Z [========                               ] 22% Unzipping... emulator/crashpad_han
+2026-12-19T23:19:12.7698731Z [========                               ] 22% Unzipping... emulator/source.prope
+2026-12-19T23:19:12.8278901Z [========                               ] 22% Unzipping... emulator/nimble_bridg
+2026-12-19T23:19:12.8281583Z [========                               ] 22% Unzipping... emulator/LICENSE     
+2026-12-19T23:19:12.8282342Z [========                               ] 22% Unzipping... emulator/lib/        
+2026-12-19T23:19:12.8383151Z [========                               ] 22% Unzipping... emulator/qemu-img    
+2026-12-19T23:19:12.8383829Z [========                               ] 22% Unzipping... emulator/include/    
+2026-12-19T23:19:12.8384775Z [========                               ] 22% Unzipping... emulator/NOTICE.csv  
+2026-12-19T23:19:12.8385376Z [========                               ] 22% Unzipping... emulator/lib64/      
+2026-12-19T23:19:12.8580706Z [========                               ] 22% Unzipping... emulator/emulator-che
+2026-12-19T23:19:12.8822440Z [========                               ] 22% Unzipping... emulator/crashreport 
+2026-12-19T23:19:12.8826718Z [========                               ] 22% Unzipping... emulator/mksdcard    
+2026-12-19T23:19:12.9008094Z [========                               ] 22% Unzipping... emulator/resources/To
+2026-12-19T23:19:12.9074507Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-19T23:19:12.9077681Z [========                               ] 22% Unzipping... emulator/resources/To
+2026-12-19T23:19:12.9087976Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-19T23:19:12.9207907Z [========                               ] 22% Unzipping... emulator/resources/To
+2026-12-19T23:19:12.9212969Z [========                               ] 22% Unzipping... emulator/resources/ma
+2026-12-19T23:19:12.9234277Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-19T23:19:12.9234901Z [========                               ] 22% Unzipping... emulator/resources/sk
+2026-12-19T23:19:12.9260540Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-19T23:19:12.9261449Z [========                               ] 22% Unzipping... emulator/resources/ma
+2026-12-19T23:19:12.9271564Z [========                               ] 22% Unzipping... emulator/resources/po
+2026-12-19T23:19:12.9299817Z [========                               ] 22% Unzipping... emulator/resources/ma
+2026-12-19T23:19:12.9331088Z [=========                              ] 23% Unzipping... emulator/resources/ma
+2026-12-19T23:19:12.9364533Z [=========                              ] 23% Unzipping... emulator/resources/sk
+2026-12-19T23:19:12.9375380Z [=========                              ] 23% Unzipping... emulator/resources/ma
+2026-12-19T23:19:12.9405593Z [=========                              ] 23% Unzipping... emulator/bin64/e2fsck
+2026-12-19T23:19:12.9436587Z [=========                              ] 23% Unzipping... emulator/bin64/fsck.e
+2026-12-19T23:19:12.9460338Z [=========                              ] 23% Unzipping... emulator/bin64/tune2f
+2026-12-19T23:19:12.9483696Z [=========                              ] 23% Unzipping... emulator/bin64/resize
+2026-12-19T23:19:12.9496496Z [=========                              ] 23% Unzipping... emulator/bin64/mkfs.e
+2026-12-19T23:19:13.2786562Z [=========                              ] 23% Unzipping... emulator/qemu/linux-x
+2026-12-19T23:19:13.6222880Z [=========                              ] 24% Unzipping... emulator/qemu/linux-x
+2026-12-19T23:19:13.7818424Z [=========                              ] 25% Unzipping... emulator/qemu/linux-x
+2026-12-19T23:19:13.9665751Z [==========                             ] 25% Unzipping... emulator/qemu/linux-x
+2026-12-19T23:19:13.9758775Z [==========                             ] 26% Unzipping... emulator/qemu/linux-x
+2026-12-19T23:19:13.9762519Z [==========                             ] 26% Unzipping... emulator/lib/emulator
+2026-12-19T23:19:13.9763352Z [==========                             ] 26% Unzipping... emulator/lib/rtc_serv
+2026-12-19T23:19:13.9767445Z [==========                             ] 26% Unzipping... emulator/lib/advanced
+2026-12-19T23:19:13.9768148Z [==========                             ] 26% Unzipping... emulator/lib/cmake/  
+2026-12-19T23:19:13.9778507Z [==========                             ] 26% Unzipping... emulator/lib/emulator
+2026-12-19T23:19:13.9780426Z [==========                             ] 26% Unzipping... emulator/lib/control_
+2026-12-19T23:19:13.9780875Z [==========                             ] 26% Unzipping... emulator/lib/emulated
+2026-12-19T23:19:13.9781394Z [==========                             ] 26% Unzipping... emulator/lib/rtc_serv
+2026-12-19T23:19:13.9782010Z [==========                             ] 26% Unzipping... emulator/lib/emu-orig
+2026-12-19T23:19:13.9782753Z [==========                             ] 26% Unzipping... emulator/lib/hardware
+2026-12-19T23:19:13.9783237Z [==========                             ] 26% Unzipping... emulator/lib/pkgconfi
+2026-12-19T23:19:13.9783636Z [==========                             ] 26% Unzipping... emulator/lib/pc-bios/
+2026-12-19T23:19:13.9785832Z [==========                             ] 26% Unzipping... emulator/lib/snapshot
+2026-12-19T23:19:13.9786371Z [==========                             ] 26% Unzipping... emulator/lib/adb_serv
+2026-12-19T23:19:13.9793368Z [==========                             ] 26% Unzipping... emulator/lib/hostapd.
+2026-12-19T23:19:13.9795485Z [==========                             ] 26% Unzipping... emulator/lib/grpc_end
+2026-12-19T23:19:13.9815180Z [==========                             ] 26% Unzipping... emulator/lib/ca-bundl
+2026-12-19T23:19:13.9817904Z [==========                             ] 26% Unzipping... emulator/lib/ui_contr
+2026-12-19T23:19:13.9821348Z [==========                             ] 26% Unzipping... emulator/lib/snapshot
+2026-12-19T23:19:13.9824367Z [==========                             ] 26% Unzipping... emulator/lib/ice_conf
+2026-12-19T23:19:14.0114719Z [==========                             ] 26% Unzipping... emulator/lib/libflatb
+2026-12-19T23:19:14.0120517Z [==========                             ] 26% Unzipping... emulator/lib/emulator
+2026-12-19T23:19:14.0121970Z [==========                             ] 26% Unzipping... emulator/lib/waterfal
+2026-12-19T23:19:14.0124170Z [==========                             ] 26% Unzipping... emulator/lib/emulated
+2026-12-19T23:19:14.0131698Z [==========                             ] 26% Unzipping... emulator/lib/cmake/fl
+2026-12-19T23:19:14.0137314Z [==========                             ] 26% Unzipping... emulator/lib/pkgconfi
+2026-12-19T23:19:14.0265788Z [==========                             ] 26% Unzipping... emulator/lib/pc-bios/
+2026-12-19T23:19:14.0339259Z [==========                             ] 26% Unzipping... emulator/include/flat
+2026-12-19T23:19:14.0410717Z [==========                             ] 26% Unzipping... emulator/lib64/libgli
+2026-12-19T23:19:14.0530830Z [==========                             ] 26% Unzipping... emulator/lib64/libpro
+2026-12-19T23:19:14.0531288Z [==========                             ] 26% Unzipping... emulator/lib64/qt/   
+2026-12-19T23:19:14.0915355Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-19T23:19:14.1611389Z [==========                             ] 26% Unzipping... emulator/lib64/libgfx
+2026-12-19T23:19:14.1611893Z [==========                             ] 26% Unzipping... emulator/lib64/gles_l
+2026-12-19T23:19:14.1618990Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-19T23:19:14.1619421Z [==========                             ] 26% Unzipping... emulator/lib64/vulkan
+2026-12-19T23:19:14.1620103Z [==========                             ] 26% Unzipping... emulator/lib64/gles_s
+2026-12-19T23:19:14.1622128Z [==========                             ] 26% Unzipping... emulator/lib64/libemu
+2026-12-19T23:19:14.1739973Z [==========                             ] 26% Unzipping... emulator/lib64/libpro
+2026-12-19T23:19:14.3221680Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-19T23:19:14.3253392Z [==========                             ] 26% Unzipping... emulator/lib64/libtcm
+2026-12-19T23:19:14.3254056Z [==========                             ] 26% Unzipping... emulator/lib64/libima
+2026-12-19T23:19:14.3319398Z [==========                             ] 26% Unzipping... emulator/lib64/libc++
+2026-12-19T23:19:14.3580847Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-19T23:19:14.3622545Z [==========                             ] 26% Unzipping... emulator/lib64/libabs
+2026-12-19T23:19:14.3623442Z [==========                             ] 26% Unzipping... emulator/lib64/gles_a
+2026-12-19T23:19:14.3689137Z [==========                             ] 26% Unzipping... emulator/lib64/libsha
+2026-12-19T23:19:14.3751415Z [==========                             ] 26% Unzipping... emulator/lib64/libc++
+2026-12-19T23:19:14.3752471Z [==========                             ] 26% Unzipping... emulator/lib64/qt/res
+2026-12-19T23:19:14.3753182Z [==========                             ] 26% Unzipping... emulator/lib64/qt/lib
+2026-12-19T23:19:14.3753988Z [==========                             ] 26% Unzipping... emulator/lib64/qt/tra
+2026-12-19T23:19:14.3754664Z [==========                             ] 26% Unzipping... emulator/lib64/qt/plu
+2026-12-19T23:19:14.3761177Z [==========                             ] 26% Unzipping... emulator/lib64/qt/res
+2026-12-19T23:19:14.4479774Z [==========                             ] 27% Unzipping... emulator/lib64/qt/res
+2026-12-19T23:19:14.5338585Z [==========                             ] 27% Unzipping... emulator/lib64/qt/lib
+2026-12-19T23:19:14.9054906Z [===========                            ] 28% Unzipping... emulator/lib64/qt/lib
+2026-12-19T23:19:15.2821237Z [===========                            ] 29% Unzipping... emulator/lib64/qt/lib
+2026-12-19T23:19:15.5003112Z [===========                            ] 30% Unzipping... emulator/lib64/qt/lib
+2026-12-19T23:19:15.5902273Z [============                           ] 30% Unzipping... emulator/lib64/qt/lib
+2026-12-19T23:19:15.6934236Z [============                           ] 30% Unzipping... emulator/lib64/qt/tra
+2026-12-19T23:19:15.7039666Z [============                           ] 30% Unzipping... emulator/lib64/qt/plu
+2026-12-19T23:19:15.7158248Z [============                           ] 30% Unzipping... emulator/lib64/gles_l
+2026-12-19T23:19:15.7846081Z [============                           ] 31% Unzipping... emulator/lib64/gles_l
+2026-12-19T23:19:16.0878839Z [============                           ] 31% Unzipping... emulator/lib64/vulkan
+2026-12-19T23:19:16.3985592Z [============                           ] 32% Unzipping... emulator/lib64/vulkan
+2026-12-19T23:19:16.4641305Z [============                           ] 32% Unzipping... emulator/lib64/gles_s
+2026-12-19T23:19:16.5200375Z [============                           ] 32% Unzipping... emulator/lib64/gles_a
+2026-12-19T23:19:16.5503351Z [=============                          ] 33% Unzipping... emulator/lib64/gles_a
+2026-12-19T23:19:16.7114195Z [=====================                  ] 55% Unzipping... emulator/lib64/gles_a
+2026-12-19T23:19:16.7313951Z [=====================                  ] 55% Installing Google APIs Intel x86_6
+2026-12-19T23:19:16.7799457Z [=====================                  ] 55% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:16.9406580Z [======================                 ] 55% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:17.3211938Z [======================                 ] 56% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:17.6869938Z [======================                 ] 57% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:18.0512621Z [=======================                ] 58% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:18.3331188Z [=======================                ] 59% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:18.5345096Z [=======================                ] 60% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:18.7019713Z [========================               ] 60% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:19.0477117Z [========================               ] 61% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:19.3463187Z [========================               ] 62% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:19.6351804Z [=========================              ] 63% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:19.9226611Z [=========================              ] 64% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:20.0499660Z [=========================              ] 65% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:20.2089136Z [==========================             ] 65% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:20.4010639Z [==========================             ] 66% Downloading x86_64-36_r07.zip... e
+2026-12-19T23:19:20.4024666Z [==========================             ] 66% Unzipping... emulator/lib64/gles_a
+2026-12-19T23:19:20.5952309Z [==========================             ] 66% Unzipping... x86_64/NOTICE.txt    
+2026-12-19T23:19:20.5953845Z [==========================             ] 66% Unzipping... x86_64/VerifiedBootPa
+2026-12-19T23:19:20.5957611Z [==========================             ] 66% Unzipping... x86_64/advancedFeatur
+2026-12-19T23:19:20.5958481Z [==========================             ] 66% Unzipping... x86_64/build.prop    
+2026-12-19T23:19:20.5959830Z [==========================             ] 66% Unzipping... x86_64/data/empty_dat
+2026-12-19T23:19:20.5962786Z [==========================             ] 66% Unzipping... x86_64/data/local.pro
+2026-12-19T23:19:20.5989863Z [==========================             ] 66% Unzipping... x86_64/data/misc/Gold
+2026-12-19T23:19:20.6075137Z [==========================             ] 66% Unzipping... x86_64/data/misc/emul
+2026-12-19T23:19:20.6156748Z [==========================             ] 66% Unzipping... x86_64/data/misc/mode
+2026-12-19T23:19:20.6164606Z [==========================             ] 66% Unzipping... x86_64/data/misc/pixe
+2026-12-19T23:19:20.7993986Z [==========================             ] 66% Unzipping... x86_64/encryptionkey.
+2026-12-19T23:19:21.1495972Z [==========================             ] 66% Unzipping... x86_64/kernel-ranchu 
+2026-12-19T23:19:21.1535551Z [==========================             ] 66% Unzipping... x86_64/kernel_cmdline
+2026-12-19T23:19:21.1883895Z [==========================             ] 66% Unzipping... x86_64/ramdisk.img   
+2026-12-19T23:19:21.1885185Z [==========================             ] 66% Unzipping... x86_64/source.propert
+2026-12-19T23:19:21.5721477Z [==========================             ] 66% Unzipping... x86_64/system.img    
+2026-12-19T23:19:23.0747660Z [==========================             ] 67% Unzipping... x86_64/system.img    
+2026-12-19T23:19:24.7439105Z [===========================            ] 68% Unzipping... x86_64/system.img    
+2026-12-19T23:19:26.0784275Z [===========================            ] 69% Unzipping... x86_64/system.img    
+2026-12-19T23:19:26.9056657Z [===========================            ] 70% Unzipping... x86_64/system.img    
+2026-12-19T23:19:27.6635220Z [============================           ] 70% Unzipping... x86_64/system.img    
+2026-12-19T23:19:29.5111252Z [============================           ] 71% Unzipping... x86_64/system.img    
+2026-12-19T23:19:30.8816028Z [============================           ] 72% Unzipping... x86_64/system.img    
+2026-12-19T23:19:32.6457260Z [=============================          ] 73% Unzipping... x86_64/system.img    
+2026-12-19T23:19:34.2927358Z [=============================          ] 74% Unzipping... x86_64/system.img    
+2026-12-19T23:19:35.1800872Z [=============================          ] 75% Unzipping... x86_64/system.img    
+2026-12-19T23:19:35.7761751Z [==============================         ] 75% Unzipping... x86_64/system.img    
+2026-12-19T23:19:36.6969732Z [==============================         ] 76% Unzipping... x86_64/system.img    
+2026-12-19T23:19:49.2898999Z [==============================         ] 77% Unzipping... x86_64/system.img    
+2026-12-19T23:19:49.7633301Z [==============================         ] 77% Unzipping... x86_64/vendor.img    
+2026-12-19T23:19:49.8941060Z [==============================         ] 78% Unzipping... x86_64/vendor.img    
+2026-12-19T23:19:49.8941826Z [=======================================] 100% Unzipping... x86_64/vendor.img   
+2026-12-19T23:19:49.8996488Z 
+2026-12-19T23:19:50.4365940Z Loading local repository...                                                     
+2026-12-19T23:19:50.4367402Z [=========                              ] 25% Loading local repository...       
+2026-12-19T23:19:50.4368401Z [=========                              ] 25% Fetch remote repository...        
+2026-12-19T23:19:50.4369108Z [=======================================] 100% Fetch remote repository...       
+2026-12-19T23:19:51.0227334Z Auto-selecting single ABI x86_64
+2026-12-19T23:19:51.3244155Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-19T23:19:51.3244911Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-19T23:19:51.3245166Z 
+2026-12-19T23:19:51.4697675Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-19T23:19:51.4698352Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-19T23:19:51.9668760Z 
+2026-12-19T23:19:52.9675540Z  25  199M   25 50.3M    0     0  78.3M      0  0:00:02 --:--:--  0:00:02 78.3M
+2026-12-19T23:19:53.9662873Z  28  199M   28 57.1M    0     0  34.7M      0  0:00:05  0:00:01  0:00:04 6944k
+2026-12-19T23:19:54.1374953Z  84  199M   84  168M    0     0  63.8M      0  0:00:03  0:00:02  0:00:01 59.1M
+2026-12-19T23:19:54.1375710Z 100  199M  100  199M    0     0  70.8M      0  0:00:02  0:00:02 --:--:-- 68.6M
+2026-12-19T23:19:54.2767055Z /home/runner/work/_temp/expo-go-57.0.9.apk: OK
+2026-12-19T23:19:54.2780491Z * daemon not running; starting now at tcp:5037
+2026-12-19T23:19:54.3823058Z * daemon started successfully
+2026-12-19T23:20:22.6059806Z List of devices attached
+2026-12-19T23:20:22.6074071Z emulator-5554          device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64xa transport_id:1
+2026-12-19T23:20:22.6074752Z 
+2026-12-19T23:20:59.9266038Z Performing Streamed Install
+2026-12-19T23:20:59.9273498Z Success
+2026-12-19T23:20:59.9341815Z ##[group]Run python scripts/verify-native-pilot.py
+2026-12-19T23:20:59.9343697Z [36;1mpython scripts/verify-native-pilot.py[0m
+2026-12-19T23:20:59.9389468Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:20:59.9389958Z env:
+2026-12-19T23:20:59.9390461Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:20:59.9390903Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:20:59.9391766Z ##[endgroup]
+2026-12-19T23:23:27.5177108Z {"policy": "actual-android-connected-pilot-v1", "tenantSlug": "realtime-estates", "runtime": "Expo Go 57.0.9 / React Native 0.86.3", "androidApi": "36", "abi": "x86_64", "tests": ["Current maintained connected catalogue rendered in Expo Go on the owned Android x86_64 emulator.", "Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.", "An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.", "Background and foreground retained the original unconfirmed enquiry in the running native app.", "Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing."], "state": {"submittedAttempts": 2, "distinctOperationKeys": 1, "distinctReceipts": 1, "firstReplyLostAfterCommit": true, "enquiry": {"id": "6b00f4bf-2a0a-4d22-aca4-68312f6d33a0", "listingId": "00000000-0000-4000-8000-000000000400", "origin": "mobile", "version": "1"}, "viewingCount": 0, "lastSearch": {"purpose": "rent", "period": "month", "min": "20000.00", "max": "20000.00", "beds": "0", "limit": "20", "offset": "0"}}, "nativeUiVerified": true, "networkFaultBridgeUsed": true, "galleryBytesVerified": false, "nativeNewListingCreationVerified": false, "publicationPauseVerified": false, "physicalDeviceVerified": false, "standaloneApkVerified": false, "managedProviderVerified": false}
+2026-12-19T23:25:32.2303471Z {"policy": "actual-android-connected-pilot-v1", "tenantSlug": "sample-homes", "runtime": "Expo Go 57.0.9 / React Native 0.86.3", "androidApi": "36", "abi": "x86_64", "tests": ["Current maintained connected catalogue rendered in Expo Go on the owned Android x86_64 emulator.", "Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.", "An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.", "Background and foreground retained the original unconfirmed enquiry in the running native app.", "Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing."], "state": {"submittedAttempts": 2, "distinctOperationKeys": 1, "distinctReceipts": 1, "firstReplyLostAfterCommit": true, "enquiry": {"id": "4e224f15-32ad-4513-bb3d-e6b3a4ed5d0f", "listingId": "00000000-0000-4000-8000-000000000500", "origin": "mobile", "version": "1"}, "viewingCount": 0, "lastSearch": {"purpose": "rent", "period": "month", "min": "20000.00", "max": "20000.00", "beds": "0", "limit": "20", "offset": "0"}}, "nativeUiVerified": true, "networkFaultBridgeUsed": true, "galleryBytesVerified": false, "nativeNewListingCreationVerified": false, "publicationPauseVerified": false, "physicalDeviceVerified": false, "standaloneApkVerified": false, "managedProviderVerified": false}
+2026-12-19T23:25:32.3261050Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+2026-12-19T23:25:32.3261459Z with:
+2026-12-19T23:25:32.3261754Z   name: native-pilot-b3cd3a8f16353d3d44a8909ff033d19e946157e0
+2026-12-19T23:25:32.3262330Z   retention-days: 3
+2026-12-19T23:25:32.3262652Z   if-no-files-found: error
+2026-12-19T23:25:32.3263241Z   path: /home/runner/work/_temp/realtor-native-pilot-evidence
+/home/runner/work/_temp/realtor-emulator.txt
+/home/runner/work/_temp/realtor-adb.txt
+
+2026-12-19T23:25:32.3263799Z   compression-level: 6
+2026-12-19T23:25:32.3264038Z   overwrite: false
+2026-12-19T23:25:32.3264327Z   include-hidden-files: false
+2026-12-19T23:25:32.3264562Z   archive: true
+2026-12-19T23:25:32.3264797Z env:
+2026-12-19T23:25:32.3265046Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:25:32.3265401Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:25:32.3265626Z ##[endgroup]
+2026-12-19T23:25:32.4450687Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-19T23:25:32.4452234Z The least common ancestor is /home/runner/work/_temp. This will be the root directory of the artifact
+2026-12-19T23:25:32.4452805Z With the provided path, there will be 27 files uploaded
+2026-12-19T23:25:32.4456260Z Artifact name is valid!
+2026-12-19T23:25:32.4456667Z Root directory input is valid!
+2026-12-19T23:25:32.9902438Z Uploading artifact: native-pilot-b3cd3a8f16353d3d44a8909ff033d19e946157e0.zip
+2026-12-19T23:25:32.9930616Z Beginning upload of artifact content to blob storage
+2026-12-19T23:25:33.8145366Z Uploaded bytes 726575
+2026-12-19T23:25:33.9080957Z Finished uploading artifact content to blob storage!
+2026-12-19T23:25:33.9085357Z SHA256 digest of uploaded artifact is 00920115356698b5bb5d46c380d6d99b18af9b24879095742ef50a7ecddfbb07
+2026-12-19T23:25:33.9088378Z Finalizing artifact upload
+2026-12-19T23:25:34.4483502Z Artifact native-pilot-b3cd3a8f16353d3d44a8909ff033d19e946157e0 successfully finalized. Artifact ID 17336455570
+2026-12-19T23:25:34.4484484Z Artifact native-pilot-b3cd3a8f16353d3d44a8909ff033d19e946157e0 has been successfully uploaded! Final size is 726575 bytes. Artifact ID is 17336455570
+2026-12-19T23:25:34.4486206Z Artifact download URL: https://github.com/cherotwokibet/realtime-estates/actions/runs/50552850341/artifacts/17336455570
+2026-12-19T23:25:34.4688551Z ##[group]Run if [ "$(adb -s emulator-5554 emu avd name 2>/dev/null | head -1 | tr -d '\r')" = 'realtor-pilot-ci' ]; then adb -s emulator-5554 emu kill; fi
+2026-12-19T23:25:34.4689577Z [36;1mif [ "$(adb -s emulator-5554 emu avd name 2>/dev/null | head -1 | tr -d '\r')" = 'realtor-pilot-ci' ]; then adb -s emulator-5554 emu kill; fi[0m
+2026-12-19T23:25:34.4798939Z shell: /usr/bin/bash -e {0}
+2026-12-19T23:25:34.4799269Z env:
+2026-12-19T23:25:34.4799648Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-19T23:25:34.4800014Z   EXPO_NO_TELEMETRY: 1
+2026-12-19T23:25:34.4800253Z ##[endgroup]
+2026-12-19T23:25:34.4907535Z OK: killing emulator, bye bye
+2026-12-19T23:25:34.4907933Z OK
+2026-12-19T23:25:34.4979657Z Post job cleanup.
+2026-12-19T23:25:34.5887492Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7, not saving cache.
+2026-12-19T23:25:34.5986607Z Post job cleanup.
+2026-12-19T23:25:34.6624165Z [command]/usr/bin/git version
+2026-12-19T23:25:34.6661512Z git version 2.56.1
+2026-12-19T23:25:34.6696795Z Temporarily overriding HOME='/home/runner/work/_temp/3782c0ea-4f73-4114-a0e4-6be05bc7f33d' before making global git config changes
+2026-12-19T23:25:34.6697636Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-19T23:25:34.6701199Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-19T23:25:34.6735395Z Removing SSH command configuration
+2026-12-19T23:25:34.6740334Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-19T23:25:34.6767579Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-19T23:25:34.7007566Z Removing HTTP extra header
+2026-12-19T23:25:34.7012860Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-19T23:25:34.7063970Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-19T23:25:34.7314412Z Removing includeIf entries pointing to credentials config files
+2026-12-19T23:25:34.7315586Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-19T23:25:34.7364511Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-19T23:25:34.7666431Z Cleaning up orphan processes
+2026-12-19T23:25:34.7929650Z Terminate orphan process: pid (2557) (adb)
+2026-12-19T23:25:34.8091067Z Terminate orphan process: pid (2565) (qemu-system-x86_64-headless)
+2026-12-19T23:25:34.8118648Z Terminate orphan process: pid (2574) (crashpad_handler)
+2026-12-19T23:25:34.8136554Z Terminate orphan process: pid (2633) (netsimd)
+2026-12-19T23:25:34.8207293Z Terminate orphan process: pid (3829) (emulator)

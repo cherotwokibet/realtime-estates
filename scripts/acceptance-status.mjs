@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  nativePilot568: {
+    path: 'docs/evidence/2026-12-20-recovery568.json',
+    counts: null,
+    commit: 'b3cd3a8f16353d3d44a8909ff033d19e946157e0',
+    observedDate: '2026-12-20',
+    environment:
+      'Both configured companies passed the actual Android36/x86_64 Expo Go viewing-request screen: exact price/studio0 filters, consent, one committed enquiry under a dropped reply, HOME background and same task/PID resume, and original retry with one key/receipt/version1 and zero automatic viewings. Ten native groups/eight screenshots; SDK import cycle and detail scroll defects retested. All8 Foundation jobs passed for application sourcee2ee06e1; native driverb3cd3a8f changes only docs/test-driver, with identical application files verified. No gallery-byte/new-listing/pause, physical device, new standalone APK, provider or operator acceptance.59/97 and all14 launch gates remain open; billing disabled.',
+  },
   pilotViewing567: {
     path: 'docs/evidence/2026-12-19-recovery567.json',
     counts: null,
@@ -2285,9 +2293,9 @@ const reviewed = [
   [
     9,
     'partial',
-    ['search210', 'api212', 'sdk212'],
-    'Actual browser and SQL/API strict Over, inclusive endpoints and one-cent rental/sale neighbours verified.',
-    'Native UI/device and final deployed catalogue range acceptance remain open.',
+    ['nativePilot568', 'search210', 'api212', 'sdk212'],
+    'Actual browser and SQL/API strict Over, inclusive endpoints and one-cent rental/sale neighbours verified. Both configured Android guest screens additionally selected the exact inclusive20000.00 min/max studio0 publication.',
+    'Full native boundary-triplet/physical-device and final deployed catalogue range acceptance remain open.',
     'Repeat the same boundary triplets on native devices and release deployment.',
   ],
   [
@@ -2348,9 +2356,9 @@ const reviewed = [
   [
     14,
     'partial',
-    ['search210', 'api212', 'domain212'],
-    'Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified.',
-    'Native device controls and all create/edit/import routes still need the complete matrix.',
+    ['nativePilot568', 'search210', 'api212', 'domain212'],
+    'Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified. Studio0 selection additionally passed through both actual Android guest screens.',
+    'Other native room boundaries and all create/edit/import routes still need the complete matrix.',
     'Verify retained numeric room data through normalized authoring/import and native journeys.',
   ],
   [
@@ -2469,8 +2477,8 @@ const reviewed = [
   [
     26,
     'partial',
-    ['connectedPilot566', 'api212', 'sdk212', 'signed212', 'admin212'],
-    'Guest/staff enquiry validation, idempotency/recovery, denial and rate-control suites pass locally.',
+    ['nativePilot568', 'connectedPilot566', 'api212', 'sdk212', 'signed212', 'admin212'],
+    'Guest/staff enquiry validation, idempotency/recovery, denial and rate-control suites pass locally. Both actual Android guest screens retained one original enquiry across a dropped committed reply and same-task background/resume, then recovered one receipt with no automatically confirmed viewing.',
     'Production distributed abuse control and hosted durable delivery/operator acceptance remain open.',
     'Verify the configured distributed rate provider and persistent staging enquiry receipt under lost responses.',
   ],
@@ -2485,8 +2493,15 @@ const reviewed = [
   [
     28,
     'partial',
-    ['connectedPilot566', 'signed212', 'mobile211', 'secondBrand309', 'secondBrandBrowser309'],
-    'Two synthetic company contexts and shared configuration are exercised; no code fork required.',
+    [
+      'nativePilot568',
+      'connectedPilot566',
+      'signed212',
+      'mobile211',
+      'secondBrand309',
+      'secondBrandBrowser309',
+    ],
+    'Two synthetic company contexts and shared configuration are exercised without a code fork, including both actual Android viewing-request/original-receipt journeys.',
     'Full web/mobile/admin identity/contact/storage/cache/notification second-brand acceptance remains open.',
     'Run the entire configured second-brand flow including notifications and device storage separation.',
   ],
@@ -2588,6 +2603,28 @@ const entries = cases.map((item, index) => {
   };
 });
 const fixes = [
+  {
+    id: 'FIX-568-01',
+    cases: ['AC-026'],
+    problem:
+      'The shared SDK public barrel and synthetic enquiry handler imported each other at runtime, exposing a require-cycle warning overlay in the Android development pilot.',
+    status: 'retested_in_stated_environment',
+    evidence: 'nativePilot568',
+    before: 'docs/evidence/native568-filters-realtime-estates-failure.xml',
+    remaining:
+      'The bounded two-company Expo Go journey and shared-SDK regression pass. Physical devices, hosted providers, app-kill recovery and complete release enquiry acceptance remain open.',
+  },
+  {
+    id: 'FIX-568-02',
+    cases: ['AC-009', 'AC-014'],
+    problem:
+      'Opening a native catalogue listing retained the results scroll offset and hid the selected title and first price/details above the viewport.',
+    status: 'retested_in_stated_environment',
+    evidence: 'nativePilot568',
+    before: 'docs/evidence/native568-selected-realtime-estates-failure.xml',
+    remaining:
+      'Both configured Android screens now open the selected detail at the top and preserve the unresolved enquiry during same-task resume. Complete device/navigation/filter/gallery and release matrices remain open.',
+  },
   {
     id: 'FIX-567-01',
     cases: ['AC-017'],
@@ -2697,7 +2734,7 @@ for (const fix of fixes) {
 }
 const data = {
   schemaVersion: 1,
-  updatedAt: '2026-12-19',
+  updatedAt: '2026-12-20',
   owner: 'Boniface + Codex',
   purpose: 'Execution traceability, not product or release acceptance',
   originalReport: {
@@ -2777,7 +2814,7 @@ const evidenceLinks = (keys) =>
     .join(' · ');
 const html = `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Replacement acceptance evidence and remaining work</title><style>
 *{box-sizing:border-box}body{margin:0;background:#f5f3ee;color:#252321;font:16px/1.6 system-ui,sans-serif}main{max-width:1100px;margin:auto;padding:30px 24px}a{color:#5e0202}a:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #286078;outline-offset:4px}h1{font-size:clamp(30px,5vw,50px);line-height:1.15;max-width:850px}h2{font-size:25px}header p{max-width:850px}.notice{padding:20px;background:#fff4dd;border-left:4px solid #8c5916}.metrics{display:flex;gap:16px;flex-wrap:wrap;margin:24px 0}.metrics span{background:white;padding:14px 20px;border:1px solid #dcd6cc;border-radius:12px}.metrics strong{display:block;font-size:27px}.filters{display:flex;flex-wrap:wrap;gap:18px;background:white;padding:20px;border-radius:12px}.filters label{display:grid;gap:5px;flex:1;min-width:180px}input,select{font:inherit;min-height:48px;width:100%;padding:8px;border:1px solid #8c8278;border-radius:6px}article{border:1px solid #dcd6cc;background:white;border-radius:12px;padding:22px;margin:16px 0;overflow-wrap:anywhere}article h3{font-size:20px;margin:0}article p{margin:12px 0}.state{display:inline-block;border:1px solid #8c8278;border-radius:30px;padding:2px 12px;margin:10px 0;font-size:14px}details{border-top:1px solid #ddd6cc;padding-top:12px}summary{cursor:pointer;min-height:44px;display:list-item;color:#5e0202;font-weight:600}small{display:block;color:#61594f}code{font-size:14px}footer{margin:40px 0} [hidden]{display:none!important}@media(max-width:500px){main{padding:20px 16px}.filters{display:block}.filters label+label{margin-top:16px}article{padding:18px}.metrics span{flex:1;min-width:120px}}
-</style><main><header><a href="index.html">← Delivery checklist</a><p>INDEPENDENT REBUILD / ACCEPTANCE EVIDENCE / 19 DECEMBER 2026</p><h1>What was checked. What still needs work.</h1><p>Each original finding now leads to a replacement case, bounded execution evidence and an explicit next action. Old vendor results are historical evidence.</p><p class="notice"><strong>No release acceptance is implied.</strong> Partial checks, not-run cases and deferred modules stay explicit. Suite totals overlap. Actual devices, provider/account facts, operator UAT and cutover gates remain open.</p></header><div class="metrics"><span><strong>24</strong>original findings</span><span><strong>35</strong>replacement cases linked</span><span><strong>${fixes.length}</strong>bounded defect retests</span><span><strong>0 / 14</strong>accepted release gates</span></div><section aria-labelledby="case-title"><h2 id="case-title">Cases and next actions</h2><div class="filters"><label for="case-search">Find a case, requirement or gap<input id="case-search" type="search" placeholder="For example: upload or AC-005"></label><label for="case-state">Evidence state<select id="case-state"><option value="all">All cases</option><option value="partial">Partial evidence</option><option value="not_run">Not run</option><option value="deferred">Deferred</option><option value="reserved">Reserved correction</option></select></label></div><p id="case-count" role="status">35 cases shown</p><div id="case-list">${entries.map((entry) => `<article data-state="${entry.status}" id="${entry.id}"><h3>${entry.id} · ${escape(entry.title)}</h3><small>${escape(entry.requirement ?? 'Additional replacement gate')} · ${escape(entry.gapId ?? 'Reserved header correction')}</small><span class="state">${escape(entry.status.replaceAll('_', ' '))}</span><p><strong>Observed:</strong> ${escape(entry.observed)}</p><p><strong>Still open:</strong> ${escape(entry.remaining)}</p><p><strong>Next:</strong> ${escape(entry.nextAction)}</p><small>Owner: ${escape(entry.owner)}</small><details><summary>Expected result and evidence</summary>${entry.originalFinding ? `<p>Original finding: ${escape(entry.originalFinding.title)}</p>` : ''}<p>${escape(entry.expected)}</p><p>${entry.evidence.length ? evidenceLinks(entry.evidence) : 'No product execution pass attached.'}</p><p>No complete release-case pass recorded.</p></details></article>`).join('')}</div><p id="case-empty" hidden>No cases match. Clear the search or choose all cases.</p></section><section aria-labelledby="fix-title"><h2 id="fix-title">Fixed defects and bounded retests</h2>${fixes.map((fix) => `<article><h3>${fix.id}</h3><p>${escape(fix.problem)}</p><p>${escape(fix.cases.join(', '))} · ${evidenceLinks([fix.evidence])}</p><p>${escape(fix.remaining)}</p></article>`).join('')}</section><footer><a href="acceptance-status.json" download>Download structured case ledger</a> · <a href="acceptance-status.md" download>Download detailed notes</a><p>Source report preserved byte-for-byte. Other text evidence hashes normalize CRLF to LF for portable checks. Run <code>node scripts/acceptance-status.mjs</code> in the canonical repository to verify the index. Maintenance does not close product defects automatically.</p></footer></main><script>
+</style><main><header><a href="index.html">← Delivery checklist</a><p>INDEPENDENT REBUILD / ACCEPTANCE EVIDENCE / 20 DECEMBER 2026</p><h1>What was checked. What still needs work.</h1><p>Each original finding now leads to a replacement case, bounded execution evidence and an explicit next action. Old vendor results are historical evidence.</p><p class="notice"><strong>No release acceptance is implied.</strong> Partial checks, not-run cases and deferred modules stay explicit. Suite totals overlap. Actual devices, provider/account facts, operator UAT and cutover gates remain open.</p></header><div class="metrics"><span><strong>24</strong>original findings</span><span><strong>35</strong>replacement cases linked</span><span><strong>${fixes.length}</strong>bounded defect retests</span><span><strong>0 / 14</strong>accepted release gates</span></div><section aria-labelledby="case-title"><h2 id="case-title">Cases and next actions</h2><div class="filters"><label for="case-search">Find a case, requirement or gap<input id="case-search" type="search" placeholder="For example: upload or AC-005"></label><label for="case-state">Evidence state<select id="case-state"><option value="all">All cases</option><option value="partial">Partial evidence</option><option value="not_run">Not run</option><option value="deferred">Deferred</option><option value="reserved">Reserved correction</option></select></label></div><p id="case-count" role="status">35 cases shown</p><div id="case-list">${entries.map((entry) => `<article data-state="${entry.status}" id="${entry.id}"><h3>${entry.id} · ${escape(entry.title)}</h3><small>${escape(entry.requirement ?? 'Additional replacement gate')} · ${escape(entry.gapId ?? 'Reserved header correction')}</small><span class="state">${escape(entry.status.replaceAll('_', ' '))}</span><p><strong>Observed:</strong> ${escape(entry.observed)}</p><p><strong>Still open:</strong> ${escape(entry.remaining)}</p><p><strong>Next:</strong> ${escape(entry.nextAction)}</p><small>Owner: ${escape(entry.owner)}</small><details><summary>Expected result and evidence</summary>${entry.originalFinding ? `<p>Original finding: ${escape(entry.originalFinding.title)}</p>` : ''}<p>${escape(entry.expected)}</p><p>${entry.evidence.length ? evidenceLinks(entry.evidence) : 'No product execution pass attached.'}</p><p>No complete release-case pass recorded.</p></details></article>`).join('')}</div><p id="case-empty" hidden>No cases match. Clear the search or choose all cases.</p></section><section aria-labelledby="fix-title"><h2 id="fix-title">Fixed defects and bounded retests</h2>${fixes.map((fix) => `<article><h3>${fix.id}</h3><p>${escape(fix.problem)}</p><p>${escape(fix.cases.join(', '))} · ${evidenceLinks([fix.evidence])}</p><p>${escape(fix.remaining)}</p></article>`).join('')}</section><footer><a href="acceptance-status.json" download>Download structured case ledger</a> · <a href="acceptance-status.md" download>Download detailed notes</a><p>Source report preserved byte-for-byte. Other text evidence hashes normalize CRLF to LF for portable checks. Run <code>node scripts/acceptance-status.mjs</code> in the canonical repository to verify the index. Maintenance does not close product defects automatically.</p></footer></main><script>
 const search=document.querySelector('#case-search'),state=document.querySelector('#case-state'),rows=[...document.querySelectorAll('#case-list article')];function filter(){const query=search.value.trim().toLocaleLowerCase();let count=0;for(const row of rows){row.hidden=(state.value!=='all'&&row.dataset.state!==state.value)||(query&&!row.textContent.toLocaleLowerCase().includes(query));if(!row.hidden)count++;}document.querySelector('#case-count').textContent=count+' cases shown';document.querySelector('#case-empty').hidden=count!==0;}search.addEventListener('input',filter);state.addEventListener('change',filter);
 </script></html>\n`;
 if (process.argv.slice(2).length > 1 || (process.argv[2] && process.argv[2] !== '--write'))

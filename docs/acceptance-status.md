@@ -1,6 +1,6 @@
 # Replacement acceptance status and defect/retest index
 
-Updated 2026-12-19. All 24 substantive vendor findings plus reserved R-001 and all 35 replacement acceptance cases are linked below. This is maintained traceability, **not release acceptance**. No legacy PASS is imported as a replacement PASS.
+Updated 2026-12-20. All 24 substantive vendor findings plus reserved R-001 and all 35 replacement acceptance cases are linked below. This is maintained traceability, **not release acceptance**. No legacy PASS is imported as a replacement PASS.
 
 Case states deliberately distinguish partial evidence, not run, deferred and the reserved header. Every unresolved case has a named gap and next action. Test counts overlap and must not be added into a platform completion figure.
 
@@ -8,6 +8,7 @@ Case states deliberately distinguish partial evidence, not run, deferred and the
 
 | ID | Evidence at source commit | Actual scope |
 | --- | --- | --- |
+| nativePilot568 | [evidence/2026-12-20-recovery568.json](evidence/2026-12-20-recovery568.json) · b3cd3a8 | Both configured companies passed the actual Android36/x86_64 Expo Go viewing-request screen: exact price/studio0 filters, consent, one committed enquiry under a dropped reply, HOME background and same task/PID resume, and original retry with one key/receipt/version1 and zero automatic viewings. Ten native groups/eight screenshots; SDK import cycle and detail scroll defects retested. All8 Foundation jobs passed for application sourcee2ee06e1; native driverb3cd3a8f changes only docs/test-driver, with identical application files verified. No gallery-byte/new-listing/pause, physical device, new standalone APK, provider or operator acceptance.59/97 and all14 launch gates remain open; billing disabled. |
 | pilotViewing567 | [evidence/2026-12-19-recovery567.json](evidence/2026-12-19-recovery567.json) · b9a70d3 | Viewing times now show every saved millisecond in Nairobi. Both synthetic company browser journeys verify the exact proposal, an initially blank agreement time, required explicit phone acknowledgement, original confirmation recovery after a lost reply, reload and a single confirmed history state. Full device, provider and operator acceptance remains open. Accepted tasks remain 59/97 (61%); all 14 launch gates remain open and billing stays disabled. |
 | connectedPilot566 | [evidence/2026-12-19-recovery566.json](evidence/2026-12-19-recovery566.json) · 6d497a9 | A newly published synthetic listing now feeds the same web and mobile catalogue. Both company pilots passed publication with four processed photos, separate web/mobile enquiries, agent assignment and confirmed viewings. Lost mobile acknowledgement recovered the original enquiry; exact fractional viewing time and receipt were retained. Publication pause removes discovery and refuses new enquiries while retaining existing viewings. The new mobile screen still needs an actual device interaction check; no new APK or hosted provider acceptance. Accepted tasks remain 59/97 (61%); all 14 launch gates remain open and billing stays disabled. |
 | privateOwnedWebBootstrap565 | [evidence/2026-12-19-recovery565.json](evidence/2026-12-19-recovery565.json) · 3c430c6 | Owned Windows web bootstrap now uses a private anonymous stdin frame, captures credential/configuration data before awaits and discards child stdout/stderr through explicit inherited NUL handles. Atomic Job Object association and actual zero-process accounting fence lifetime; parent exit with live descendants is terminated and drained. Cancellation and missing-receipt refusal were verified with native fixtures. The separate facade grants no media run ownership; legacy media limits and filtered environment remain unchanged. This profile is not yet integrated into the private floor-plan owner, and no Next/Chrome child or full browser restart is claimed. Acceptance remains 59/97 (61%); all 14 launch gates are open and billing stays disabled.
@@ -347,9 +348,9 @@ Next: Implement controlled release admission/upgrade and execute the complete bo
 **R-009 · partial · GAP-AC-009**
 Original finding: Strict Over bands include threshold.
 Expected: Closed min/max include exact boundary; Over excludes equal, includes +1 minor unit; invalid range rejected; period segregated
-Observed: Actual browser and SQL/API strict Over, inclusive endpoints and one-cent rental/sale neighbours verified.
-Evidence: [search210](evidence/2026-10-28-search-and-enquiry-acceptance.md), [api212](evidence/2026-10-28-operations-overview/api-full.txt), [sdk212](evidence/2026-10-28-operations-overview/sdk-full.txt)
-Still open: Native UI/device and final deployed catalogue range acceptance remain open.
+Observed: Actual browser and SQL/API strict Over, inclusive endpoints and one-cent rental/sale neighbours verified. Both configured Android guest screens additionally selected the exact inclusive20000.00 min/max studio0 publication.
+Evidence: [nativePilot568](evidence/2026-12-20-recovery568.json), [search210](evidence/2026-10-28-search-and-enquiry-acceptance.md), [api212](evidence/2026-10-28-operations-overview/api-full.txt), [sdk212](evidence/2026-10-28-operations-overview/sdk-full.txt)
+Still open: Full native boundary-triplet/physical-device and final deployed catalogue range acceptance remain open.
 Next: Repeat the same boundary triplets on native devices and release deployment. Owner: Boniface + Codex.
 
 ### AC-010 — navigation
@@ -397,9 +398,9 @@ Next: Verify controlled deployment promotion/rollback and all-type import/displa
 **R-014 · partial · GAP-AC-014**
 Original finding: Bedroom and bathroom model loses detail.
 Expected: Exact matches preserve detail;7+ contains7,8,9,10; unknown not0; private/shared distinct and numeric bathroom filter excludes unknown
-Observed: Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified.
-Evidence: [search210](evidence/2026-10-28-search-and-enquiry-acceptance.md), [api212](evidence/2026-10-28-operations-overview/api-full.txt), [domain212](evidence/2026-10-28-operations-overview/domain-full.txt)
-Still open: Native device controls and all create/edit/import routes still need the complete matrix.
+Observed: Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified. Studio0 selection additionally passed through both actual Android guest screens.
+Evidence: [nativePilot568](evidence/2026-12-20-recovery568.json), [search210](evidence/2026-10-28-search-and-enquiry-acceptance.md), [api212](evidence/2026-10-28-operations-overview/api-full.txt), [domain212](evidence/2026-10-28-operations-overview/domain-full.txt)
+Still open: Other native room boundaries and all create/edit/import routes still need the complete matrix.
 Next: Verify retained numeric room data through normalized authoring/import and native journeys. Owner: Boniface + Codex.
 
 ### AC-015 — normalization
@@ -517,8 +518,8 @@ Next: Obtain approved policy content and verify every page/link/form notice vers
 **Additional replacement gate · partial · GAP-AC-026**
 
 Expected: Guest sends without account; valid channel and nonblank message required. Repeated idempotency key yields one record; retry after lost response works. Limit breach returns429/retry time, no secret/PII leakage. No false delivery-success claim
-Observed: Guest/staff enquiry validation, idempotency/recovery, denial and rate-control suites pass locally.
-Evidence: [connectedPilot566](evidence/2026-12-19-recovery566.json), [api212](evidence/2026-10-28-operations-overview/api-full.txt), [sdk212](evidence/2026-10-28-operations-overview/sdk-full.txt), [signed212](evidence/2026-10-28-operations-overview/signed-http-full.txt), [admin212](evidence/2026-10-28-operations-overview/admin-tests-fixed.txt)
+Observed: Guest/staff enquiry validation, idempotency/recovery, denial and rate-control suites pass locally. Both actual Android guest screens retained one original enquiry across a dropped committed reply and same-task background/resume, then recovered one receipt with no automatically confirmed viewing.
+Evidence: [nativePilot568](evidence/2026-12-20-recovery568.json), [connectedPilot566](evidence/2026-12-19-recovery566.json), [api212](evidence/2026-10-28-operations-overview/api-full.txt), [sdk212](evidence/2026-10-28-operations-overview/sdk-full.txt), [signed212](evidence/2026-10-28-operations-overview/signed-http-full.txt), [admin212](evidence/2026-10-28-operations-overview/admin-tests-fixed.txt)
 Still open: Production distributed abuse control and hosted durable delivery/operator acceptance remain open.
 Next: Verify the configured distributed rate provider and persistent staging enquiry receipt under lost responses. Owner: Boniface + Codex.
 
@@ -537,8 +538,8 @@ Next: Repeat assignment/history/closure on the release candidate with a Realtime
 **Additional replacement gate · partial · GAP-AC-028**
 
 Expected: Onboard synthetic second agency via validated configuration; company logo/colors/domains/contact/policies render across web/mobile/admin. No code fork or A content/contact/cache/storage/notification appearing in B
-Observed: Two synthetic company contexts and shared configuration are exercised; no code fork required.
-Evidence: [connectedPilot566](evidence/2026-12-19-recovery566.json), [signed212](evidence/2026-10-28-operations-overview/signed-http-full.txt), [mobile211](evidence/2026-10-28-mobile-offline.md), [secondBrand309](evidence/brand309-final3.txt), [secondBrandBrowser309](evidence/2026-11-03-second-brand-acceptance.md), [customerMaintain315](evidence/customer315-maintained10.txt), [customerWeb315](evidence/customer315-web-full7.txt), [customerBuild315](evidence/customer315-web-build8.txt), [customerBrowser315](evidence/2026-11-03-customer-account-acceptance.md)
+Observed: Two synthetic company contexts and shared configuration are exercised without a code fork, including both actual Android viewing-request/original-receipt journeys.
+Evidence: [nativePilot568](evidence/2026-12-20-recovery568.json), [connectedPilot566](evidence/2026-12-19-recovery566.json), [signed212](evidence/2026-10-28-operations-overview/signed-http-full.txt), [mobile211](evidence/2026-10-28-mobile-offline.md), [secondBrand309](evidence/brand309-final3.txt), [secondBrandBrowser309](evidence/2026-11-03-second-brand-acceptance.md), [customerMaintain315](evidence/customer315-maintained10.txt), [customerWeb315](evidence/customer315-web-full7.txt), [customerBuild315](evidence/customer315-web-build8.txt), [customerBrowser315](evidence/2026-11-03-customer-account-acceptance.md)
 Still open: Full web/mobile/admin identity/contact/storage/cache/notification second-brand acceptance remains open.
 Next: Run the entire configured second-brand flow including notifications and device storage separation. Owner: Boniface + Codex.
 
@@ -614,6 +615,8 @@ Next: Run independent pooled-session races and rollback/delivery integrity cases
 
 ## Fixed defects and bounded retests
 
+- **FIX-568-01** (AC-026): The shared SDK public barrel and synthetic enquiry handler imported each other at runtime, exposing a require-cycle warning overlay in the Android development pilot. Retest: [nativePilot568](evidence/2026-12-20-recovery568.json); retested_in_stated_environment. [Initial failure](evidence/native568-filters-realtime-estates-failure.xml). The bounded two-company Expo Go journey and shared-SDK regression pass. Physical devices, hosted providers, app-kill recovery and complete release enquiry acceptance remain open.
+- **FIX-568-02** (AC-009, AC-014): Opening a native catalogue listing retained the results scroll offset and hid the selected title and first price/details above the viewport. Retest: [nativePilot568](evidence/2026-12-20-recovery568.json); retested_in_stated_environment. [Initial failure](evidence/native568-selected-realtime-estates-failure.xml). Both configured Android screens now open the selected detail at the top and preserve the unresolved enquiry during same-task resume. Complete device/navigation/filter/gallery and release matrices remain open.
 - **FIX-567-01** (AC-017): The shared displayed viewing time omitted milliseconds from the exact saved proposal and agreement. Retest: [pilotViewing567](evidence/2026-12-19-recovery567.json); retested_in_stated_environment. [Initial failure](evidence/recovery567-time-before.txt). The bounded compiled browser confirmation/recovery passes for both synthetic companies. Physical devices, hosted provider delivery and complete operator viewing acceptance remain open.
 - **FIX-278-01** (AC-008, AC-011): Reference creation/editing fee labels and native controls ran together at390px, obscuring exact amounts and classifications despite no page overflow. Retest: [catalogueBrowser278](evidence/2026-11-03-catalogue-workflow.md); retested_in_stated_environment. [Initial failure](evidence/catalogue278-narrow.jpg). After correction all5 fee text/select controls are separate48px-high rows within the narrow client width in both creation and editing. Physical device/AT/operator acceptance and reference submission workflow remain open.
 - **FIX-261-01** (AC-002, AC-030): Staff invitation lifetime/expiry used statement start instead of the decision wall clock; branch/capture/revocation writers also lacked the coordinated post-company-lock authority check. Retest: [staffDecisionSql261](evidence/staff-lock261-sql.txt); retested_in_stated_environment. [Initial failure](evidence/staff-lock261-negative.txt). Clock-only negative control reproduces both timing failures;23 focused SQL checks pass. Authority loss is a single-session injection. Hosted concurrent lock/role/expiry races remain open. Connected synthetic recipient redemption is now verified in checkpoint275; actual browser clock crossing and production-provider identity remain open.
