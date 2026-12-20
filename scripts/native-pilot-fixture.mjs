@@ -31,6 +31,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
     enquiryCatalogue: 'synthetic-v1',
     ...(nativeGallery
       ? {
+          journeyFixture: 'web-admin-pilot-v1',
           nativeUploads: {
             mode: 'synthetic-linux-container-v1',
             rootDirectory: root,
@@ -80,6 +81,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
     photoCount: target.photos.length,
     photoAlts: target.photos.map((p) => p.alt),
     actualGallery: nativeGallery,
+    linuxMediaImageId: nativeGallery ? options.imageId : null,
   };
   const server = createServer(async (request, response) => {
     try {

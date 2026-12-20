@@ -121,7 +121,9 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
     try:
         backend_log = (OUT / (company+'-backend.txt')).open('w', encoding='utf-8')
         backend = subprocess.Popen(['node', 'scripts/native-pilot-backend.mjs', company], cwd=ROOT, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=backend_log, text=True, start_new_session=True)
-        ready = json.loads(backend.stdout.readline())
+        ready_line = backend.stdout.readline()
+        assert ready_line.strip(), 'Owned native backend did not become ready; inspect retained ' + company + '-backend.txt'
+        ready = json.loads(ready_line)
         assert ready['ready'] and ready['origin'] == 'http://127.0.0.1:4101'
         target = ready['target']; assert target['bedrooms'] == 0
         env = {k:v for k,v in os.environ.items() if not k.startswith(('TENANT_', 'MOBILE_', 'STAFF_', 'PRIVATE_RECOVERY_', 'WEB_'))}
@@ -296,7 +298,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         assert paused_results['enquiry'] == before['enquiry'] and paused_results['viewingCount'] == 0
         capture(company, 'paused-results')
         checks.append('A real new native search omitted the paused listing while the original enquiry receipt and version remained unchanged.')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:

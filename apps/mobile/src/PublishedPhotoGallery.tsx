@@ -48,6 +48,8 @@ export default function PublishedPhotoGallery({
         <>
           <Image
             key={key}
+            accessible
+            accessibilityRole="image"
             source={{ uri: result.uri }}
             accessibilityLabel={result.alt}
             resizeMode="contain"

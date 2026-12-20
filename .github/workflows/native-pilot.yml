@@ -47,6 +47,8 @@ jobs:
         run: node --test --test-concurrency=1 apps/mobile/tests/native-pilot-fixture.test.mjs
       - name: Verify bounded connected gallery bytes and refusals
         run: node --test --test-concurrency=1 apps/mobile/tests/pilot-photos.test.mjs
+      - name: Verify both real gallery backends before starting Android
+        run: node --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs
       - name: Prepare owned Android emulator and pinned official Expo Go
         env:
           ANDROID_AVD_HOME: ${{ runner.temp }}/realtor-native-pilot-avd
