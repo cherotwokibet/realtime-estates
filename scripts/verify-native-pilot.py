@@ -90,6 +90,26 @@ def type_value(label, value):
     adb('shell', 'input', 'text', value)
     adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 
+def field_value(label):
+    for direction, count in [(True, 8), (False, 16)]:
+        for _ in range(count):
+            node = find(label, class_name='android.widget.EditText')
+            if node is not None:
+                return node.attrib.get('text', '')
+            scroll(direction)
+    raise AssertionError('Native field not found: ' + label)
+
+def notice_visible(label):
+    if find(label) is not None:
+        return True
+    scroll(False)
+    return False
+
+def package_pid():
+    result = subprocess.run([str(ADB), '-s', SERIAL, 'shell', 'pidof', PACKAGE], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
+    assert result.returncode in (0, 1)
+    return result.stdout.strip()
+
 def capture(company, name):
     xml = adb('shell', 'cat', '/sdcard/realtor-pilot.xml')
     (OUT / f'{company}-{name}.xml').write_text(xml, encoding='utf-8')
@@ -114,6 +134,8 @@ def resumed_project_tasks():
             for match in re.finditer(r'\bt(\d+)\b', line)}
 
 proofs = []
+native_data_cleared = False
+retained_brand_marker = None
 for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates', 'sample-homes']):
     PACKAGE = CANDIDATE['packageId'] if CANDIDATE else 'host.exp.exponent'
     backend = metro = None
@@ -150,7 +172,12 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         adb('reverse', 'tcp:8081', 'tcp:8081'); adb('reverse', 'tcp:4101', 'tcp:4101')
         if CANDIDATE:
             assert 'Success' in adb('install', str(apk))
-        assert 'Success' in adb('shell', 'pm', 'clear', PACKAGE)
+        if not native_data_cleared:
+            assert 'Success' in adb('shell', 'pm', 'clear', PACKAGE)
+            native_data_cleared = True
+        else:
+            # Preserve the first company's actual preferences to test isolation.
+            adb('shell', 'am', 'force-stop', PACKAGE)
         if CANDIDATE:
             adb('shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity')
         else:
@@ -178,6 +205,13 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             return False
         wait(loaded, 'actual connected native screen', 180)
         checks = ['Current maintained connected catalogue rendered in ' + ('the exact independently owned debug APK' if CANDIDATE else 'Expo Go') + ' on the owned Android x86_64 emulator.']
+        wait(lambda: rpc(backend, 'state')['searchCount'] > 0, 'first public read after filter restoration', 45)
+        initial_filters = {label: field_value(label) for label in ['Location', 'Minimum price (KES)', 'Maximum price (KES)', 'Exact bedrooms (0 for studio or bedsitter)']}
+        assert all(value == '' for value in initial_filters.values()), initial_filters
+        if retained_brand_marker is not None:
+            initial_query = rpc(backend, 'state')['lastSearch']
+            assert all(key not in initial_query for key in ['location','min','max','beds'])
+            checks.append('The second company reopened the same installed app without clearing its data and refused the first company\'s retained public search marker.')
         capture(company, 'catalogue')
         type_value('Minimum price (KES)', target['price'])
         type_value('Maximum price (KES)', target['price'])
@@ -298,7 +332,58 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         assert paused_results['enquiry'] == before['enquiry'] and paused_results['viewingCount'] == 0
         capture(company, 'paused-results')
         checks.append('A real new native search omitted the paused listing while the original enquiry receipt and version remained unchanged.')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        wait(lambda: notice_visible('Search filters saved on this device.'), 'actual saved filter acknowledgement', 45)
+        def restart_public_filters(label):
+            old_pid = package_pid()
+            assert old_pid
+            count = rpc(backend, 'state')['searchCount']
+            adb('shell','am','force-stop',PACKAGE)
+            wait(lambda: package_pid() == '', 'owned app process stopped', 15)
+            if CANDIDATE:
+                adb('shell','am','start','-n',PACKAGE+'/.MainActivity')
+            else:
+                adb('shell','am','start','-a','android.intent.action.VIEW','-d','exp://127.0.0.1:8081','-p',PACKAGE)
+            wait(loaded, label, 180)
+            new_pid = package_pid()
+            assert new_pid and new_pid != old_pid
+            wait(lambda: rpc(backend,'state')['searchCount'] > count, 'real startup read after '+label, 45)
+            return {'oldPid':old_pid,'newPid':new_pid,'processChanged':True}
+        restored_process = restart_public_filters('saved filter process restart')
+        wait(lambda: notice_visible('Saved search filters restored from this device.'), 'native saved filter restore notice', 45)
+        restored_filters = {label: field_value(label) for label in initial_filters}
+        assert restored_filters == {'Location':'','Minimum price (KES)':target['price'],'Maximum price (KES)':target['price'],'Exact bedrooms (0 for studio or bedsitter)':'0'}
+        restored_state = rpc(backend,'state')
+        assert restored_state['lastSearch']['min'] == restored_state['lastSearch']['max'] == target['price'] and restored_state['lastSearch']['beds'] == '0'
+        assert restored_state['enquiry'] == paused_results['enquiry'] and restored_state['submittedAttempts'] == 3
+        capture(company,'filters-restored')
+        checks.append('After the original writes finished, a full owned-app process restart restored exact-cent and studio-zero filters from actual device storage before its first real public read, without another enquiry.')
+        tap('Clear saved search filters')
+        wait(lambda: notice_visible('Saved search filters cleared from this device.'), 'native clear acknowledgement', 45)
+        cleared_filters = {label: field_value(label) for label in initial_filters}
+        assert all(value == '' for value in cleared_filters.values())
+        wait(lambda: all(key not in rpc(backend,'state')['lastSearch'] for key in ['location','min','max','beds']), 'actual reset public query', 45)
+        capture(company,'filters-cleared')
+        checks.append('Explicit clear acknowledged actual device removal, reset the visible criteria and dispatched a default public query.')
+        cleared_process = restart_public_filters('cleared filter process restart')
+        reopened_filters = {label: field_value(label) for label in initial_filters}
+        assert all(value == '' for value in reopened_filters.values())
+        final_filter_state = rpc(backend,'state')
+        assert all(key not in final_filter_state['lastSearch'] for key in ['location','min','max','beds'])
+        assert final_filter_state['enquiry'] == paused_results['enquiry'] and final_filter_state['submittedAttempts'] == 3
+        capture(company,'filters-clear-reopened')
+        checks.append('A second full owned-app process restart kept filters cleared and left the completed original enquiry unchanged.')
+        filter_trace = {'initialFilters':initial_filters,'restoredFilters':restored_filters,'clearedFilters':cleared_filters,'reopenedAfterClear':reopened_filters,'restoreProcess':restored_process,'clearProcess':cleared_process,'restoredQuery':restored_state['lastSearch'],'clearedQuery':final_filter_state['lastSearch'],'inheritedMarkerRefused':retained_brand_marker is not None,'priorCompanyMarker':retained_brand_marker,'completedOriginalUnchanged':True,'unconfirmedWriteAppKillRecoveryVerified':False}
+        if not CANDIDATE and company == 'realtime-estates':
+            retained_brand_marker = 'realtime-estates-only'
+            type_value('Location',retained_brand_marker)
+            tap('Search published homes')
+            wait(lambda: notice_visible('Search filters saved on this device.'), 'first company retained marker saved', 45)
+            assert rpc(backend,'state')['lastSearch']['location'] == retained_brand_marker
+            capture(company,'filters-brand-marker')
+            filter_trace['retainedMarkerForNextCompany'] = retained_brand_marker
+            checks.append('The first company saved a distinctive public filter marker for the next company without clearing installed app data.')
+        (OUT/(company+'-filters-process-restart.json')).write_text(json.dumps(filter_trace,indent=2)+'\n',encoding='utf-8')
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:

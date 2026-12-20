@@ -1,6 +1,7 @@
 import type { PublicSearchInput } from '@realtor/api-client';
 import { kesFromMajor, PROPERTY_TYPES, RENTAL_PERIODS } from '@realtor/domain';
 import type { MobileReferenceConfig } from './reference-catalogue.js';
+import { readMobilePilotConfig, type MobilePilotConfig } from './pilot-catalogue.ts';
 
 export type MobileReferenceFilters = {
   location: string;
@@ -110,7 +111,8 @@ export interface MobileSearchStorage {
   setItem(key: string, value: string): Promise<unknown>;
   removeItem(key: string): Promise<unknown>;
 }
-type Scope = Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }>;
+type Scope =
+  Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }> | MobilePilotConfig;
 type RestoredSearch =
   | { status: 'ready'; filters: MobileReferenceFilters }
   | { status: 'empty' | 'discarded' | 'unavailable' };
@@ -145,7 +147,15 @@ export function createMobileReferenceSearchStore(
 ) {
   if (!Number.isFinite(waitMs) || waitMs < 1 || waitMs > 30000)
     throw Error('Invalid storage wait.');
-  const key = `realtor:reference-search:v1:${scope.tenantSlug}:${encodeURIComponent(scope.apiOrigin)}`;
+  if (scope.mode === 'synthetic-public-pilot-v1')
+    readMobilePilotConfig(
+      { mode: scope.mode, apiOrigin: scope.apiOrigin, allowLoopbackHttp: scope.allowLoopbackHttp },
+      scope.tenantSlug,
+      true,
+    );
+  const namespace =
+    scope.mode === 'synthetic-public-pilot-v1' ? 'pilot-search' : 'reference-search';
+  const key = `realtor:${namespace}:v1:${scope.tenantSlug}:${encodeURIComponent(scope.apiOrigin)}`;
   let queues = storageQueues.get(storage);
   if (!queues) {
     queues = new Map();

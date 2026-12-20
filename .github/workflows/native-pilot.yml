@@ -47,6 +47,8 @@ jobs:
         run: node --test --test-concurrency=1 apps/mobile/tests/native-pilot-fixture.test.mjs
       - name: Verify bounded connected gallery bytes and refusals
         run: node --test --test-concurrency=1 apps/mobile/tests/pilot-photos.test.mjs
+      - name: Verify public filter persistence and existing ordered storage
+        run: node --test --test-concurrency=1 apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs
       - name: Verify both real gallery backends before starting Android
         run: node --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs
       - name: Prepare owned Android emulator and pinned official Expo Go

@@ -11,6 +11,13 @@ import { createReferenceCatalogueStyles } from './reference-theme';
 import { SyntheticPropertyEnquiry } from './SyntheticPropertyEnquiry';
 import PublishedPhotoGallery from './PublishedPhotoGallery';
 import { loadMobilePilotCatalogue, type MobilePilotConfig } from './pilot-catalogue';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import {
+  createMobilePilotSearchStore,
+  defaultMobilePilotFilters,
+  prepareMobilePilotSearch,
+  type MobilePilotFilters,
+} from './pilot-search';
 
 export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) {
   const s = useMemo(
@@ -33,7 +40,62 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
   const active = useRef<AbortController | null>(null);
   const query = useRef<PublicSearchInput>({});
   const mounted = useRef(true);
+  const foreground = useRef(AppState.currentState === 'active' || AppState.currentState === null);
+  const startupRead = useRef<PublicSearchInput | null>(null);
+  const [restored, setRestored] = useState(false);
+  const [storageNotice, setStorageNotice] = useState('Restoring saved search filters…');
+  const [searchError, setSearchError] = useState('');
+  const searchStore = useMemo(() => createMobilePilotSearchStore(AsyncStorage, config), [config]);
+  const preferenceAction = useRef(0);
+  function applyFilters(f: MobilePilotFilters) {
+    setLocation(f.location);
+    setMin(f.min);
+    setMax(f.max);
+    setBeds(f.beds);
+    setPurpose(f.purpose);
+    setPeriod(f.period);
+  }
+  function search() {
+    const filters = { location, min, max, beds, purpose, period };
+    const prepared = prepareMobilePilotSearch(filters);
+    if (prepared.status !== 'ready') {
+      setSearchError(prepared.message);
+      return;
+    }
+    setSearchError('');
+    setStorageNotice('Saving search filters…');
+    const action = ++preferenceAction.current;
+    void searchStore.save(filters).then((saved) => {
+      if (mounted.current && preferenceAction.current === action)
+        setStorageNotice(
+          saved
+            ? 'Search filters saved on this device.'
+            : 'Filters could not be saved. Search is available for this session.',
+        );
+    });
+    void load(prepared.input);
+  }
+  function clearFilters() {
+    const action = ++preferenceAction.current;
+    applyFilters(defaultMobilePilotFilters);
+    setSearchError('');
+    const prepared = prepareMobilePilotSearch(defaultMobilePilotFilters);
+    if (prepared.status === 'ready') void load(prepared.input);
+    void searchStore.clear().then((cleared) => {
+      if (mounted.current && preferenceAction.current === action)
+        setStorageNotice(
+          cleared
+            ? 'Saved search filters cleared from this device.'
+            : 'Saved filters could not be cleared. The current search has been reset.',
+        );
+    });
+  }
   async function load(search: PublicSearchInput) {
+    query.current = search;
+    if (!foreground.current) {
+      setPhase('idle');
+      return;
+    }
     active.current?.abort();
     const controller = new AbortController();
     active.current = controller;
@@ -63,10 +125,45 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
   }
   useEffect(() => {
     mounted.current = true;
-    void load({ purpose: 'rent', period: 'month' });
+    foreground.current = AppState.currentState === 'active' || AppState.currentState === null;
+    let alive = true;
+    startupRead.current = null;
+    preferenceAction.current++;
+    setRestored(false);
+    setSelected(null);
+    setItems([]);
+    setStorageNotice('Restoring saved search filters…');
+    setSearchError('');
+    setPhase('idle');
+    void searchStore.load().then((saved) => {
+      if (!alive) return;
+      const filters = saved.status === 'ready' ? saved.filters : defaultMobilePilotFilters;
+      applyFilters(filters);
+      setStorageNotice(
+        saved.status === 'ready'
+          ? 'Saved search filters restored from this device.'
+          : saved.status === 'discarded'
+            ? 'Incompatible saved filters were cleared. Start a new search.'
+            : saved.status === 'unavailable'
+              ? 'Saved filters could not be read. Search is available for this session.'
+              : '',
+      );
+      setRestored(true);
+      const prepared = prepareMobilePilotSearch(filters);
+      if (prepared.status === 'ready') {
+        if (foreground.current) void load(prepared.input);
+        else startupRead.current = prepared.input;
+      }
+    });
     // Keep the mounted original enquiry handle while backgrounded. Public result
     // pages may clear, but an uncertain write must not turn into a fresh command.
     const subscription = AppState.addEventListener('change', (state) => {
+      foreground.current = state === 'active';
+      if (state === 'active' && startupRead.current) {
+        const pending = startupRead.current;
+        startupRead.current = null;
+        void load(pending);
+      }
       if (state !== 'active') {
         active.current?.abort();
         active.current = null;
@@ -75,17 +172,21 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
       }
     });
     return () => {
+      alive = false;
+      startupRead.current = null;
       mounted.current = false;
+      preferenceAction.current++;
       active.current?.abort();
       subscription.remove();
     };
-  }, [config]);
+  }, [config, searchStore]);
   const input = (label: string, value: string, change: (v: string) => void, numeric = false) => (
     <View>
       <Text style={s.copy}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         value={value}
+        editable={restored}
         onChangeText={change}
         style={s.input}
         keyboardType={numeric ? 'decimal-pad' : 'default'}
@@ -177,11 +278,21 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
             </>
           ) : (
             <>
+              {!!storageNotice && (
+                <Text accessibilityLiveRegion="polite" style={s.notice}>
+                  {storageNotice}
+                </Text>
+              )}
+              {!!searchError && (
+                <Text accessibilityRole="alert" style={s.error}>
+                  {searchError}
+                </Text>
+              )}
               {input('Location', location, setLocation)}
               <Text style={s.copy}>
                 Price basis: {purpose === 'sale' ? 'Sale price' : 'Rent per ' + period}
               </Text>
-              {button('For sale', () => setPurpose('sale'))}
+              {button('For sale', () => setPurpose('sale'), !restored)}
               {(['day', 'week', 'month', 'year'] as const).map((value) => (
                 <CatalogueButton
                   key={value}
@@ -191,24 +302,14 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
                     setPeriod(value);
                   }}
                   styles={s}
+                  disabled={!restored}
                 />
               ))}
               {input('Minimum price (KES)', min, setMin, true)}
               {input('Maximum price (KES)', max, setMax, true)}
               {input('Exact bedrooms (0 for studio or bedsitter)', beds, setBeds, true)}
-              {button(
-                'Search published homes',
-                () =>
-                  void load({
-                    purpose,
-                    ...(purpose === 'rent' ? { period } : {}),
-                    ...(location.trim() ? { location: location.trim() } : {}),
-                    ...(min ? { min } : {}),
-                    ...(max ? { max } : {}),
-                    ...(beds ? { beds } : {}),
-                  }),
-                phase === 'loading',
-              )}
+              {button('Search published homes', search, phase === 'loading' || !restored)}
+              {button('Clear saved search filters', clearFilters, !restored)}
               {phase === 'loading' && (
                 <Text accessibilityLiveRegion="polite" style={s.copy}>
                   Loading published homes…

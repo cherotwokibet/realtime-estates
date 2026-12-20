@@ -267,6 +267,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
           : null,
         viewingCount: viewings?.items.length ?? 0,
         lastSearch: searches.at(-1) ?? null,
+        searchCount: searches.length,
         lastSearchResultIds: searchResults.at(-1) ?? null,
         publicationStatus: (await api.getStaffListingV2(target.id, admin)).publicationStatus,
         refusedEnquiryStatuses: [...refusedEnquiries],

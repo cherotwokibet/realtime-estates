@@ -4,7 +4,7 @@ import {
   createMobileReferenceSearchStore,
   emptyMobileReferenceFilters,
   prepareMobileReferenceSearch,
-} from '../dist/tests/src/reference-search.js';
+} from '../src/reference-search.ts';
 const scope = {
   mode: 'synthetic-reference-public-v1',
   tenantSlug: 'sample-homes',
