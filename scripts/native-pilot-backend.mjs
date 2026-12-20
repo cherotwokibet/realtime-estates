@@ -25,6 +25,8 @@ try {
     else if (command.kind === 'release') {
       fixture.releaseReplies();
       console.log(JSON.stringify({ released: true }));
+    } else if (command.kind === 'pause') {
+      console.log(JSON.stringify(await fixture.pausePublication()));
     } else if (command.kind === 'close') break;
     else throw Error('Unknown owned fixture command.');
   }

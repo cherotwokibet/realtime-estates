@@ -218,6 +218,12 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             return False
         wait(original_retained,'same pending original after background/foreground',45)
         checks.append('Background and foreground retained the original unconfirmed enquiry in the running native app.')
+        pause = rpc(backend, 'pause')
+        assert pause['paused'] and pause['listingId'] == target['id']
+        paused_original = rpc(backend, 'state')
+        assert paused_original['publicationStatus'] == 'paused' and paused_original['addedNativeEnquiries'] == 1
+        assert paused_original['enquiry'] == before['enquiry']
+        checks.append('A real signed staff publication-pause operation committed while the native original enquiry was still unconfirmed.')
         assert rpc(backend,'release')['released']
         tap('Retry original request')
         wait(lambda: find('Your viewing request was received.',partial=True) is not None,'original receipt',45)
@@ -227,8 +233,36 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         assert find(after['enquiry']['id'],partial=True) is not None
         checks.append('Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing.')
         capture(company,'received')
-        tap('Done'); tap('Back to results')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':False,'nativeNewListingCreationVerified':False,'publicationPauseVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        tap('Done')
+        tap('Request a viewing')
+        tap('I agree to save this fictional enquiry', partial=True)
+        tap('Send viewing request')
+        wait(lambda: find('This property is no longer available for enquiries.', partial=True) is not None, 'paused stale form refusal', 45)
+        assert find('Send viewing request') is None and find('Retry original request') is None
+        refused = rpc(backend, 'state')
+        assert refused['refusedEnquiryStatuses'] == [404] and refused['addedNativeEnquiries'] == 1
+        assert refused['distinctReceipts'] == 1 and refused['distinctOperationKeys'] == 2
+        assert refused['enquiry'] == before['enquiry'] and refused['viewingCount'] == 0
+        capture(company, 'paused-refusal')
+        checks.append('A fresh native request from the stale selected listing was refused with actual HTTP404, no second enquiry and no retry/send control.')
+        tap('Back to properties'); tap('Back to results')
+        tap('Search published homes')
+        scroll()
+        def paused_discovery_loaded():
+            t = tree()
+            result = rpc(backend, 'state')['lastSearchResultIds']
+            ready = (find('No matching published homes.', root=t) is not None
+                     or find(' matching homes.', partial=True, root=t) is not None)
+            return (ready and result is not None and target['id'] not in result
+                    and find('View ' + target['title'], root=t) is None)
+        wait(paused_discovery_loaded, 'paused listing absent from fresh discovery', 45)
+        paused_results = rpc(backend, 'state')
+        assert target['id'] not in paused_results['lastSearchResultIds']
+        assert paused_results['publicationStatus'] == 'paused' and paused_results['addedNativeEnquiries'] == 1
+        assert paused_results['enquiry'] == before['enquiry'] and paused_results['viewingCount'] == 0
+        capture(company, 'paused-results')
+        checks.append('A real new native search omitted the paused listing while the original enquiry receipt and version remained unchanged.')
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':False,'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:

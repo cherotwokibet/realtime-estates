@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { randomUUID } from 'node:crypto';
 import { startStaffPreview } from '../apps/api/dev/staff-preview.mjs';
 import { RealtorApiClient } from '@realtor/api-client';
 
@@ -26,10 +27,19 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
   const attempts = [],
     receipts = new Set();
   const searches = [];
+  const searchResults = [];
+  const refusedEnquiries = [];
   let originalBody;
   const page = await api.searchPropertiesV2({ purpose: 'rent', period: 'month', beds: '0' });
   assert(page.items.length);
   const target = page.items[0];
+  async function nativeEnquiryCount() {
+    const queue = await api.listStaffEnquiriesV2({ ...admin, limit: 50 });
+    assert.equal(queue.truncated, false, 'The disposable fixture queue must be complete.');
+    return queue.items.filter((item) => item.listingId === target.id && item.origin === 'mobile')
+      .length;
+  }
+  const initialNativeEnquiries = await nativeEnquiryCount();
   const amount = BigInt(target.amountMinor);
   const publicTarget = {
     id: target.id,
@@ -87,6 +97,12 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
         ...(enquiry ? { body } : {}),
       });
       const bytes = Buffer.from(await upstream.arrayBuffer());
+      if (search && upstream.ok) {
+        const result = JSON.parse(bytes.toString('utf8'));
+        assert(Array.isArray(result.items));
+        searchResults.push(result.items.map((item) => item.id));
+      }
+      if (enquiry && !upstream.ok) refusedEnquiries.push(upstream.status);
       if (enquiry && upstream.ok) {
         const receipt = JSON.parse(bytes.toString('utf8'));
         assert.match(receipt.id, /^[0-9a-f-]{36}$/);
@@ -124,6 +140,24 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
     releaseReplies() {
       repliesReleased = true;
     },
+    async pausePublication() {
+      const current = await api.getStaffListingV2(target.id, admin);
+      assert.equal(current.publicationStatus, 'published');
+      const receipt = await api.controlListingV2(
+        {
+          operationId: randomUUID(),
+          kind: 'set_publication',
+          listingId: target.id,
+          expectedListingVersion: current.version,
+          publicationStatus: 'paused',
+        },
+        admin,
+      );
+      assert.equal(receipt.decision.outcome, 'applied');
+      const paused = await api.getStaffListingV2(target.id, admin);
+      assert.equal(paused.publicationStatus, 'paused');
+      return { paused: true, listingId: target.id, listingVersion: paused.version };
+    },
     async state() {
       const ids = [...receipts];
       const detail = ids.length === 1 ? await api.getStaffEnquiryV2(ids[0], admin) : null;
@@ -143,6 +177,10 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
           : null,
         viewingCount: viewings?.items.length ?? 0,
         lastSearch: searches.at(-1) ?? null,
+        lastSearchResultIds: searchResults.at(-1) ?? null,
+        publicationStatus: (await api.getStaffListingV2(target.id, admin)).publicationStatus,
+        refusedEnquiryStatuses: [...refusedEnquiries],
+        addedNativeEnquiries: (await nativeEnquiryCount()) - initialNativeEnquiries,
       };
     },
     async close() {
