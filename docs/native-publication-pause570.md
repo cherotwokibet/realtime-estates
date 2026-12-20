@@ -1,0 +1,18 @@
+# Native publication pause and original receipt
+
+20 December 2026 EAT. Boniface with Codex. Synthetic data only.
+
+Both configured companies passed the actual Android publication-pause journey. Staff paused a listing through the maintained signed API while the customer still had an unconfirmed enquiry. The customer recovered the same saved receipt, then a new request from the stale property screen was refused. A fresh native search removed the paused listing. There was one new mobile enquiry per company, one receipt at version1 and no automatically confirmed viewing.
+
+The verified runtime is official Expo Go57.0.9/React Native0.86.3 on an owned disposable Android36/x86_64 emulator, source `4c76907bc5d0c177868cb8c810eb95d950b7d2cd`, [run50615868663](https://github.com/cherotwokibet/realtime-estates/actions/runs/50615868663). Sixteen native groups and twelve screenshot/XML pairs passed. Two focused signed-SQL integration tests passed before Android started. The implementation adds private fixture control and recording plus real native interactions; maintained mobile/API application code is unchanged. The pause operation is an actual versioned staff API call; this does not establish a staff pause-button UI check.
+
+| Company      | Refused fresh request                                                     | Search after pause                                                        | Recovered original                                                  |
+| ------------ | ------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Realtime     | [Screen](evidence/native570-verified-realtime-estates-paused-refusal.png) | [Screen](evidence/native570-verified-realtime-estates-paused-results.png) | [Screen](evidence/native570-verified-realtime-estates-received.png) |
+| Sample Homes | [Screen](evidence/native570-verified-sample-homes-paused-refusal.png)     | [Screen](evidence/native570-verified-sample-homes-paused-results.png)     | [Screen](evidence/native570-verified-sample-homes-received.png)     |
+
+The [formal proof](evidence/2026-12-20-recovery570.json) verifies the original artifact and every captured image/XML/log digest, genuine pause operation, native HTTP404 feedback with no send/retry control, a complete bounded synthetic queue count, retained original enquiry and fresh search result IDs. The guest bridge still refuses staff routes and bearer headers. The new pause control is private stdin-only runner control; it grants no public HTTP capability. Existing write idempotency, loopback/production refusal, worker limits and provider settings remain in place.
+
+The previously verified owned development APKs remain checkpoint569 artifacts and retain their exact source/digests. This pause screen test ran in Expo Go and is not relabeled as a new owned-APK pause test. No actual gallery bytes, newly created listing screen, physical device, iOS, app-kill/offline, hosted provider or operator UAT is claimed. The current gallery fixture supplies metadata only; genuine Windows native media processing remains a separately verified path. Main integration regressions must be reported from their own actual results.
+
+Next complete the genuine native gallery/new-publication screen journey without weakening public-photo authorization or Windows media ownership/resource limits. Preserve the old live service, vendor resources, old474 download and current569 APKs. Billing stays disabled, KES10,000 remains the total monthly client price, accepted tasks remain59/97 and all14 launch gates stay open.

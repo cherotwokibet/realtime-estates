@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  nativePause570: {
+    path: 'docs/evidence/2026-12-20-recovery570.json',
+    counts: null,
+    commit: '4c76907bc5d0c177868cb8c810eb95d950b7d2cd',
+    observedDate: '2026-12-20',
+    environment:
+      'Both configured companies passed the actual Android36/x86_64 Expo Go publication-pause journey. A real signed staff API pause committed while an enquiry was unconfirmed; same-task resume/original retry recovered its saved receipt, a fresh request from the stale native form received HTTP404 with no second SQL enquiry or retry/send control, and a real new search omitted the listing.16 native groups/12 screenshots and2 focused signed-SQL tests passed. Maintained application code is unchanged from569; new tests and private fixture controls exercise existing behaviour. No owned-APK pause, gallery-byte, new-listing creation, staff pause-button UI, physical device or production/provider/operator acceptance is claimed.59/97/all14gates remain open; billing disabled.',
+  },
   ownedAndroid569: {
     path: 'docs/evidence/2026-12-20-recovery569.json',
     counts: null,
@@ -2364,7 +2372,7 @@ const reviewed = [
   [
     14,
     'partial',
-    ['ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'domain212'],
+    ['nativePause570', 'ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'domain212'],
     'Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified. Studio0 selection additionally passed through both actual Android guest screens.',
     'Other native room boundaries and all create/edit/import routes still need the complete matrix.',
     'Verify retained numeric room data through normalized authoring/import and native journeys.',
@@ -2486,6 +2494,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'nativePause570',
       'ownedAndroid569',
       'nativePilot568',
       'connectedPilot566',
@@ -2510,6 +2519,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'nativePause570',
       'ownedAndroid569',
       'nativePilot568',
       'connectedPilot566',
@@ -2525,7 +2535,15 @@ const reviewed = [
   [
     29,
     'partial',
-    ['domain212', 'api217', 'signed217', 'operations212', 'database217', 'browser217'],
+    [
+      'nativePause570',
+      'domain212',
+      'api217',
+      'signed217',
+      'operations212',
+      'database217',
+      'browser217',
+    ],
     'Availability guards,720-hour stale queue and public image SQL eligibility distinguish fresh/paused/stale/foreign stock. Actual browser pause removes newly requested bytes/public page; resume restores four decoded images.',
     'The complete21/30-day prompt/public exclusion/reconfirmation matrix on deployed applications remains open.',
     'Verify exact cutoff neighbours and restoration/pause/archive precedence in current UI and staging.',
