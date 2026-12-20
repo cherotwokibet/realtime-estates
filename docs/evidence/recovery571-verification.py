@@ -9,6 +9,10 @@ assert run['conclusion'] == 'success' and all(j['conclusion'] == 'success' for j
 assert meta['sourceCommit'] == run['sourceCommit'] and meta['runId'] == run['runId']
 source = run['sourceCommit']
 subprocess.check_call(['git', 'merge-base', '--is-ancestor', source, 'HEAD'])
+subprocess.check_call(['git', 'diff', '--quiet', source, 'HEAD', '--',
+    'apps/mobile/src', 'apps/mobile/app.config.ts', 'apps/mobile/index.ts',
+    'apps/api', 'packages', 'database', 'config', 'package.json', 'package-lock.json',
+    'scripts/native-pilot-fixture.mjs', 'scripts/verify-native-pilot.py'])
 archive = e / meta['archiveFile']
 assert archive.stat().st_size == meta['archiveBytes']
 assert hashlib.sha256(archive.read_bytes()).hexdigest() == meta['archiveSha256']
