@@ -21,7 +21,7 @@ jobs:
           node-version: '24.19.0'
           cache: npm
       - run: npm ci --no-audit --no-fund
-      - run: npm run build:packages
+      - run: npm run build:packages && npm run build --workspace=@realtor/api
       - name: Resolve official Node image into an immutable local image ID
         shell: bash
         run: |
@@ -34,6 +34,8 @@ jobs:
           /usr/bin/docker --host=unix:///var/run/docker.sock image inspect "$image_id" > "$RUNNER_TEMP/realtor-linux-photo-evidence/image-inspection.json"
       - name: Execute actual isolated conversion, decoding, cancellation and boundary checks
         run: node --test --test-concurrency=1 apps/api/dev/linux-photo-worker.test.mjs
+      - name: Verify both signed publication pipelines and actual anonymous photo bytes
+        run: node --test --test-concurrency=1 apps/api/dev/public-gallery-linux.test.mjs
       - name: Preserve real Linux photo evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

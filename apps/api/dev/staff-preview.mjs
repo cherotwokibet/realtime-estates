@@ -43,6 +43,7 @@ import {
   createNativeMediaPreview,
   createNativeFloorPlanPreview,
   nativeMediaPreviewConfiguration,
+  photoMediaPreviewConfiguration,
 } from './media-preview.mjs';
 
 const id = (number) => `00000000-0000-4000-8000-${String(number).padStart(12, '0')}`;
@@ -482,7 +483,7 @@ function configuration({
       'Floor-plan reply fault requires its explicit native preview.',
     );
   if (nativeUploads !== undefined) {
-    nativeUploads = nativeMediaPreviewConfiguration(nativeUploads);
+    nativeUploads = photoMediaPreviewConfiguration(nativeUploads);
     if (seedAcceptedMedia || seedPendingReviews)
       throw new StaffPreviewConfigurationError(
         'Native media preview starts without fabricated accepted-media or pending-review fixtures.',

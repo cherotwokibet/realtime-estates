@@ -4,7 +4,11 @@ import { mkdtemp, readFile, readdir, lstat, rmdir, unlink, writeFile } from 'nod
 import { homedir, tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { createNativeMediaPreview, nativeMediaPreviewConfiguration } from './media-preview.mjs';
+import {
+  createNativeMediaPreview,
+  nativeMediaPreviewConfiguration,
+  photoMediaPreviewConfiguration,
+} from './media-preview.mjs';
 import { STAFF_PREVIEW_FIXTURES, startStaffPreview } from './staff-preview.mjs';
 import { reopenDurableSyntheticStore } from '@realtor/media/durable-store';
 import { createSyntheticUploadRequests } from '@realtor/media/upload-request';
@@ -137,8 +141,17 @@ test(
       { ...nativeUploads(tmpdir()), rootDirectory: 'relative' },
       { ...nativeUploads(tmpdir()), powerShellPath: process.execPath },
       { ...nativeUploads(tmpdir()), extra: true },
-    ])
+    ]) {
       assert.throws(() => nativeMediaPreviewConfiguration(input));
+      assert.throws(() => photoMediaPreviewConfiguration(input));
+    }
+    assert.throws(() =>
+      photoMediaPreviewConfiguration({
+        mode: 'synthetic-linux-container-v1',
+        rootDirectory: tmpdir(),
+        imageId: 'sha256:' + 'a'.repeat(64),
+      }),
+    );
     assert.equal(getterCalls, 0);
     const options = nativeUploads(tmpdir()),
       captured = nativeMediaPreviewConfiguration(options);

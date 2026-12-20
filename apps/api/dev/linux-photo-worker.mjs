@@ -4,10 +4,13 @@ import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { lstat, realpath, readdir } from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const exec = promisify(execFile);
 const DOCKER = '/usr/bin/docker';
 const POLICY = 'owned-disposable-ci-v1';
+export const LINUX_PHOTO_MODE = 'synthetic-linux-container-v1';
+const supervisors = new WeakMap();
 const limits = Object.freeze({
   memoryBytes: 268435456,
   cpuNano: 1000000000,
@@ -27,6 +30,80 @@ function policy() {
     process.env.REALTOR_LINUX_MEDIA_POLICY !== POLICY
   )
     refuse();
+}
+export function linuxPhotoPreviewConfiguration(input) {
+  policy();
+  const config = data(input, ['mode', 'rootDirectory', 'imageId']);
+  if (
+    config.mode !== LINUX_PHOTO_MODE ||
+    typeof config.rootDirectory !== 'string' ||
+    !path.isAbsolute(config.rootDirectory) ||
+    path.resolve(config.rootDirectory) !== config.rootDirectory ||
+    /[,\n\r\0]/.test(config.rootDirectory) ||
+    !/^sha256:[a-f0-9]{64}$/.test(config.imageId)
+  )
+    refuse();
+  return Object.freeze(config);
+}
+
+/** Internal codec-only adaptation to the coordinator's confirmed-empty job protocol.
+ * Linux has its own 32-task (including thread) profile; this does not represent
+ * the Windows supervisor's one-process containment policy. */
+export async function createLinuxPhotoSupervisor({ attemptParent, imageId }) {
+  const sourceDirectory = fileURLToPath(new URL('../../../', import.meta.url)).replace(/\/$/, '');
+  const worker = await createLinuxPhotoWorker({ sourceDirectory, attemptParent, imageId });
+  const expectedCodec = path.join(sourceDirectory, 'packages/media/dist/codec-worker.js');
+  const supervisor = Object.freeze({
+    async run(input, options) {
+      const r = data(input, [
+        'executablePath',
+        'arguments',
+        'workingDirectory',
+        'timeoutMs',
+        'maxProcesses',
+      ]);
+      if (
+        r.executablePath !== process.execPath ||
+        !Array.isArray(r.arguments) ||
+        r.arguments.length !== 1 ||
+        r.arguments[0] !== expectedCodec ||
+        r.maxProcesses !== 1 ||
+        typeof r.workingDirectory !== 'string' ||
+        path.dirname(r.workingDirectory) !== attemptParent
+      )
+        refuse('INVALID_COORDINATOR_REQUEST');
+      const result = await worker.run(
+        { directoryName: path.basename(r.workingDirectory), timeoutMs: r.timeoutMs },
+        options,
+      );
+      if (result.termination === 'container_stopped' || result.termination === 'not_started')
+        return Object.freeze({
+          state: result.state,
+          termination: 'job_empty',
+          exitCode: result.exitCode ?? null,
+          activeProcesses: 0,
+          safeCode: 'LINUX_CONTAINER_CONFIRMED_EMPTY',
+        });
+      return Object.freeze({
+        state: 'containment_unknown',
+        termination: 'unconfirmed',
+        cleanupAllowed: false,
+        safeCode: 'LINUX_CONTAINER_UNCONFIRMED',
+      });
+    },
+  });
+  supervisors.set(supervisor, { worker, retirement: null });
+  return supervisor;
+}
+export async function retireLinuxPhotoSupervisor(supervisor) {
+  const session = supervisors.get(supervisor);
+  if (!session) refuse('INVALID_SUPERVISOR');
+  await session.worker.close();
+  session.retirement ??= Object.freeze({ kind: 'linux_photo_retired' });
+  return session.retirement;
+}
+export function ownsLinuxPhotoRetirement(supervisor, retirement) {
+  return !!retirement && supervisors.get(supervisor)?.retirement === retirement;
 }
 function data(value, keys) {
   if (

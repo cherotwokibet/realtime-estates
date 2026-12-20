@@ -20,6 +20,13 @@ import {
 import { createDevelopmentUploadApi } from '../dist/upload.js';
 import { createDevelopmentMediaFinalizeApi } from '../dist/media-finalize.js';
 import { createDevelopmentMediaPreviewPair } from '../dist/media-preview.js';
+import {
+  LINUX_PHOTO_MODE,
+  linuxPhotoPreviewConfiguration,
+  createLinuxPhotoSupervisor,
+  retireLinuxPhotoSupervisor,
+  ownsLinuxPhotoRetirement,
+} from './linux-photo-worker.mjs';
 
 const MODE = 'synthetic-native-v1';
 const maintenanceSessions = new WeakMap();
@@ -52,6 +59,14 @@ class NativeMediaPreviewConfigurationError extends Error {
 }
 function invalid() {
   throw new NativeMediaPreviewConfigurationError();
+}
+/** Additive CI-only photo profile. The Windows parser remains unchanged. */
+export function photoMediaPreviewConfiguration(input) {
+  if (!input || typeof input !== 'object' || isProxy(input)) invalid();
+  const mode = Object.getOwnPropertyDescriptor(input, 'mode');
+  return mode && Object.hasOwn(mode, 'value') && mode.value === LINUX_PHOTO_MODE
+    ? linuxPhotoPreviewConfiguration(input)
+    : nativeMediaPreviewConfiguration(input);
 }
 function absolute(value) {
   if (
@@ -171,8 +186,24 @@ export async function createNativeMediaPreview({
   coordinator,
   verifyBearer,
 }) {
-  const config = nativeMediaPreviewConfiguration(nativeUploads),
+  const config = photoMediaPreviewConfiguration(nativeUploads),
     root = config.rootDirectory;
+  const runtime =
+    config.mode === LINUX_PHOTO_MODE
+      ? {
+          create: (options) =>
+            createLinuxPhotoSupervisor({
+              attemptParent: options.attemptParent,
+              imageId: config.imageId,
+            }),
+          retire: retireLinuxPhotoSupervisor,
+          owns: ownsLinuxPhotoRetirement,
+        }
+      : {
+          create: createWindowsSyntheticSupervisor,
+          retire: retireWindowsSyntheticSupervisor,
+          owns: ownsWindowsSyntheticRetirement,
+        };
   let configuredTenantId;
   try {
     const descriptor = Object.getOwnPropertyDescriptor(tenant, 'tenantId');
@@ -197,21 +228,23 @@ export async function createNativeMediaPreview({
   } finally {
     await directory.close();
   }
-  const executable = await lstat(config.powerShellPath);
-  if (
-    !executable.isFile() ||
-    executable.isSymbolicLink() ||
-    executable.nlink !== 1 ||
-    canonical(path.resolve(await realpath(config.powerShellPath))) !==
-      canonical(config.powerShellPath)
-  )
-    invalid();
+  if (config.mode === MODE) {
+    const executable = await lstat(config.powerShellPath);
+    if (
+      !executable.isFile() ||
+      executable.isSymbolicLink() ||
+      executable.nlink !== 1 ||
+      canonical(path.resolve(await realpath(config.powerShellPath))) !==
+        canonical(config.powerShellPath)
+    )
+      invalid();
+  }
   await exclusiveRecord(
     root,
     'preview-owner.json',
     {
       version: 1,
-      mode: MODE,
+      mode: config.mode,
       ownerId: randomUUID(),
       processId: process.pid,
       createdAt: new Date().toISOString(),
@@ -250,7 +283,7 @@ export async function createNativeMediaPreview({
         images?.close(),
       ]);
       const retired = await Promise.allSettled([
-        supervisor ? retireWindowsSyntheticSupervisor(supervisor) : undefined,
+        supervisor ? runtime.retire(supervisor) : undefined,
       ]);
       const resources = await Promise.allSettled([
         requests?.close(),
@@ -281,7 +314,7 @@ export async function createNativeMediaPreview({
     journal = await createSyntheticAttemptJournal({ store: journalStore, attemptParent });
     worker = await createSyntheticWorkerAdmission({ parentDirectory: root, journal });
     requests = await createSyntheticUploadRequests({ store: transport });
-    supervisor = await createWindowsSyntheticSupervisor({
+    supervisor = await runtime.create({
       powerShellPath: config.powerShellPath,
       attemptParent,
     });
@@ -327,7 +360,7 @@ export async function createNativeMediaPreview({
       'preview-resources.json',
       {
         version: 1,
-        mode: MODE,
+        mode: config.mode,
         attemptParent: 'attempts',
         stores: {
           photos: { root: path.basename(photos.rootDirectory), id: photos.storeId },
@@ -406,8 +439,8 @@ export async function createNativeMediaPreview({
         const closed = await Promise.allSettled([upload.close(), finalize.close(), images.close()]);
         if (closed.some((r) => r.status === 'rejected'))
           throw new NativeMediaMaintenanceError('NOT_READY');
-        retirement = await retireWindowsSyntheticSupervisor(supervisor);
-        if (!retirement || !ownsWindowsSyntheticRetirement(supervisor, retirement)) return null;
+        retirement = await runtime.retire(supervisor);
+        if (!retirement || !runtime.owns(supervisor, retirement)) return null;
         const state = await worker.inspect();
         if (state.state !== 'idle') return null;
         const drained = await Promise.allSettled([
@@ -434,11 +467,7 @@ export async function createNativeMediaPreview({
         throw new NativeMediaMaintenanceError('INVALID_AUTHORIZATION');
       }
       if (closing) throw new NativeMediaMaintenanceError('CLOSED');
-      if (
-        !permit ||
-        selectedPermit !== permit ||
-        !ownsWindowsSyntheticRetirement(supervisor, retirement)
-      )
+      if (!permit || selectedPermit !== permit || !runtime.owns(supervisor, retirement))
         throw new NativeMediaMaintenanceError('INVALID_CAPABILITY');
       if (authorization.tenantId !== configuredTenantId)
         throw new NativeMediaMaintenanceError('INVALID_AUTHORIZATION');
@@ -453,7 +482,7 @@ export async function createNativeMediaPreview({
         const stored = await retireExpiredDurableJob(
           photos,
           authorization,
-          async () => !!permit && ownsWindowsSyntheticRetirement(supervisor, retirement),
+          async () => !!permit && runtime.owns(supervisor, retirement),
         );
         let removedFiles = 0,
           removedBytes = 0;
@@ -491,7 +520,7 @@ export async function createNativeMediaPreview({
       }
     }
     const result = Object.freeze({
-      mode: MODE,
+      mode: config.mode,
       handleUpload: (request, source) =>
         byteAdmissionsFenced ? Promise.resolve(unavailable()) : upload.handle(request, source),
       handleFinalize: (request) =>
