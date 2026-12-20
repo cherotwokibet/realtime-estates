@@ -57,11 +57,16 @@ export async function openNativePilotFixture(tenantSlug, port = 4101, options = 
   const photoReads = [],
     capturedPhotos = new Set();
   let originalBody;
-  const page = await api.searchPropertiesV2({ purpose: 'rent', period: 'month', beds: '0' });
-  assert(page.items.length);
-  const target = nativeGallery
-    ? await createNativePilotGallery(preview, api, tenantSlug)
-    : page.items[0];
+  let target;
+  if (nativeGallery) {
+    // The compatible real-media fixture deliberately starts without fabricated
+    // published catalogue rows. Create and approve before selecting the target.
+    target = await createNativePilotGallery(preview, api, tenantSlug);
+  } else {
+    const page = await api.searchPropertiesV2({ purpose: 'rent', period: 'month', beds: '0' });
+    assert(page.items.length);
+    target = page.items[0];
+  }
   const photoPaths = nativeGallery
     ? target.photos.map((photo) => new URL(publicGalleryImageUrl(preview, target, photo)).pathname)
     : [];
