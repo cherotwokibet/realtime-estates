@@ -24,6 +24,8 @@ jobs:
     timeout-minutes: 30
     env:
       REALTOR_ANDROID_PILOT_BUILD_POLICY: owned-debug-build-v1
+      REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+      REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
       TENANT_SLUG: ${{ inputs.tenant }}
       EXPO_NO_TELEMETRY: '1'
     steps:
@@ -55,6 +57,18 @@ jobs:
       - name: Compile owned synthetic API for candidate rehearsal
         if: ${{ inputs.verify_native }}
         run: npm run build --workspace=@realtor/api
+      - name: Resolve official immutable Linux photo worker image
+        if: ${{ inputs.verify_native }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/docker --host=unix:///var/run/docker.sock pull node:24.19.0-bookworm-slim
+          image_id="$(/usr/bin/docker --host=unix:///var/run/docker.sock image inspect --format '{{.Id}}' node:24.19.0-bookworm-slim)"
+          test "${#image_id}" = 71
+          echo "REALTOR_LINUX_MEDIA_IMAGE_ID=$image_id" >> "$GITHUB_ENV"
+      - name: Verify real gallery and ordered filter storage before candidate interaction
+        if: ${{ inputs.verify_native }}
+        run: node --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs
       - name: Prepare owned Android emulator for exact candidate
         if: ${{ inputs.verify_native }}
         env:
@@ -88,7 +102,7 @@ jobs:
           adb -s emulator-5554 shell settings put global animator_duration_scale 0
           adb -s emulator-5554 shell wm size 720x1280
           adb -s emulator-5554 shell wm density 320
-      - name: Verify exact owned candidate screen and original enquiry
+      - name: Verify exact owned candidate gallery, original enquiry and filter process restarts
         if: ${{ inputs.verify_native }}
         env:
           REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
