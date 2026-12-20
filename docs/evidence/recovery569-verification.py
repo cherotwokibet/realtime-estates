@@ -24,7 +24,7 @@ regression = json.loads((EVIDENCE / 'native569-application-regression.json').rea
 assert regression['sourceCommit'] == APPLICATION and regression['runId'] == 50583380576
 assert len(regression['jobs']) == 8 and all(j['conclusion'] == 'success' for j in regression['jobs'])
 for runtime_source in [SOURCE, REALTIME_SOURCE]:
-    assert not subprocess.check_output(['git', 'diff', APPLICATION, runtime_source, '--', 'apps', 'packages', 'database', 'config'])
+    assert not subprocess.check_output(['git', 'diff', APPLICATION, runtime_source, '--', 'apps', 'packages', 'database', 'config', 'package.json', 'package-lock.json', 'tsconfig.base.json'])
 
 companies, screenshots, artifacts = [], [], []
 for label, company, run_id, runtime_source in [('owned', 'realtime-estates', 50584280527, REALTIME_SOURCE), ('sample', 'sample-homes', 50586111127, SOURCE)]:

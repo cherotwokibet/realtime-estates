@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  ownedAndroid569: {
+    path: 'docs/evidence/2026-12-20-recovery569.json',
+    counts: null,
+    commit: '7929f02991f81bf4e0310f347890789e134c99c7',
+    observedDate: '2026-12-20',
+    environment:
+      'Both configured companies built independently owned connected debug APKs with separate package identities, ARM64/x86_64 metadata and verified debug signatures. Each exact APK passed installation and the actual Android36/x86_64 enquiry/unknown-reply/same-task-resume/original-retry journey. Ten groups/eight screenshots; artifact and APK hashes independently verified. All8 application regressions passed on byte-identical application source14766139. Requires Metro; no offline/production signing, physical device, app-kill, gallery/new-publication/pause, managed provider or operator acceptance.59/97/all14 gates remain open; billing disabled.',
+  },
   nativePilot568: {
     path: 'docs/evidence/2026-12-20-recovery568.json',
     counts: null,
@@ -2293,7 +2301,7 @@ const reviewed = [
   [
     9,
     'partial',
-    ['nativePilot568', 'search210', 'api212', 'sdk212'],
+    ['ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'sdk212'],
     'Actual browser and SQL/API strict Over, inclusive endpoints and one-cent rental/sale neighbours verified. Both configured Android guest screens additionally selected the exact inclusive20000.00 min/max studio0 publication.',
     'Full native boundary-triplet/physical-device and final deployed catalogue range acceptance remain open.',
     'Repeat the same boundary triplets on native devices and release deployment.',
@@ -2356,7 +2364,7 @@ const reviewed = [
   [
     14,
     'partial',
-    ['nativePilot568', 'search210', 'api212', 'domain212'],
+    ['ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'domain212'],
     'Actual exact7/8/9/10 and7+ search, studio0 and distinct private/shared bathroom results verified. Studio0 selection additionally passed through both actual Android guest screens.',
     'Other native room boundaries and all create/edit/import routes still need the complete matrix.',
     'Verify retained numeric room data through normalized authoring/import and native journeys.',
@@ -2477,7 +2485,15 @@ const reviewed = [
   [
     26,
     'partial',
-    ['nativePilot568', 'connectedPilot566', 'api212', 'sdk212', 'signed212', 'admin212'],
+    [
+      'ownedAndroid569',
+      'nativePilot568',
+      'connectedPilot566',
+      'api212',
+      'sdk212',
+      'signed212',
+      'admin212',
+    ],
     'Guest/staff enquiry validation, idempotency/recovery, denial and rate-control suites pass locally. Both actual Android guest screens retained one original enquiry across a dropped committed reply and same-task background/resume, then recovered one receipt with no automatically confirmed viewing.',
     'Production distributed abuse control and hosted durable delivery/operator acceptance remain open.',
     'Verify the configured distributed rate provider and persistent staging enquiry receipt under lost responses.',
@@ -2494,6 +2510,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'ownedAndroid569',
       'nativePilot568',
       'connectedPilot566',
       'signed212',
