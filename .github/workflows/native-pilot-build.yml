@@ -8,6 +8,11 @@ on:
         required: true
         default: realtime-estates
         options: [realtime-estates, sample-homes]
+      verify_native:
+        description: Install exact candidate and exercise enquiry recovery on owned CI emulator
+        type: boolean
+        required: true
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -47,3 +52,59 @@ jobs:
           retention-days: 3
           if-no-files-found: error
           path: ${{ runner.temp }}/realtor-native-debug-candidate
+      - name: Compile owned synthetic API for candidate rehearsal
+        if: ${{ inputs.verify_native }}
+        run: npm run build --workspace=@realtor/api
+      - name: Prepare owned Android emulator for exact candidate
+        if: ${{ inputs.verify_native }}
+        env:
+          ANDROID_AVD_HOME: ${{ runner.temp }}/realtor-native-pilot-avd
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          command -v adb
+          adb version
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(id -u):rw" /dev/kvm
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-36;google_apis;x86_64' 'emulator' </dev/null
+          mkdir -p "$ANDROID_AVD_HOME"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name realtor-pilot-ci --package 'system-images;android-36;google_apis;x86_64' --device pixel_4
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          test -f "$HOME/.android/adbkey"
+          "$ANDROID_HOME/emulator/emulator" -avd realtor-pilot-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >"$RUNNER_TEMP/realtor-emulator.txt" 2>&1 &
+          booted=false
+          for attempt in $(seq 1 120); do
+            if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>>"$RUNNER_TEMP/realtor-adb.txt" | tr -d '\r')" = '1' ]; then booted=true; break; fi
+            if [ "$((attempt % 15))" = '0' ]; then adb devices -l | tee -a "$RUNNER_TEMP/realtor-adb.txt"; fi
+            sleep 2
+          done
+          test "$booted" = true
+          test "$(adb -s emulator-5554 emu avd name | head -1 | tr -d '\r')" = 'realtor-pilot-ci'
+          test "$(adb -s emulator-5554 shell getprop ro.kernel.qemu | tr -d '\r')" = '1'
+          adb -s emulator-5554 shell settings put global window_animation_scale 0
+          adb -s emulator-5554 shell settings put global transition_animation_scale 0
+          adb -s emulator-5554 shell settings put global animator_duration_scale 0
+          adb -s emulator-5554 shell wm size 720x1280
+          adb -s emulator-5554 shell wm density 320
+      - name: Verify exact owned candidate screen and original enquiry
+        if: ${{ inputs.verify_native }}
+        env:
+          REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+        run: python scripts/verify-native-pilot.py "$RUNNER_TEMP/realtor-native-debug-candidate/build-receipt.json"
+      - name: Preserve exact candidate interaction evidence
+        if: always() && inputs.verify_native
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-debug-interaction-${{ inputs.tenant }}-${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/realtor-native-pilot-evidence
+            ${{ runner.temp }}/realtor-emulator.txt
+            ${{ runner.temp }}/realtor-adb.txt
+      - name: Stop only the owned candidate test emulator
+        if: always() && inputs.verify_native
+        run: |
+          if [ "$(adb -s emulator-5554 emu avd name 2>/dev/null | head -1 | tr -d '\r')" = 'realtor-pilot-ci' ]; then adb -s emulator-5554 emu kill; fi

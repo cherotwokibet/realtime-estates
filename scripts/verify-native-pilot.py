@@ -1,4 +1,4 @@
-"""Actual React Native/Expo Go interaction, only on the owned disposable CI AVD."""
+"""Actual maintained native interaction, only on the owned disposable CI AVD."""
 from pathlib import Path
 import subprocess, os, sys, json, time, re, hashlib, urllib.request, xml.etree.ElementTree as ET, signal
 
@@ -8,6 +8,23 @@ assert os.environ.get('REALTOR_ANDROID_PILOT_POLICY') == 'owned-disposable-ci-v1
 OUT = Path(os.environ['RUNNER_TEMP']) / 'realtor-native-pilot-evidence'
 OUT.mkdir(exist_ok=True)
 SERIAL = 'emulator-5554'
+assert len(sys.argv) in (1, 2)
+CANDIDATE = None
+if len(sys.argv) == 2:
+    expected = Path(os.environ['RUNNER_TEMP']).resolve() / 'realtor-native-debug-candidate'
+    supplied = Path(sys.argv[1]).resolve()
+    assert supplied == expected / 'build-receipt.json'
+    CANDIDATE = json.loads(supplied.read_text(encoding='utf-8'))
+    assert CANDIDATE['status'] == 'build-and-package-inspection-passed'
+    assert CANDIDATE['sourceCommit'] == os.environ['GITHUB_SHA']
+    assert CANDIDATE['tenantSlug'] in ['realtime-estates', 'sample-homes']
+    package = 'com.boniface.realtor.preview.' + CANDIDATE['tenantSlug'].replace('-', '.') + '.connected'
+    assert CANDIDATE['packageId'] == package and CANDIDATE['profile'] == 'owned-debug-v1'
+    assert CANDIDATE['requiresMetro'] is True and CANDIDATE['productionSigning'] is False
+    apk = expected / ('realtor-connected-debug-' + CANDIDATE['tenantSlug'] + '.apk')
+    assert Path(CANDIDATE['apk']).resolve() == apk and apk.stat().st_size == CANDIDATE['apkBytes']
+    with apk.open('rb') as source:
+        assert hashlib.file_digest(source, 'sha256').hexdigest() == CANDIDATE['apkSha256']
 SDK = Path(os.environ['ANDROID_HOME'])
 ADB = SDK / 'platform-tools/adb'
 
@@ -92,11 +109,12 @@ def stop_group(process):
 def resumed_project_tasks():
     dump = adb('shell', 'dumpsys', 'activity', 'activities')
     return {match.group(1) for line in dump.splitlines()
-            if 'ResumedActivity' in line and 'host.exp.exponent/' in line
+            if 'ResumedActivity' in line and (PACKAGE + '/') in line
             for match in re.finditer(r'\bt(\d+)\b', line)}
 
 proofs = []
-for company in ['realtime-estates', 'sample-homes']:
+for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates', 'sample-homes']):
+    PACKAGE = CANDIDATE['packageId'] if CANDIDATE else 'host.exp.exponent'
     backend = metro = None
     metro_log = backend_log = None
     try:
@@ -107,8 +125,10 @@ for company in ['realtime-estates', 'sample-homes']:
         target = ready['target']; assert target['bedrooms'] == 0
         env = {k:v for k,v in os.environ.items() if not k.startswith(('TENANT_', 'MOBILE_', 'STAFF_', 'PRIVATE_RECOVERY_', 'WEB_'))}
         env.update({'NODE_ENV':'development','CI':'1','EXPO_NO_TELEMETRY':'1','TENANT_SLUG':company,'MOBILE_CATALOGUE_MODE':'synthetic-public-pilot-v1','MOBILE_API_ORIGIN':ready['origin'],'MOBILE_ALLOW_LOOPBACK_API':'true','REACT_NATIVE_PACKAGER_HOSTNAME':'127.0.0.1','NODE_OPTIONS':'--dns-result-order=ipv4first'})
+        if CANDIDATE:
+            env['MOBILE_PILOT_BUILD_VARIANT'] = 'owned-debug-v1'
         metro_log = (OUT / (company+'-metro.txt')).open('w', encoding='utf-8')
-        metro = subprocess.Popen(['node', str(ROOT/'node_modules/expo/bin/cli'), 'start', '--localhost', '--port', '8081', '--go', '--max-workers', '2'], cwd=ROOT/'apps/mobile', env=env, stdout=metro_log, stderr=subprocess.STDOUT, start_new_session=True)
+        metro = subprocess.Popen(['node', str(ROOT/'node_modules/expo/bin/cli'), 'start', '--localhost', '--port', '8081', *([] if CANDIDATE else ['--go']), '--max-workers', '2'], cwd=ROOT/'apps/mobile', env=env, stdout=metro_log, stderr=subprocess.STDOUT, start_new_session=True)
         metro_status = []
         def metro_ready():
             assert metro.poll() is None, 'Metro exited before native loading.'
@@ -125,15 +145,20 @@ for company in ['realtime-estates', 'sample-homes']:
         finally:
             (OUT/(company+'-metro-status.json')).write_text(json.dumps(metro_status,indent=2)+'\n',encoding='utf-8')
         adb('reverse', 'tcp:8081', 'tcp:8081'); adb('reverse', 'tcp:4101', 'tcp:4101')
-        assert 'Success' in adb('shell', 'pm', 'clear', 'host.exp.exponent')
-        adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'exp://127.0.0.1:8081', '-p', 'host.exp.exponent')
+        if CANDIDATE:
+            assert 'Success' in adb('install', str(apk))
+        assert 'Success' in adb('shell', 'pm', 'clear', PACKAGE)
+        if CANDIDATE:
+            adb('shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity')
+        else:
+            adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'exp://127.0.0.1:8081', '-p', PACKAGE)
         def loaded():
             t = tree()
             if find('Published homes', root=t) is not None:
-                return True
+                return len(resumed_project_tasks()) == 1
             # Expo Go opens its development menu on first use. Dismiss only
             # the observed menu, identified by both its tooling controls.
-            if all(find(label, root=t) is not None for label in ['Reload', 'Go home', 'Toggle performance monitor']):
+            if not CANDIDATE and all(find(label, root=t) is not None for label in ['Reload', 'Go home', 'Toggle performance monitor']):
                 node = find('Close', root=t)
                 if node is not None:
                     b=bounds(node); adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
@@ -149,7 +174,7 @@ for company in ['realtime-estates', 'sample-homes']:
                     b=bounds(node); adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
             return False
         wait(loaded, 'actual connected native screen', 180)
-        checks = ['Current maintained connected catalogue rendered in Expo Go on the owned Android x86_64 emulator.']
+        checks = ['Current maintained connected catalogue rendered in ' + ('the exact independently owned debug APK' if CANDIDATE else 'Expo Go') + ' on the owned Android x86_64 emulator.']
         capture(company, 'catalogue')
         type_value('Minimum price (KES)', target['price'])
         type_value('Maximum price (KES)', target['price'])
@@ -171,9 +196,9 @@ for company in ['realtime-estates', 'sample-homes']:
         checks.append('An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.')
         capture(company, 'uncertain')
         tasks = resumed_project_tasks()
-        assert len(tasks) == 1, 'One current Expo project task must be observed before backgrounding.'
+        assert len(tasks) == 1, 'One current native project task must be observed before backgrounding.'
         task_id = next(iter(tasks))
-        process_id = adb('shell', 'pidof', 'host.exp.exponent')
+        process_id = adb('shell', 'pidof', PACKAGE)
         assert re.fullmatch(r'\d+', process_id)
         adb('shell','input','keyevent','KEYCODE_HOME')
         wait(lambda: not resumed_project_tasks(), 'Android Home backgrounded the project', 15)
@@ -181,7 +206,7 @@ for company in ['realtime-estates', 'sample-homes']:
         # opens Expo Go Home and is a different navigation operation.
         focus_result = adb('shell', 'am', 'task', 'focus', task_id)
         wait(lambda: resumed_project_tasks() == {task_id}, 'same Android project task resumed', 15)
-        assert adb('shell', 'pidof', 'host.exp.exponent') == process_id
+        assert adb('shell', 'pidof', PACKAGE) == process_id
         (OUT/(company+'-task-resume.json')).write_text(json.dumps({'taskId':task_id,'processId':process_id,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'focusResult':focus_result},indent=2)+'\n',encoding='utf-8')
         def original_retained():
             t=tree()
@@ -202,7 +227,7 @@ for company in ['realtime-estates', 'sample-homes']:
         checks.append('Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing.')
         capture(company,'received')
         tap('Done'); tap('Back to results')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':'Expo Go 57.0.9 / React Native 0.86.3','androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':False,'nativeNewListingCreationVerified':False,'publicationPauseVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':False,'nativeNewListingCreationVerified':False,'publicationPauseVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:
@@ -217,5 +242,5 @@ for company in ['realtime-estates', 'sample-homes']:
             except (OSError,subprocess.TimeoutExpired):stop_group(backend)
         if metro_log:metro_log.close()
         if backend_log:backend_log.close()
-manifest={'sourceCommit':os.environ['GITHUB_SHA'],'companies':proofs,'physicalDeviceVerified':False,'standaloneApkVerified':False,'fileSha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.iterdir() if p.is_file()}}
+manifest={'sourceCommit':os.environ['GITHUB_SHA'],'companies':proofs,'ownedCandidate':CANDIDATE,'physicalDeviceVerified':False,'standaloneApkVerified':False,'fileSha256':{p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in OUT.iterdir() if p.is_file()}}
 (OUT/'proof.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf-8')
