@@ -115,6 +115,8 @@ try {
     [
       ':app:assembleDebug',
       '--no-daemon',
+      '--info',
+      '--stacktrace',
       '--max-workers=2',
       '-PreactNativeArchitectures=arm64-v8a,x86_64',
       '-Dorg.gradle.jvmargs=-Xmx3072m -XX:MaxMetaspaceSize=768m',
