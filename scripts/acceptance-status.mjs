@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  customerPilot575: {
+    path: 'docs/evidence/2026-12-21-customer575.json',
+    counts: null,
+    commit: '07f74240284e79ba64b77bbedde1ae4ca80bb841',
+    observedDate: '2026-12-21',
+    environment:
+      'Both current Android36/x86_64 Expo Go companies used explicitly enabled signed customer accounts against the same current catalogue SQL: A saved/listed the selected new publication, B read an empty private list, returning A retained and removed its saved row, and sign-out hid private data/controls. Existing real-gallery/enquiry/background/pause/refusal/public-filter restarts also passed.38 native groups/37 PNG-XML/eight public WebPs; original ZIP and captures independently verified, all8 corrected-source Foundation jobs passed. A-saved/B-empty frames are scrolled below identity headers; the actual native driver separately waits for signed persona, while A-removal/sign-out frames include identity state. First undefined-method/typecheck failure retained and corrected to maintained first(). No saved-detail navigation, active-account background/expiry, updated account APK, physical/iOS/offline/production/provider/operator acceptance.59/97/all14 gates remain open.',
+  },
   ownedGallery574: {
     path: 'docs/evidence/2026-12-20-recovery574.json',
     counts: null,
@@ -2405,6 +2413,7 @@ const reviewed = [
     14,
     'partial',
     [
+      'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
@@ -2537,6 +2546,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
@@ -2566,6 +2576,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
@@ -2587,6 +2598,7 @@ const reviewed = [
     29,
     'partial',
     [
+      'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
       'nativeGallery572',
