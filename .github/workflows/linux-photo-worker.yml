@@ -1,0 +1,46 @@
+name: Owned Linux photo worker
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: linux-photo-worker-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  linux-photo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build:packages
+      - name: Resolve official Node image into an immutable local image ID
+        shell: bash
+        run: |
+          set -euo pipefail
+          /usr/bin/docker --host=unix:///var/run/docker.sock pull node:24.19.0-bookworm-slim
+          image_id="$(/usr/bin/docker --host=unix:///var/run/docker.sock image inspect --format '{{.Id}}' node:24.19.0-bookworm-slim)"
+          test "${#image_id}" = 71
+          echo "REALTOR_LINUX_MEDIA_IMAGE_ID=$image_id" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/realtor-linux-photo-evidence"
+          /usr/bin/docker --host=unix:///var/run/docker.sock image inspect "$image_id" > "$RUNNER_TEMP/realtor-linux-photo-evidence/image-inspection.json"
+      - name: Execute actual isolated conversion, decoding, cancellation and boundary checks
+        run: node --test --test-concurrency=1 apps/api/dev/linux-photo-worker.test.mjs
+      - name: Preserve real Linux photo evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: linux-photo-${{ github.sha }}
+          retention-days: 3
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/realtor-linux-photo-evidence
+            ${{ runner.temp }}/realtor-linux-codec-*
