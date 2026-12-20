@@ -17,11 +17,13 @@ export default function PublishedPhotoGallery({
 }) {
   const [index, setIndex] = useState(0),
     [state, setState] = useState<{ key: string; result: MobilePhotoResult } | null>(null);
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
   const key = JSON.stringify([config, property.id, property.revision, property.photos, index]);
   useEffect(() => {
     const c = new AbortController();
     let live = true;
     setState(null);
+    setLoadedKey(null);
     void loadMobilePhoto(
       config,
       property,
@@ -43,16 +45,24 @@ export default function PublishedPhotoGallery({
     <View accessibilityLabel="Property photos">
       <Text accessibilityRole="header">Property photos</Text>
       {result?.status === 'ready' ? (
-        <Image
-          key={key}
-          source={{ uri: result.uri }}
-          accessibilityLabel={result.alt}
-          resizeMode="contain"
-          style={{ width: '100%', aspectRatio: 1.5 }}
-          onError={() =>
-            setState((old) => (old?.key === key ? { key, result: { status: 'unavailable' } } : old))
-          }
-        />
+        <>
+          <Image
+            key={key}
+            source={{ uri: result.uri }}
+            accessibilityLabel={result.alt}
+            resizeMode="contain"
+            style={{ width: '100%', aspectRatio: 1.5 }}
+            onLoad={() => setLoadedKey(key)}
+            onError={() =>
+              setState((old) =>
+                old?.key === key ? { key, result: { status: 'unavailable' } } : old,
+              )
+            }
+          />
+          <Text accessibilityLiveRegion="polite">
+            {loadedKey === key ? `Photo ${index + 1} loaded.` : 'Loading property photo…'}
+          </Text>
+        </>
       ) : result?.status === 'empty' ? (
         <Text>No photos supplied for this approved revision.</Text>
       ) : result?.status === 'unavailable' ? (

@@ -2,19 +2,42 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
+import { mkdtemp, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { createNativePilotGallery } from './native-pilot-gallery-fixture.mjs';
+import { publicGalleryImageUrl } from '../apps/api/dev/public-gallery-fixture.mjs';
 import { startStaffPreview } from '../apps/api/dev/staff-preview.mjs';
 import { RealtorApiClient } from '@realtor/api-client';
 
-export async function openNativePilotFixture(tenantSlug, port = 4101) {
+export async function openNativePilotFixture(tenantSlug, port = 4101, options = {}) {
   assert(process.env.NODE_ENV !== 'production');
   assert(['realtime-estates', 'sample-homes'].includes(tenantSlug));
   assert(Number.isInteger(port) && port >= 0 && port <= 65535);
+  const nativeGallery = options.nativeGallery === true;
+  assert.deepEqual(Object.keys(options).sort(), nativeGallery ? ['imageId', 'nativeGallery'] : []);
+  if (nativeGallery)
+    assert(
+      process.platform === 'linux' &&
+        process.env.GITHUB_ACTIONS === 'true' &&
+        process.env.REALTOR_LINUX_MEDIA_POLICY === 'owned-disposable-ci-v1',
+    );
+  const root = nativeGallery ? await mkdtemp(path.join(tmpdir(), 'realtor-native-gallery-')) : null;
   const preview = await startStaffPreview({
     port: 0,
     tenantSlug,
     enquiryPreview: 'synthetic-v1',
     enquiryCatalogue: 'synthetic-v1',
+    ...(nativeGallery
+      ? {
+          nativeUploads: {
+            mode: 'synthetic-linux-container-v1',
+            rootDirectory: root,
+            imageId: options.imageId,
+          },
+        }
+      : {}),
   });
   const api = new RealtorApiClient({
     baseUrl: preview.origin,
@@ -30,10 +53,17 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
   const searchResults = [];
   const refusedEnquiries = [];
   const refusedPhotoRequests = [];
+  const photoReads = [],
+    capturedPhotos = new Set();
   let originalBody;
   const page = await api.searchPropertiesV2({ purpose: 'rent', period: 'month', beds: '0' });
   assert(page.items.length);
-  const target = page.items[0];
+  const target = nativeGallery
+    ? await createNativePilotGallery(preview, api, tenantSlug)
+    : page.items[0];
+  const photoPaths = nativeGallery
+    ? target.photos.map((photo) => new URL(publicGalleryImageUrl(preview, target, photo)).pathname)
+    : [];
   async function nativeEnquiryCount() {
     const queue = await api.listStaffEnquiriesV2({ ...admin, limit: 50 });
     assert.equal(queue.truncated, false, 'The disposable fixture queue must be complete.');
@@ -48,6 +78,8 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
     price: `${amount / 100n}.${String(amount % 100n).padStart(2, '0')}`,
     bedrooms: target.bedrooms,
     photoCount: target.photos.length,
+    photoAlts: target.photos.map((p) => p.alt),
+    actualGallery: nativeGallery,
   };
   const server = createServer(async (request, response) => {
     try {
@@ -55,12 +87,17 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
       const url = new URL(raw, 'http://127.0.0.1');
       const search = request.method === 'GET' && url.pathname === '/v2/properties/search';
       const enquiry = request.method === 'POST' && url.pathname === '/v1/enquiries';
+      const photo =
+        nativeGallery &&
+        request.method === 'GET' &&
+        url.search === '' &&
+        photoPaths.includes(url.pathname);
       if (
         !raw.startsWith('/') ||
         raw.startsWith('//') ||
         url.origin !== 'http://127.0.0.1' ||
         request.headers.authorization ||
-        !(search || enquiry)
+        !(search || enquiry || photo)
       ) {
         if (
           request.method === 'GET' &&
@@ -85,7 +122,7 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
       }
       const body = Buffer.concat(chunks);
       if (search) searches.push(Object.fromEntries(url.searchParams));
-      const headers = { 'content-type': 'application/json' };
+      const headers = photo ? { accept: 'image/webp' } : { 'content-type': 'application/json' };
       if (enquiry) {
         const key = request.headers['idempotency-key'];
         assert.equal(typeof key, 'string');
@@ -106,6 +143,30 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
         ...(enquiry ? { body } : {}),
       });
       const bytes = Buffer.from(await upstream.arrayBuffer());
+      if (photo) {
+        assert(bytes.length <= 10485760);
+        const hash =
+          upstream.status === 200 ? createHash('sha256').update(bytes).digest('hex') : null;
+        photoReads.push({
+          path: url.pathname,
+          status: upstream.status,
+          bytes: bytes.length,
+          sha256: hash,
+        });
+        if (upstream.status === 200 && !capturedPhotos.has(url.pathname)) {
+          assert.equal(upstream.headers.get('content-type'), 'image/webp');
+          await writeFile(
+            path.join(
+              process.env.RUNNER_TEMP,
+              'realtor-native-pilot-evidence',
+              `${tenantSlug}-public-gallery-${photoPaths.indexOf(url.pathname)}.webp`,
+            ),
+            bytes,
+            { flag: 'wx' },
+          );
+          capturedPhotos.add(url.pathname);
+        }
+      }
       if (search && upstream.ok) {
         const result = JSON.parse(bytes.toString('utf8'));
         assert(Array.isArray(result.items));
@@ -125,6 +186,8 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
       response.writeHead(upstream.status, {
         'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
         'Cache-Control': 'no-store',
+        'Content-Length': String(bytes.length),
+        'X-Content-Type-Options': 'nosniff',
       });
       response.end(bytes);
     } catch {
@@ -165,7 +228,18 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
       assert.equal(receipt.decision.outcome, 'applied');
       const paused = await api.getStaffListingV2(target.id, admin);
       assert.equal(paused.publicationStatus, 'paused');
-      return { paused: true, listingId: target.id, listingVersion: paused.version };
+      let publicPhotoRefusedAfterPause = false;
+      if (nativeGallery) {
+        const refused = await fetch(origin + photoPaths[0]);
+        assert.equal(refused.status, 404);
+        publicPhotoRefusedAfterPause = true;
+      }
+      return {
+        paused: true,
+        listingId: target.id,
+        listingVersion: paused.version,
+        publicPhotoRefusedAfterPause,
+      };
     },
     async state() {
       const ids = [...receipts];
@@ -190,6 +264,8 @@ export async function openNativePilotFixture(tenantSlug, port = 4101) {
         publicationStatus: (await api.getStaffListingV2(target.id, admin)).publicationStatus,
         refusedEnquiryStatuses: [...refusedEnquiries],
         refusedPhotoRequests: [...refusedPhotoRequests],
+        photoReads: [...photoReads],
+        actualGallery: nativeGallery,
         addedNativeEnquiries: (await nativeEnquiryCount()) - initialNativeEnquiries,
       };
     },

@@ -183,17 +183,40 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         tap('Search published homes')
         tap('View '+target['title'])
         wait(lambda: find(target['title']) is not None, 'selected current publication')
-        assert target['photoCount'] > 0, 'The native metadata-only gallery must have a real descriptor.'
-        def gallery_feedback():
-            if find('Property photo unavailable.', partial=True) is not None:
-                return True
-            scroll()
-            return False
-        wait(gallery_feedback, 'explicit unavailable photo feedback', 45)
-        gallery_state = rpc(backend, 'state')
-        assert len(gallery_state['refusedPhotoRequests']) == 1, 'One bounded photo request, no automatic retry.'
-        capture(company, 'gallery-unavailable')
-        checks.append('A refused metadata-only photo displays explicit native unavailable feedback after one anonymous request; no image-byte success is claimed.')
+        assert target['photoCount'] > 0
+        if target['actualGallery']:
+            assert target['photoCount'] == 4
+            def gallery_loaded(index):
+                t = tree()
+                ready = find(f'Photo {index + 1} loaded.', root=t)
+                image = find(target['photoAlts'][index], root=t, class_name='android.widget.ImageView')
+                if ready is not None and image is not None:
+                    return True
+                scroll(ready is None)
+                return False
+            for index in range(4):
+                if index: tap('Next property photo')
+                wait(lambda: gallery_loaded(index), 'actual native decoded photo ' + str(index + 1), 45)
+                capture(company, 'gallery-' + str(index + 1))
+            checks.append('Four images from an ordinary signed creation/upload/conversion/attachment/approval pipeline loaded through the current anonymous publication API and actual Android Image onLoad; each native image and exact public WebP bytes are retained.')
+            tap('Previous property photo')
+            wait(lambda: gallery_loaded(2), 'explicit previous photo navigation', 45)
+            capture(company, 'gallery-back')
+            gallery_state = rpc(backend, 'state')
+            assert len(gallery_state['photoReads']) == 5 and all(p['status'] == 200 for p in gallery_state['photoReads'])
+            assert len({p['sha256'] for p in gallery_state['photoReads']}) == 4
+            checks.append('Explicit previous navigation returned to photo three with the same original public bytes; no automatic retry or unrelated photo request occurred.')
+        else:
+            def gallery_feedback():
+                if find('Property photo unavailable.', partial=True) is not None:
+                    return True
+                scroll()
+                return False
+            wait(gallery_feedback, 'explicit unavailable photo feedback', 45)
+            gallery_state = rpc(backend, 'state')
+            assert len(gallery_state['refusedPhotoRequests']) == 1
+            capture(company, 'gallery-unavailable')
+            checks.append('A refused metadata-only photo displays explicit native unavailable feedback after one anonymous request; no image-byte success is claimed.')
         filtered=rpc(backend,'state')['lastSearch']
         assert filtered['beds']=='0' and filtered['min']==target['price'] and filtered['max']==target['price']
         capture(company, 'selected')
@@ -273,7 +296,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         assert paused_results['enquiry'] == before['enquiry'] and paused_results['viewingCount'] == 0
         capture(company, 'paused-results')
         checks.append('A real new native search omitted the paused listing while the original enquiry receipt and version remained unchanged.')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':False,'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:

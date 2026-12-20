@@ -8,7 +8,14 @@ assert(
     process.env.REALTOR_ANDROID_PILOT_POLICY === 'owned-disposable-ci-v1',
 );
 assert.equal(process.argv.length, 3);
-const fixture = await openNativePilotFixture(process.argv[2]);
+const actualGallery =
+  process.env.REALTOR_ANDROID_NATIVE_GALLERY_MODE === 'owned-linux-publication-v1';
+assert(process.env.REALTOR_ANDROID_NATIVE_GALLERY_MODE === undefined || actualGallery);
+const fixture = await openNativePilotFixture(
+  process.argv[2],
+  4101,
+  actualGallery ? { nativeGallery: true, imageId: process.env.REALTOR_LINUX_MEDIA_IMAGE_ID } : {},
+);
 console.log(
   JSON.stringify({
     ready: true,
