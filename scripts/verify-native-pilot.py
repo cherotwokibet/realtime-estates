@@ -1,5 +1,6 @@
 """Actual maintained native interaction, only on the owned disposable CI AVD."""
 from pathlib import Path
+from native_pilot_geometry import app_scroll_bounds
 import subprocess, os, sys, json, time, re, hashlib, urllib.request, xml.etree.ElementTree as ET, signal
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,14 +62,14 @@ def find(label, partial=False, root=None, class_name=None):
         values = [node.attrib.get('text', ''), node.attrib.get('content-desc', '')]
         if any((label in v if partial else label == v) for v in values):
             b = bounds(node)
-            if len(b) == 4 and b[2] > b[0] and b[3] > b[1] and node.attrib.get('enabled') == 'true':
+            if (len(b) == 4 and b[2] > b[0] and b[3] - b[1] >= 24
+                    and 64 <= (b[1]+b[3])//2 <= 1216
+                    and node.attrib.get('enabled') == 'true'):
                 return node
     return None
 
 def scroll(down=True):
-    nodes = list(tree().iter('node'))
-    view = next((n for n in nodes if n.attrib.get('scrollable') == 'true'), None)
-    b = bounds(view) if view is not None else (0, 100, 720, 1150)
+    b = app_scroll_bounds(tree(), PACKAGE)
     x = (b[0] + b[2]) // 2
     top, bottom = b[1] + (b[3]-b[1]) // 4, b[1] + 3*(b[3]-b[1]) // 4
     adb('shell', 'input', 'swipe', str(x), str(bottom if down else top), str(x), str(top if down else bottom), '250')
