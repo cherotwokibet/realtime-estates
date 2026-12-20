@@ -39,6 +39,16 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       ? `./assets/icons/${company.demoSlug}-foreground.png`
       : mobileCompanyIcon(process.env.MOBILE_APP_FOREGROUND_ICON);
   const mode = process.env.MOBILE_CATALOGUE_MODE;
+  const pilotVariant = process.env.MOBILE_PILOT_BUILD_VARIANT;
+  if (
+    pilotVariant !== undefined &&
+    (pilotVariant !== 'owned-debug-v1' ||
+      mode !== 'synthetic-public-pilot-v1' ||
+      process.env.NODE_ENV !== 'development')
+  )
+    throw Error('Connected native candidates require the explicit development pilot.');
+  const connectedCandidate = pilotVariant === 'owned-debug-v1';
+  const nativeApplicationId = applicationId + (connectedCandidate ? '.connected' : '');
   const extra: Record<string, unknown> = { ...config.extra, tenantSlug };
   delete extra.mobileReference;
   delete extra.mobilePilot;
@@ -151,13 +161,13 @@ export default ({ config }: ConfigContext): ExpoConfig => {
   }
   return {
     ...config,
-    name: `${brand.name} Preview`,
-    slug: `${tenantSlug}-preview`,
-    scheme: `${tenantSlug}-preview`,
+    name: `${brand.name}${connectedCandidate ? ' Connected' : ''} Preview`,
+    slug: `${tenantSlug}-${connectedCandidate ? 'connected-' : ''}preview`,
+    scheme: `${tenantSlug}-${connectedCandidate ? 'connected-' : ''}preview`,
     icon,
     android: {
       ...config.android,
-      package: applicationId,
+      package: nativeApplicationId,
       ...(links
         ? {
             intentFilters: [
@@ -181,7 +191,7 @@ export default ({ config }: ConfigContext): ExpoConfig => {
     },
     ios: {
       ...config.ios,
-      bundleIdentifier: applicationId,
+      bundleIdentifier: nativeApplicationId,
       ...(links
         ? {
             associatedDomains: [

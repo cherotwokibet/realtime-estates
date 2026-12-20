@@ -65,6 +65,7 @@ test('actual Expo build selects only the guest pilot and refuses mixed reference
     'MOBILE_CUSTOMER_MODE',
     'MOBILE_FIREBASE_CUSTOMER_CONFIG',
     'MOBILE_CATALOGUE_PHOTOS',
+    'MOBILE_PILOT_BUILD_VARIANT',
   ];
   const previous = Object.fromEntries(keys.map((k) => [k, process.env[k]]));
   const root = fileURLToPath(new URL('../', import.meta.url));
@@ -88,12 +89,27 @@ test('actual Expo build selects only the guest pilot and refuses mixed reference
     assert.equal(c.extra.mobilePilot.mode, 'synthetic-public-pilot-v1');
     assert.equal(c.extra.mobileReference, undefined);
     assert.equal(c.extra.nativeFirebase, undefined);
+    const candidate = read({ MOBILE_PILOT_BUILD_VARIANT: 'owned-debug-v1' });
+    assert.equal(candidate.android.package, c.android.package + '.connected');
+    assert.equal(candidate.ios.bundleIdentifier, c.ios.bundleIdentifier + '.connected');
+    assert.equal(candidate.name, 'Sample Homes — test company Connected Preview');
+    assert.notEqual(candidate.scheme, c.scheme);
+    assert.equal(read().android.package, c.android.package);
+    const other = read({
+      TENANT_SLUG: 'realtime-estates',
+      MOBILE_PILOT_BUILD_VARIANT: 'owned-debug-v1',
+    });
+    assert.notEqual(other.android.package, candidate.android.package);
+    assert.match(other.android.package, /^com\.boniface\.realtor\.preview\..+\.connected$/);
     for (const patch of [
       { NODE_ENV: 'production' },
       { MOBILE_ALLOW_LOOPBACK_API: 'false' },
       { MOBILE_CUSTOMER_MODE: 'synthetic-mobile-customer-v1' },
       { MOBILE_CATALOGUE_PHOTOS: 'synthetic-native-v1' },
       { MOBILE_FIREBASE_CUSTOMER_CONFIG: '{}' },
+      { MOBILE_PILOT_BUILD_VARIANT: 'unknown' },
+      { MOBILE_PILOT_BUILD_VARIANT: 'owned-debug-v1', NODE_ENV: 'production' },
+      { MOBILE_PILOT_BUILD_VARIANT: 'owned-debug-v1', MOBILE_CATALOGUE_MODE: 'invalid' },
     ])
       assert.throws(() => read(patch));
   } finally {
