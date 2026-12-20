@@ -1,3 +1,7 @@
+## Checkpoint572 exact-main checks fully passed — checked20December2026 16:46UTC
+
+All8Foundation50646296817 jobs andAndroid50646296833 passed on integrateda0152a915977c3676b8f2a4ec9b8b9f3cff7465d. Terminal jobs/steps retained in recovery572-integration-terminal.json; no duplicate acceptance count. Private474/after1241notes/manual27 preservation remainsverified. Locally committedb84304e2 publicationmetadata can now be pushed without cancellingthose completedruns. Next573 currentpilot publicfilterpersistence, with actualreopen/clear/companyisolation checks; uncertainprivateenquiry app-kill recovery remainsseparate. KES10,000total/billingdisabled/59of97/all14gates/vendoroldlive preserved.
+
 ## Checkpoint572 private474 published; exact-main checks pending — 20 December 2026 EAT
 
 Genuine Android four-photo/new-publication/enquiry/pause journey is formally verified forbothcompanies: source333b7b8b/run50629829693,20groups/22PNG-XML/eightpublicWebP. SeparateLinuxcodec950/run50627585290 andsignedHTTPb4/run50628092645passed; eightHTTPoriginals independentlydecodedlocally andsamebytesmatchednative. Earlier436Foundation50628925301passedall8; Imageaccessibility/fixturecorrections explicit. Originalsetupfailure/cancelledsupersededrun retained; no extra productfixcount. Ledger255executions/35cases/12fixes/0completecases generated/checked.
