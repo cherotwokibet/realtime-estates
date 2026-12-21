@@ -44,12 +44,14 @@ function Choices<T extends string>({
   options,
   onChange,
   styles: s,
+  compact = false,
 }: {
   label: string;
   value: T;
   options: readonly (readonly [T, string])[];
   onChange: (value: T) => void;
   styles: Styles;
+  compact?: boolean;
 }) {
   const [focusedOption, setFocusedOption] = useState<T | null>(null);
   return (
@@ -57,29 +59,32 @@ function Choices<T extends string>({
       <Text accessibilityRole="header" style={s.heading}>
         {label}
       </Text>
-      {options.map(([option, text]) => (
-        <Pressable
-          key={option || 'any'}
-          accessibilityRole="radio"
-          accessibilityLabel={text}
-          accessibilityState={{ checked: value === option }}
-          onPress={() => onChange(option)}
-          onFocus={() => setFocusedOption(option)}
-          onBlur={() => setFocusedOption(null)}
-          style={({ pressed }) => [
-            s.button,
-            (value === option || pressed) && s.buttonPressed,
-            focusedOption === option && s.focused,
-          ]}
-        >
-          {({ pressed }) => (
-            <Text style={[s.buttonText, (value === option || pressed) && s.buttonPressedText]}>
-              {value === option ? '● ' : '○ '}
-              {text}
-            </Text>
-          )}
-        </Pressable>
-      ))}
+      <View style={compact ? { flexDirection: 'row', flexWrap: 'wrap', gap: 8 } : undefined}>
+        {options.map(([option, text]) => (
+          <Pressable
+            key={option || 'any'}
+            accessibilityRole="radio"
+            accessibilityLabel={text}
+            accessibilityState={{ checked: value === option }}
+            onPress={() => onChange(option)}
+            onFocus={() => setFocusedOption(option)}
+            onBlur={() => setFocusedOption(null)}
+            style={({ pressed }) => [
+              s.button,
+              compact && { marginVertical: 4, maxWidth: '100%' },
+              (value === option || pressed) && s.buttonPressed,
+              focusedOption === option && s.focused,
+            ]}
+          >
+            {({ pressed }) => (
+              <Text style={[s.buttonText, (value === option || pressed) && s.buttonPressedText]}>
+                {value === option ? '● ' : '○ '}
+                {text}
+              </Text>
+            )}
+          </Pressable>
+        ))}
+      </View>
     </View>
   );
 }
@@ -87,19 +92,25 @@ export function ReferenceSearchForm({
   filters,
   onChange,
   styles: s,
+  initiallyExpanded = false,
+  fieldLabels,
+  compactChoices = false,
 }: {
   filters: MobileReferenceFilters;
   onChange: (filters: MobileReferenceFilters) => void;
   styles: Styles;
+  initiallyExpanded?: boolean;
+  fieldLabels?: { location?: string; min?: string; max?: string; beds?: string };
+  compactChoices?: boolean;
 }) {
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(initiallyExpanded);
   const [toggleFocused, setToggleFocused] = useState(false);
   const set = <K extends keyof MobileReferenceFilters>(key: K, value: MobileReferenceFilters[K]) =>
     onChange({ ...filters, [key]: value });
   return (
     <View>
       <SearchField
-        label="Public location"
+        label={fieldLabels?.location ?? 'Public location'}
         value={filters.location}
         onChange={(value) => set('location', value)}
         styles={s}
@@ -121,6 +132,7 @@ export function ReferenceSearchForm({
       {expanded && (
         <View>
           <Choices
+            compact={compactChoices}
             label="Purpose"
             value={filters.purpose}
             options={[
@@ -138,6 +150,7 @@ export function ReferenceSearchForm({
             styles={s}
           />
           <Choices
+            compact={compactChoices}
             label="Property type"
             value={filters.type}
             options={[['', 'All types'], ...PROPERTY_TYPES.map((type) => [type, type] as const)]}
@@ -146,6 +159,7 @@ export function ReferenceSearchForm({
           />
           {filters.purpose === 'rent' && (
             <Choices
+              compact={compactChoices}
               label="Rental period"
               value={filters.period}
               options={[
@@ -164,7 +178,7 @@ export function ReferenceSearchForm({
             prices.
           </Text>
           <SearchField
-            label="Minimum base price in KES"
+            label={fieldLabels?.min ?? 'Minimum base price in KES'}
             value={filters.min}
             onChange={(value) => set('min', value)}
             styles={s}
@@ -172,6 +186,7 @@ export function ReferenceSearchForm({
             maxLength={24}
           />
           <Choices
+            compact={compactChoices}
             label="Minimum price comparison"
             value={filters.minMode}
             options={[
@@ -182,7 +197,7 @@ export function ReferenceSearchForm({
             styles={s}
           />
           <SearchField
-            label="Maximum base price in KES"
+            label={fieldLabels?.max ?? 'Maximum base price in KES'}
             value={filters.max}
             onChange={(value) => set('max', value)}
             styles={s}
@@ -190,7 +205,7 @@ export function ReferenceSearchForm({
             maxLength={24}
           />
           <SearchField
-            label="Bedrooms (0 for an open-plan room)"
+            label={fieldLabels?.beds ?? 'Bedrooms (0 for an open-plan room)'}
             value={filters.beds}
             onChange={(value) => set('beds', value)}
             styles={s}
@@ -198,6 +213,7 @@ export function ReferenceSearchForm({
             maxLength={3}
           />
           <Choices
+            compact={compactChoices}
             label="Bedroom comparison"
             value={filters.bedsMode}
             options={[
@@ -224,6 +240,7 @@ export function ReferenceSearchForm({
             maxLength={3}
           />
           <Choices
+            compact={compactChoices}
             label="Result order"
             value={filters.sort}
             options={[
