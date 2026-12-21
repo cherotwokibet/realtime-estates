@@ -126,6 +126,22 @@ def account_tap(label):
             scroll(direction)
     raise AssertionError('Native account control not found: '+label)
 
+def tap_choice(group_label, option_label):
+    """Select a visible enabled radio inside its own labelled group."""
+    for direction,count in [(False,8),(True,18)]:
+        for _ in range(count):
+            t=tree()
+            for group in t.iter('node'):
+                if group_label not in [group.attrib.get('text',''),group.attrib.get('content-desc','')]:
+                    continue
+                node=find(option_label,root=group)
+                if node is not None:
+                    b=bounds(node)
+                    adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+                    return
+            scroll(direction)
+    raise AssertionError('Native grouped choice not found: '+group_label+' / '+option_label)
+
 def package_pid():
     result = subprocess.run([str(ADB), '-s', SERIAL, 'shell', 'pidof', PACKAGE], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
     assert result.returncode in (0, 1)
@@ -229,7 +245,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         wait(loaded, 'actual connected native screen', 180)
         checks = ['Current maintained connected catalogue rendered in ' + ('the exact independently owned debug APK' if CANDIDATE else 'Expo Go') + ' on the owned Android x86_64 emulator.']
         wait(lambda: rpc(backend, 'state')['searchCount'] > 0, 'first public read after filter restoration', 45)
-        initial_filters = {label: field_value(label) for label in ['Location', 'Minimum price (KES)', 'Maximum price (KES)', 'Exact bedrooms (0 for studio or bedsitter)']}
+        initial_filters = {label: field_value(label) for label in ['Location', 'Minimum price (KES)', 'Maximum price (KES)', 'Bedrooms (0 for studio or bedsitter)']}
         assert all(value == '' for value in initial_filters.values()), initial_filters
         if retained_brand_marker is not None:
             initial_query = rpc(backend, 'state')['lastSearch']
@@ -238,7 +254,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         capture(company, 'catalogue')
         type_value('Minimum price (KES)', target['price'])
         type_value('Maximum price (KES)', target['price'])
-        type_value('Exact bedrooms (0 for studio or bedsitter)', '0')
+        type_value('Bedrooms (0 for studio or bedsitter)', '0')
         tap('Search published homes')
         tap('View '+target['title'])
         wait(lambda: find(target['title']) is not None, 'selected current publication')
@@ -458,7 +474,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         restored_process = restart_public_filters('saved filter process restart')
         wait(lambda: notice_visible('Saved search filters restored from this device.'), 'native saved filter restore notice', 45)
         restored_filters = {label: field_value(label) for label in initial_filters}
-        assert restored_filters == {'Location':'','Minimum price (KES)':target['price'],'Maximum price (KES)':target['price'],'Exact bedrooms (0 for studio or bedsitter)':'0'}
+        assert restored_filters == {'Location':'','Minimum price (KES)':target['price'],'Maximum price (KES)':target['price'],'Bedrooms (0 for studio or bedsitter)':'0'}
         restored_state = rpc(backend,'state')
         assert restored_state['lastSearch']['min'] == restored_state['lastSearch']['max'] == target['price'] and restored_state['lastSearch']['beds'] == '0'
         assert restored_state['enquiry'] == paused_results['enquiry'] and restored_state['submittedAttempts'] == 3
@@ -480,6 +496,43 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         capture(company,'filters-clear-reopened')
         checks.append('A second full owned-app process restart kept filters cleared and left the completed original enquiry unchanged.')
         filter_trace = {'initialFilters':initial_filters,'restoredFilters':restored_filters,'clearedFilters':cleared_filters,'reopenedAfterClear':reopened_filters,'restoreProcess':restored_process,'clearProcess':cleared_process,'restoredQuery':restored_state['lastSearch'],'clearedQuery':final_filter_state['lastSearch'],'inheritedMarkerRefused':retained_brand_marker is not None,'priorCompanyMarker':retained_brand_marker,'completedOriginalUnchanged':True,'unconfirmedWriteAppKillRecoveryVerified':False}
+        # Exercise the newly visible complete shared form only after original
+        # writes and the existing four-criterion restore/clear journey settle.
+        full_fields={'Location':'','Minimum price (KES)':'10000.01','Maximum price (KES)':'30000.02','Bedrooms (0 for studio or bedsitter)':'0','Minimum private bathrooms':'0','Minimum shared bathrooms':'0'}
+        for label,value in full_fields.items():
+            if value: type_value(label,value)
+        tap_choice('Property type','studio')
+        tap_choice('Minimum price comparison','Strictly over')
+        tap_choice('Bedroom comparison','At least')
+        tap_choice('Result order','Lowest price first')
+        tap('Search published homes')
+        full_query={'type':'studio','min':'10000.01','max':'30000.02','minMode':'over','beds':'0','bedsMode':'at_least','privateBaths':'0','sharedBaths':'0','sort':'price_low','purpose':'rent','period':'month'}
+        def full_query_applied():
+            query=rpc(backend,'state')['lastSearch']
+            return all(query.get(k)==v for k,v in full_query.items())
+        wait(full_query_applied,'actual complete-filter public query',45)
+        wait(lambda: notice_visible('Search filters saved on this device.'),'complete filters stored on device',45)
+        capture(company,'full-filters-applied')
+        checks.append('The maintained complete native form selected canonical studio, strict exact-cent bounds, at-least studio zero, private/shared bathroom zero and price ordering; the actual public API received every selected criterion.')
+        full_restore_process=restart_public_filters('complete filters process restart')
+        full_restored={label:field_value(label) for label in full_fields}
+        assert full_restored==full_fields
+        full_restored_state=rpc(backend,'state')
+        assert all(full_restored_state['lastSearch'].get(k)==v for k,v in full_query.items())
+        capture(company,'full-filters-restored')
+        tap('Clear saved search filters')
+        wait(lambda: notice_visible('Saved search filters cleared from this device.'),'complete filters cleared',45)
+        full_clear_process=restart_public_filters('complete filter clear process restart')
+        full_reopened={label:field_value(label) for label in full_fields}
+        assert all(v=='' for v in full_reopened.values())
+        full_cleared_state=rpc(backend,'state')
+        assert all(k not in full_cleared_state['lastSearch'] for k in ['type','min','max','minMode','beds','bedsMode','privateBaths','sharedBaths'])
+        assert full_cleared_state['lastSearch'].get('sort')=='catalogue'
+        assert full_cleared_state['enquiry']==paused_results['enquiry'] and full_cleared_state['submittedAttempts']==3
+        capture(company,'full-filters-clear-reopened')
+        full_filter_trace={'appliedQuery':full_query,'restoredQuery':full_restored_state['lastSearch'],'clearedQuery':full_cleared_state['lastSearch'],'restoredFields':full_restored,'clearedFields':full_reopened,'restoreProcess':full_restore_process,'clearProcess':full_clear_process,'completedOriginalUnchanged':True}
+        (OUT/(company+'-full-filters-process-restart.json')).write_text(json.dumps(full_filter_trace,indent=2)+'\n',encoding='utf-8')
+        checks.append('A full process replacement restored every complete-form input and its real typed query; explicit clear followed by another replacement removed all advanced criteria without changing the original enquiry.')
         if not CANDIDATE and company == 'realtime-estates':
             retained_brand_marker = 'realtime-estates-only'
             type_value('Location',retained_brand_marker)
@@ -490,7 +543,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             filter_trace['retainedMarkerForNextCompany'] = retained_brand_marker
             checks.append('The first company saved a distinctive public filter marker for the next company without clearing installed app data.')
         (OUT/(company+'-filters-process-restart.json')).write_text(json.dumps(filter_trace,indent=2)+'\n',encoding='utf-8')
-        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'customerUiVerified':CUSTOMER,'savedDetailNavigationVerified':CUSTOMER,'activeAccountLifecycleVerified':CUSTOMER,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
+        proofs.append({'policy':'actual-android-connected-pilot-v1','tenantSlug':company,'runtime':('Owned debug APK / React Native 0.86.3' if CANDIDATE else 'Expo Go 57.0.9 / React Native 0.86.3'),'packageId':PACKAGE,'ownedApkInstalled':bool(CANDIDATE),'apkSha256':CANDIDATE['apkSha256'] if CANDIDATE else None,'androidApi':adb('shell','getprop','ro.build.version.sdk'),'abi':'x86_64','tests':checks,'state':after,'pauseOperation':pause,'pauseState':paused_results,'nativeUiVerified':True,'networkFaultBridgeUsed':True,'galleryBytesVerified':target['actualGallery'],'linuxMediaImageId':target['linuxMediaImageId'],'nativeGalleryNavigationVerified':target['actualGallery'],'newPublicationApiVerified':target['actualGallery'],'nativeNewListingCreationVerified':False,'publicationPauseVerified':True,'customerUiVerified':CUSTOMER,'savedDetailNavigationVerified':CUSTOMER,'activeAccountLifecycleVerified':CUSTOMER,'publicFilterPersistenceVerified':True,'filterPersistence':filter_trace,'fullFilterPersistenceVerified':True,'fullFilterPersistence':full_filter_trace,'unconfirmedWriteAppKillRecoveryVerified':False,'physicalDeviceVerified':False,'standaloneApkVerified':False,'managedProviderVerified':False})
         print(json.dumps(proofs[-1]),flush=True)
     except BaseException:
         try:
