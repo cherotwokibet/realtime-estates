@@ -6,6 +6,7 @@ meta = json.loads((e/'native577-verified-artifact.json').read_text())
 run = json.loads((e/'search577-native-run.json').read_text())
 assert all(j['conclusion'] == 'success' for j in run['jobs'])
 source = meta['sourceCommit']
+observed_date = datetime.datetime.fromisoformat(meta['githubArtifact']['created_at'].replace('Z','+00:00')).astimezone(datetime.timezone(datetime.timedelta(hours=3))).date().isoformat()
 assert run['sourceCommit'] == source and run['runId'] == meta['runId']
 subprocess.check_call(['git','merge-base','--is-ancestor',source,'HEAD'])
 subprocess.check_call(['git','diff','--quiet',source,'HEAD','--','apps','packages','database','config','package.json','package-lock.json','scripts/native-pilot-fixture.mjs','scripts/native-pilot-gallery-fixture.mjs','scripts/native-pilot-backend.mjs','scripts/verify-native-pilot.py'])
@@ -158,6 +159,6 @@ with zipfile.ZipFile(archive) as z:
         task = json.loads(z.read(prefix+company+'-task-resume.json'))
         assert task['homeBackgroundVerified'] and task['sameTaskAndProcessRestored']
     (e/'native577-verified-proof.json').write_bytes(z.read(prefix+'proof.json'))
-result = dict(checkpoint=577, observedDateEAT='2026-12-21', verifiedAtUtc=datetime.datetime.now(datetime.timezone.utc).isoformat(), sourceCommit=source, nativeRun=run['runId'], artifact=meta, actualAuthorizedNativeGalleryVerified=True, nativeGroupsPassed=48, savedDetailNavigationVerified=True, activeAccountLifecycleVerified=True, customerAccountUiVerified=True, publicFilterPersistenceVerified=True, actualProcessRestartCount=8, sameInstalledAppCompanyIsolationVerified=True, unconfirmedWriteAppKillRecoveryVerified=False, screenshots=sorted(pngs), publicWebpFiles=sorted(webps), companies=proof['companies'], signedHttpEvidence='2026-12-20-linux572-http.json', galleryBytesVerified=True, newPublicationApiVerified=True, staffCreationScreenVerified=False, ownedApkUpdated=False, physicalDeviceVerified=False, productionReleaseVerified=False, acceptedTasks=59, totalTasks=97, acceptedLaunchGates=0, billingChanged=False)
-(e/'2026-12-21-search577.json').write_text(json.dumps(result,indent=2)+'\n')
+result = dict(checkpoint=577, observedDateEAT=observed_date, verifiedAtUtc=datetime.datetime.now(datetime.timezone.utc).isoformat(), sourceCommit=source, nativeRun=run['runId'], artifact=meta, actualAuthorizedNativeGalleryVerified=True, nativeGroupsPassed=48, savedDetailNavigationVerified=True, activeAccountLifecycleVerified=True, customerAccountUiVerified=True, publicFilterPersistenceVerified=True, actualProcessRestartCount=8, sameInstalledAppCompanyIsolationVerified=True, unconfirmedWriteAppKillRecoveryVerified=False, screenshots=sorted(pngs), publicWebpFiles=sorted(webps), companies=proof['companies'], signedHttpEvidence='2026-12-20-linux572-http.json', galleryBytesVerified=True, newPublicationApiVerified=True, staffCreationScreenVerified=False, ownedApkUpdated=False, physicalDeviceVerified=False, productionReleaseVerified=False, acceptedTasks=59, totalTasks=97, acceptedLaunchGates=0, billingChanged=False)
+(e/(observed_date+'-search577.json')).write_text(json.dumps(result,indent=2)+'\n')
 print(json.dumps(dict(nativeGroups=48,screenshots=49,publicWebps=8,actualAuthorizedNativeGalleryVerified=True)))
