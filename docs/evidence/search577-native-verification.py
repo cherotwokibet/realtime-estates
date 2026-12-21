@@ -127,6 +127,15 @@ with zipfile.ZipFile(archive) as z:
         else:
             assert trace['inheritedMarkerRefused'] is True
             assert trace['priorCompanyMarker'] == 'realtime-estates-only'
+        startup=json.loads(z.read(prefix+company+'-startup-observation.json'))
+        assert startup['startupGateAccepted'] is False
+        assert isinstance(startup['initialLaunchOutput'],str) and startup['initialLaunchOutput']
+        if startup['launcherForegroundReissued']:
+            assert startup['observedLauncherPackage'] in ['com.google.android.apps.nexuslauncher','com.android.launcher3']
+            assert startup['foregroundReissueOutput']
+            assert prefix+company+'-startup-launcher.xml' in z.namelist()
+            startup_log=z.read(prefix+company+'-startup-android-logcat.txt').decode()
+            assert 'Process: host.exp.exponent,' not in startup_log
         assert c['fullFilterPersistenceVerified'] is True
         full=json.loads(z.read(prefix+company+'-full-filters-process-restart.json'))
         assert full==c['fullFilterPersistence']

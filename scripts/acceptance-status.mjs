@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  searchControls577: {
+    path: 'docs/evidence/search577-local.json',
+    counts: null,
+    commit: '7a111100cb1a16603f8ed61a727a3cacc272e0e1',
+    observedDate: '2026-12-21',
+    environment:
+      'Current mobile catalogue reuses the maintained complete public search form. Sixteen actual source/storage/saved-detail checks passed, including canonical type, strict/inclusive price, exact/at-least studio zero, private/shared bathroom zero, ordering, old-v1 record preservation, foreign/private/accessor/invalid refusal and save-clear ordering. All eight application-source Foundation jobs50887862390 passed. New complete-form Android verification50888607885 remains pending; no native/physical/provider/operator or whole-task pass is inferred. Separate current-source candidate build support is prepared but no new APK built.',
+  },
   customerPilot575: {
     path: 'docs/evidence/2026-12-21-customer575.json',
     counts: null,
@@ -2349,7 +2357,7 @@ const reviewed = [
   [
     9,
     'partial',
-    ['ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'sdk212'],
+    ['searchControls577', 'ownedAndroid569', 'nativePilot568', 'search210', 'api212', 'sdk212'],
     'Actual browser and SQL/API strict Over, inclusive endpoints and one-cent rental/sale neighbours verified. Both configured Android guest screens additionally selected the exact inclusive20000.00 min/max studio0 publication.',
     'Full native boundary-triplet/physical-device and final deployed catalogue range acceptance remain open.',
     'Repeat the same boundary triplets on native devices and release deployment.',
@@ -2357,10 +2365,17 @@ const reviewed = [
   [
     10,
     'partial',
-    ['search210', 'mobile211'],
-    'Actual web filters/pages/detail-back/refresh/reset preserved; mobile saved-filter and race handling tests passed.',
-    'Actual native force-quit/relaunch, company switch and device back behavior remain unverified.',
-    'Run persisted native filter restart/clear/back checks on an available device.',
+    [
+      'searchControls577',
+      'customerPilot575',
+      'ownedGallery574',
+      'nativeFilters573',
+      'search210',
+      'mobile211',
+    ],
+    'Actual web filters/pages/detail-back/refresh/reset and mobile storage ordering pass. Original573/574/575 artifacts already verify basic exact-cent/studio Android process restore, durable clear and company isolation; those existing executions are now correctly mapped here. New577 complete-form model/storage checks pass with all8 application-source CI jobs.',
+    'Complete-form577 native choices/process restore/clear and the full physical/operator/back-behaviour release matrix remain unverified.',
+    'Inspect the actual577 full-filter run, then finish physical/operator/back-behaviour acceptance without substituting earlier basic-filter proof.',
   ],
   [
     11,
@@ -2395,6 +2410,7 @@ const reviewed = [
     13,
     'partial',
     [
+      'searchControls577',
       'domain212',
       'api212',
       'signed212',
@@ -2413,6 +2429,7 @@ const reviewed = [
     14,
     'partial',
     [
+      'searchControls577',
       'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
@@ -2836,7 +2853,7 @@ for (const fix of fixes) {
 }
 const data = {
   schemaVersion: 1,
-  updatedAt: '2026-12-20',
+  updatedAt: '2026-12-21',
   owner: 'Boniface + Codex',
   purpose: 'Execution traceability, not product or release acceptance',
   originalReport: {
