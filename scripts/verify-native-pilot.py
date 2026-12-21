@@ -287,6 +287,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
                 detail_photos=rpc(backend,'state')['photoReads']
                 assert detail_photos[-1]['status']==200 and detail_photos[-1]['sha256']==detail_photos[0]['sha256']
             capture(company,'account-saved-detail')
+            (OUT/(company+'-account-saved-detail.json')).write_text(json.dumps({'listingId':target['id'],'query':detail_query,'freshAnonymousReadVerified':True,'freshPhotoSha256':detail_photos[-1]['sha256'] if target['actualGallery'] else None})+'\n',encoding='utf-8')
             checks.append('Opening the saved row dispatched a fresh anonymous ID-only public query for that exact current listing, then rendered current details and the corresponding real public image rather than joining cached search stock.')
             tap('Your saved properties')
             wait(lambda: account_notice('Saved property 1'), 'saved private page before account background', 45)
@@ -298,6 +299,7 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             wait(lambda: resumed_project_tasks()=={account_task},'same active account task resumed',15)
             assert package_pid()==account_pid
             wait(lambda: account_notice('Signed in as preview customer A.'),'active account restored after background',45)
+            wait(lambda: account_notice('Your saved properties'),'closed private page after account background',45)
             assert find('Saved property 1') is None
             capture(company,'account-background-return')
             (OUT/(company+'-account-task-resume.json')).write_text(json.dumps({'taskId':account_task,'processId':account_pid,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'privateSavedPageHidden':True})+'\n',encoding='utf-8')
