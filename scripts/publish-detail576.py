@@ -14,7 +14,7 @@ for s in p['stages']:
   key=json.dumps(note,sort_keys=True);seen[key]+=1
   if seen[key]>have[key]:s['notes'].append(note)
  if s['id'] in ['09','12']:
-  s['notes'].insert(0,dict(date='21 December 2026',author='Codex',text='Checkpoint576: '+summary+' Source55340943/native50875757554; application-source73 full Foundation50686909893 passed; corrected import/native driver evidence retained. Next complete remaining current mobile filter coverage and refresh owned account APKs. No physical/iOS/provider release gate is inferred. Owner Boniface with Codex.'))
+  s['notes'].insert(0,dict(date='21 December 2026',author='Codex',text='Checkpoint576: '+summary+' Source'+proof['sourceCommit']+'/native'+str(proof['nativeRun'])+'; application-source73 full Foundation50686909893 passed; corrected import/native driver evidence retained. Next complete remaining current mobile filter coverage and refresh owned account APKs. No physical/iOS/provider release gate is inferred. Owner Boniface with Codex.'))
   task=next(t for t in s['tasks'] if t['id']==('09-2' if s['id']=='09' else '12-3'));assert not task['done'];task['evidence']+='\nPartial current mobile accounts576: '+summary+' See CURRENT-SAVED-DETAIL.md and evidence/2026-12-21-detail576.json.'
 p.update(baselineRevision='current-saved-detail-576',updatedAt='2026-12-21',baseline=summary);assert sum(t['done'] for s in p['stages'] for t in s['tasks'])==59
 (d/'dist/plan.json').write_text(json.dumps(p,ensure_ascii=False,indent=2)+'\n',encoding='utf-8');(d/'dist/plan-data.js').write_text('window.REALTOR_PLAN = '+json.dumps(p,ensure_ascii=False)+';\n',encoding='utf-8')
