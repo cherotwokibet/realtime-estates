@@ -289,8 +289,18 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             capture(company,'account-saved-detail')
             (OUT/(company+'-account-saved-detail.json')).write_text(json.dumps({'listingId':target['id'],'query':detail_query,'freshAnonymousReadVerified':True,'freshPhotoSha256':detail_photos[-1]['sha256'] if target['actualGallery'] else None})+'\n',encoding='utf-8')
             checks.append('Opening the saved row dispatched a fresh anonymous ID-only public query for that exact current listing, then rendered current details and the corresponding real public image rather than joining cached search stock.')
+            # Accessibility scrolling can consume most of the real 120-second
+            # grant. Start this distinct still-valid-account case with a fresh
+            # UI sign-in; keep the separate real expiry case and TTL unchanged.
+            tap('Sign out')
+            wait(lambda: account_notice('Choose a preview customer.'), 'signed out before bounded active-account case', 45)
+            account_activation_started=time.monotonic()
+            tap('Sign in as preview customer A')
+            wait(lambda: account_notice('Signed in as preview customer A.'), 'fresh A for active-account background', 45)
             tap('Your saved properties')
             wait(lambda: account_notice('Saved property 1'), 'saved private page before account background', 45)
+            account_age_before_home=time.monotonic()-account_activation_started
+            assert account_age_before_home < 90, 'Active-account setup exceeded its real credential lifetime budget'
             account_tasks=resumed_project_tasks(); assert len(account_tasks)==1
             account_task=next(iter(account_tasks)); account_pid=package_pid()
             adb('shell','input','keyevent','KEYCODE_HOME')
@@ -301,8 +311,10 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             wait(lambda: account_notice('Signed in as preview customer A.'),'active account restored after background',45)
             wait(lambda: account_notice('Your saved properties'),'closed private page after account background',45)
             assert find('Saved property 1') is None
+            account_age_after_resume=time.monotonic()-account_activation_started
+            assert account_age_after_resume < 115, 'Active-account resume exceeded its real credential lifetime budget'
             capture(company,'account-background-return')
-            (OUT/(company+'-account-task-resume.json')).write_text(json.dumps({'taskId':account_task,'processId':account_pid,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'privateSavedPageHidden':True})+'\n',encoding='utf-8')
+            (OUT/(company+'-account-task-resume.json')).write_text(json.dumps({'taskId':account_task,'processId':account_pid,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'privateSavedPageHidden':True,'freshUiSignInBeforeBackground':True,'secondsSinceActivationStartedBeforeHome':account_age_before_home,'secondsSinceActivationStartedAfterResume':account_age_after_resume,'credentialLifetimeSeconds':120,'deviceOrServerClockChanged':False})+'\n',encoding='utf-8')
             checks.append('HOME and same-task/process resume preserved the still-valid account while hiding and clearing the private saved page; no stale saved row remained displayed.')
             tap('Sign in as preview customer B')
             wait(lambda: account_notice('Signed in as preview customer B.'), 'actual current-pilot customer B activation', 45)

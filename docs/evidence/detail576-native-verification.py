@@ -76,6 +76,10 @@ with zipfile.ZipFile(archive) as z:
         account_task = json.loads(z.read(prefix+company+'-account-task-resume.json'))
         assert all(account_task[k] is True for k in ['homeBackgroundVerified','sameTaskAndProcessRestored','privateSavedPageHidden'])
         assert re.fullmatch(r'[1-9][0-9]*',str(account_task['processId']))
+        assert account_task['freshUiSignInBeforeBackground'] is True
+        assert 0 < account_task['secondsSinceActivationStartedBeforeHome'] < 90
+        assert account_task['secondsSinceActivationStartedBeforeHome'] <= account_task['secondsSinceActivationStartedAfterResume'] < 115
+        assert account_task['credentialLifetimeSeconds'] == 120 and account_task['deviceOrServerClockChanged'] is False
         resumed = z.read(prefix+company+'-account-background-return.xml').decode()
         assert 'Signed in as preview customer A.' in resumed and 'Your saved properties' in resumed
         assert 'text="Saved property 1"' not in resumed
