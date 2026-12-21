@@ -127,20 +127,19 @@ def account_tap(label):
     raise AssertionError('Native account control not found: '+label)
 
 def tap_choice(group_label, option_label):
-    """Select a visible enabled radio inside its own labelled group."""
+    # Android flattens the parent radiogroup. The maintained radio now exposes
+    # its full group/option context directly, also distinguishing both At least
+    # choices for screen-reader users. Still require a visible enabled radio.
+    qualified=group_label+': '+option_label
     for direction,count in [(False,8),(True,18)]:
         for _ in range(count):
-            t=tree()
-            for group in t.iter('node'):
-                if group_label not in [group.attrib.get('text',''),group.attrib.get('content-desc','')]:
-                    continue
-                node=find(option_label,root=group)
-                if node is not None:
-                    b=bounds(node)
-                    adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
-                    return
+            node=find(qualified,class_name='android.widget.RadioButton')
+            if node is not None:
+                b=bounds(node)
+                adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+                return
             scroll(direction)
-    raise AssertionError('Native grouped choice not found: '+group_label+' / '+option_label)
+    raise AssertionError('Native qualified radio not found: '+qualified)
 
 def package_pid():
     result = subprocess.run([str(ADB), '-s', SERIAL, 'shell', 'pidof', PACKAGE], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
@@ -217,14 +216,27 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         else:
             # Preserve the first company's actual preferences to test isolation.
             adb('shell', 'am', 'force-stop', PACKAGE)
+        launch_observation={'initialLaunchOutput':None,'launcherForegroundReissued':False,'observedLauncherPackage':None,'foregroundReissueOutput':None,'startupGateAccepted':False}
         if CANDIDATE:
-            adb('shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity')
+            launch_args=('shell','am','start','-W','-n',PACKAGE+'/.MainActivity')
         else:
-            adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW', '-d', 'exp://127.0.0.1:8081', '-p', PACKAGE)
+            launch_args=('shell','am','start','-W','-a','android.intent.action.VIEW','-d','exp://127.0.0.1:8081','-p',PACKAGE)
+        launch_observation['initialLaunchOutput']=adb(*launch_args)
+        launch_started=time.monotonic()
         def loaded():
             t = tree()
             if find('Published homes', root=t) is not None:
                 return len(resumed_project_tasks()) == 1
+            launcher_packages={n.attrib.get('package') for n in t.iter('node')} & {'com.google.android.apps.nexuslauncher','com.android.launcher3'}
+            if not CANDIDATE and launcher_packages and not launch_observation['launcherForegroundReissued'] and time.monotonic()-launch_started > 15 and not resumed_project_tasks():
+                (OUT/(company+'-startup-launcher.xml')).write_bytes(ET.tostring(t,encoding='utf-8'))
+                startup_log=adb('logcat','-d','-t','4000')
+                (OUT/(company+'-startup-android-logcat.txt')).write_text(startup_log,encoding='utf-8')
+                assert ('Process: '+PACKAGE+',') not in startup_log, 'Observed target-process crash; do not mask it with foreground recovery'
+                launch_observation['launcherForegroundReissued']=True
+                launch_observation['observedLauncherPackage']=sorted(launcher_packages)[0]
+                launch_observation['foregroundReissueOutput']=adb(*launch_args)
+                return False
             # Expo Go opens its development menu on first use. Dismiss only
             # the observed menu, identified by both its tooling controls.
             if not CANDIDATE and all(find(label, root=t) is not None for label in ['Reload', 'Go home', 'Toggle performance monitor']):
@@ -242,7 +254,11 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
                 if node is not None:
                     b=bounds(node); adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
             return False
-        wait(loaded, 'actual connected native screen', 180)
+        try:
+            wait(loaded, 'actual connected native screen', 180)
+        finally:
+            launch_observation['elapsedSeconds']=time.monotonic()-launch_started
+            (OUT/(company+'-startup-observation.json')).write_text(json.dumps(launch_observation,indent=2)+'\n',encoding='utf-8')
         checks = ['Current maintained connected catalogue rendered in ' + ('the exact independently owned debug APK' if CANDIDATE else 'Expo Go') + ' on the owned Android x86_64 emulator.']
         wait(lambda: rpc(backend, 'state')['searchCount'] > 0, 'first public read after filter restoration', 45)
         initial_filters = {label: field_value(label) for label in ['Location', 'Minimum price (KES)', 'Maximum price (KES)', 'Bedrooms (0 for studio or bedsitter)']}

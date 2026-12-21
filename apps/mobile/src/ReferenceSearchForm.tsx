@@ -64,7 +64,7 @@ function Choices<T extends string>({
           <Pressable
             key={option || 'any'}
             accessibilityRole="radio"
-            accessibilityLabel={text}
+            accessibilityLabel={`${label}: ${text}`}
             accessibilityState={{ checked: value === option }}
             onPress={() => onChange(option)}
             onFocus={() => setFocusedOption(option)}
