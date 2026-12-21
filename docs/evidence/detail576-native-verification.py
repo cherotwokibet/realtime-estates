@@ -1,0 +1,131 @@
+"""Verify original real-gallery and process-restart Android captures; never substitute a device run."""
+from pathlib import Path
+import datetime, hashlib, json, re, struct, subprocess, zipfile
+e = Path('docs/evidence')
+meta = json.loads((e/'native576-verified-artifact.json').read_text())
+run = json.loads((e/'detail576-native-run.json').read_text())
+assert all(j['conclusion'] == 'success' for j in run['jobs'])
+source = meta['sourceCommit']
+assert run['sourceCommit'] == source and run['runId'] == meta['runId']
+subprocess.check_call(['git','merge-base','--is-ancestor',source,'HEAD'])
+subprocess.check_call(['git','diff','--quiet',source,'HEAD','--','apps','packages','database','config','package.json','package-lock.json','scripts/native-pilot-fixture.mjs','scripts/native-pilot-gallery-fixture.mjs','scripts/native-pilot-backend.mjs','scripts/verify-native-pilot.py'])
+archive = e/meta['archiveFile']
+assert archive.stat().st_size == meta['archiveBytes']
+assert hashlib.sha256(archive.read_bytes()).hexdigest() == meta['archiveSha256']
+http = json.loads((e/'2026-12-20-linux572-http.json').read_text())
+assert http['actualSignedPublicationPipelines'] == 2 and http['independentPublicWebpDecodes'] == 8
+pngs, webps = [], []
+with zipfile.ZipFile(archive) as z:
+    prefix = 'realtor-native-pilot-evidence/'
+    proof = json.loads(z.read(prefix+'proof.json'))
+    assert proof['sourceCommit'] == source and proof['ownedCandidate'] is None
+    assert len(proof['companies']) == 2
+    assert {c['tenantSlug'] for c in proof['companies']} == {'realtime-estates','sample-homes'}
+    for name, expected in proof['fileSha256'].items():
+        assert re.fullmatch(r'[a-z0-9-]+\.(png|xml|txt|json|webp)',name)
+        data = z.read(prefix+name)
+        assert hashlib.sha256(data).hexdigest() == expected
+        p = e/('native576-verified-'+name)
+        if p.exists(): assert p.read_bytes() == data
+        else:
+            with p.open('xb') as f: f.write(data)
+        if name.endswith('.png'):
+            assert data[:8] == b'\x89PNG\r\n\x1a\n' and struct.unpack('>II',data[16:24]) == (720,1280)
+            pngs.append(p.name)
+        if name.endswith('.webp'):
+            assert data[:4] == b'RIFF' and data[8:12] == b'WEBP'
+            webps.append(p.name)
+    assert len(pngs) == 43 and len(webps) == 8
+    for c in proof['companies']:
+        company = c['tenantSlug']
+        assert c['nativeUiVerified'] and c['galleryBytesVerified'] and c['nativeGalleryNavigationVerified'] and c['newPublicationApiVerified']
+        assert len(c['tests']) == 22 and c['runtime'] == 'Expo Go 57.0.9 / React Native 0.86.3'
+        assert c['androidApi'] == '36' and c['abi'] == 'x86_64' and c['packageId'] == 'host.exp.exponent'
+        assert c['linuxMediaImageId'] == http['immutableImageId']
+        assert all(c[k] is False for k in ['ownedApkInstalled','nativeNewListingCreationVerified','physicalDeviceVerified','standaloneApkVerified','managedProviderVerified'])
+        state, final = c['state'], c['pauseState']
+        photos = state['photoReads']
+        assert len(photos) == 7 and [p['status'] for p in photos] == [200,200,200,200,200,200,404]
+        assert len({p['sha256'] for p in photos[:4]}) == 4 and photos[4]['sha256'] == photos[2]['sha256']
+        assert photos[5]['sha256'] == photos[0]['sha256']
+        for n in range(4):
+            body = z.read(prefix+company+'-public-gallery-'+str(n)+'.webp')
+            assert hashlib.sha256(body).hexdigest() == photos[n]['sha256'] and len(body) == photos[n]['bytes']
+            decoded_http = next(p for p in http['companies'] if p['tenantSlug'] == company)['anonymousPublicImages'][n]
+            assert photos[n]['sha256'] == decoded_http['sha256']
+            xml = z.read(prefix+company+'-gallery-'+str(n+1)+'.xml').decode()
+            assert 'Photo '+str(n+1)+' loaded.' in xml and 'Fictional public gallery pattern '+str(n+1) in xml
+            assert 'android.widget.ImageView' in xml
+        assert 'Photo 3 loaded.' in z.read(prefix+company+'-gallery-back.xml').decode()
+        assert c['pauseOperation']['paused'] and c['pauseOperation']['publicPhotoRefusedAfterPause']
+        assert state['submittedAttempts'] == 2 and state['distinctOperationKeys'] == state['distinctReceipts'] == 1
+        assert final['submittedAttempts'] == 3 and final['distinctOperationKeys'] == 2 and final['distinctReceipts'] == 1
+        assert state['enquiry'] == final['enquiry'] and final['enquiry']['version'] == '1'
+        assert final['addedNativeEnquiries'] == 1 and final['viewingCount'] == 0 and final['refusedEnquiryStatuses'] == [404]
+        assert final['lastSearch']['min'] == final['lastSearch']['max'] == '20000.01' and final['lastSearch']['beds'] == '0'
+        assert final['enquiry']['listingId'] not in final['lastSearchResultIds']
+        assert final['enquiry']['id'] in z.read(prefix+company+'-received.xml').decode()
+        assert c['customerUiVerified'] is True
+        assert c['savedDetailNavigationVerified'] is True and c['activeAccountLifecycleVerified'] is True
+        detail = json.loads(z.read(prefix+company+'-account-saved-detail.json'))
+        assert detail['listingId'] == final['enquiry']['listingId']
+        assert detail['query'] == dict(id=detail['listingId'], limit='1', offset='0')
+        assert detail['freshAnonymousReadVerified'] is True and detail['freshPhotoSha256'] == photos[0]['sha256']
+        detail_xml = z.read(prefix+company+'-account-saved-detail.xml').decode()
+        assert 'New fictional gallery studio '+company in detail_xml and 'Photo 1 loaded.' in detail_xml
+        account_task = json.loads(z.read(prefix+company+'-account-task-resume.json'))
+        assert all(account_task[k] is True for k in ['homeBackgroundVerified','sameTaskAndProcessRestored','privateSavedPageHidden'])
+        assert re.fullmatch(r'[1-9][0-9]*',str(account_task['processId']))
+        resumed = z.read(prefix+company+'-account-background-return.xml').decode()
+        assert 'Signed in as preview customer A.' in resumed and 'Your saved properties' in resumed
+        assert 'text="Saved property 1"' not in resumed
+        expiry = json.loads(z.read(prefix+company+'-account-expiry.json'))
+        assert expiry['actualCredentialExpiryUiVerified'] is True and expiry['privateSavedPageHidden'] is True
+        assert expiry['deviceOrServerClockChanged'] is False and 0 < expiry['waitObservedSeconds'] < 155
+        expired = z.read(prefix+company+'-account-expired.xml').decode()
+        assert 'Choose a preview customer.' in expired
+        assert 'Signed in as preview customer' not in expired and 'text="Your saved properties"' not in expired
+
+        for suffix,account,text in [('account-a-saved','A','Saved property 1'),('account-b-empty','B','You have no saved properties.'),('account-a-removed','A','You have no saved properties.')]:
+            xml=z.read(prefix+company+'-'+suffix+'.xml').decode()
+            assert text in xml
+            if suffix != 'account-a-removed': assert 'New fictional gallery studio '+company in xml
+            # The saved/empty frames are scrolled below the status header. The
+            # actual driver waits for signed identity before opening those lists;
+            # only the removal frame independently includes the identity header.
+            if suffix == 'account-a-removed': assert 'Signed in as preview customer '+account+'.' in xml
+            if suffix != 'account-a-saved': assert 'text="Saved property 1"' not in xml
+        xml=z.read(prefix+company+'-account-signed-out.xml').decode()
+        assert 'Choose a preview customer.' in xml
+        assert 'Signed in as preview customer' not in xml and 'text="Your saved properties"' not in xml
+        assert c['publicFilterPersistenceVerified'] is True
+        assert c['unconfirmedWriteAppKillRecoveryVerified'] is False
+        trace = json.loads(z.read(prefix+company+'-filters-process-restart.json'))
+        assert trace == c['filterPersistence']
+        labels = ['Location','Minimum price (KES)','Maximum price (KES)','Exact bedrooms (0 for studio or bedsitter)']
+        assert trace['restoredFilters'] == dict(zip(labels, ['', '20000.01','20000.01','0']))
+        for key in ['initialFilters','clearedFilters','reopenedAfterClear']:
+            assert trace[key] == dict.fromkeys(labels, '')
+        for key in ['restoreProcess','clearProcess']:
+            process = trace[key]
+            assert process['processChanged'] is True
+            assert re.fullmatch(r'[1-9][0-9]*', process['oldPid'])
+            assert re.fullmatch(r'[1-9][0-9]*', process['newPid'])
+            assert process['oldPid'] != process['newPid']
+        assert trace['restoredQuery']['min'] == trace['restoredQuery']['max'] == '20000.01'
+        assert trace['restoredQuery']['beds'] == '0'
+        assert not any(k in trace['clearedQuery'] for k in ['location','min','max','beds'])
+        assert trace['completedOriginalUnchanged'] is True
+        assert trace['unconfirmedWriteAppKillRecoveryVerified'] is False
+        if company == 'realtime-estates':
+            assert trace['inheritedMarkerRefused'] is False and trace['priorCompanyMarker'] is None
+            assert trace['retainedMarkerForNextCompany'] == 'realtime-estates-only'
+        else:
+            assert trace['inheritedMarkerRefused'] is True
+            assert trace['priorCompanyMarker'] == 'realtime-estates-only'
+        task = json.loads(z.read(prefix+company+'-task-resume.json'))
+        assert task['homeBackgroundVerified'] and task['sameTaskAndProcessRestored']
+    (e/'native576-verified-proof.json').write_bytes(z.read(prefix+'proof.json'))
+result = dict(checkpoint=576, observedDateEAT='2026-12-21', verifiedAtUtc=datetime.datetime.now(datetime.timezone.utc).isoformat(), sourceCommit=source, nativeRun=run['runId'], artifact=meta, actualAuthorizedNativeGalleryVerified=True, nativeGroupsPassed=44, savedDetailNavigationVerified=True, activeAccountLifecycleVerified=True, customerAccountUiVerified=True, publicFilterPersistenceVerified=True, actualProcessRestartCount=4, sameInstalledAppCompanyIsolationVerified=True, unconfirmedWriteAppKillRecoveryVerified=False, screenshots=sorted(pngs), publicWebpFiles=sorted(webps), companies=proof['companies'], signedHttpEvidence='2026-12-20-linux572-http.json', galleryBytesVerified=True, newPublicationApiVerified=True, staffCreationScreenVerified=False, ownedApkUpdated=False, physicalDeviceVerified=False, productionReleaseVerified=False, acceptedTasks=59, totalTasks=97, acceptedLaunchGates=0, billingChanged=False)
+(e/'2026-12-21-detail576.json').write_text(json.dumps(result,indent=2)+'\n')
+print(json.dumps(dict(nativeGroups=44,screenshots=43,publicWebps=8,actualAuthorizedNativeGalleryVerified=True)))
