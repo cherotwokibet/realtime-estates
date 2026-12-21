@@ -107,11 +107,24 @@ def notice_visible(label):
     return False
 
 def account_notice(label):
-    for direction,count in [(True,5),(False,10)]:
+    # Account controls precede catalogue details. Search toward the header first
+    # rather than spending a short credential's lifetime below the current view.
+    for direction,count in [(False,5),(True,10)]:
         for _ in range(count):
             if find(label) is not None: return True
             scroll(direction)
     return False
+
+def account_tap(label):
+    for direction,count in [(False,8),(True,12)]:
+        for _ in range(count):
+            node=find(label)
+            if node is not None:
+                b=bounds(node)
+                adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+                return
+            scroll(direction)
+    raise AssertionError('Native account control not found: '+label)
 
 def package_pid():
     result = subprocess.run([str(ADB), '-s', SERIAL, 'shell', 'pidof', PACKAGE], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
@@ -268,13 +281,13 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
         capture(company, 'selected')
         checks.append('Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.')
         if CUSTOMER:
-            tap('Sign in as preview customer A')
+            account_tap('Sign in as preview customer A')
             wait(lambda: account_notice('Signed in as preview customer A.'), 'actual current-pilot customer A activation', 45)
             tap('Save property')
             wait(lambda: account_notice('Property saved.'), 'actual favourite save acknowledgement', 45)
             tap('Continue')
             checks.append('The current owned native catalogue activated signed preview customer A and saved the exact newly published property through the same SQL service.')
-            tap('Your saved properties')
+            account_tap('Your saved properties')
             wait(lambda: account_notice('Saved property 1'), 'actual A saved page', 45)
             capture(company,'account-a-saved')
             checks.append('Customer A opened the maintained native saved-properties controller and read its saved row from the current catalogue API.')
@@ -291,13 +304,15 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             checks.append('Opening the saved row dispatched a fresh anonymous ID-only public query for that exact current listing, then rendered current details and the corresponding real public image rather than joining cached search stock.')
             # Accessibility scrolling can consume most of the real 120-second
             # grant. Start this distinct still-valid-account case with a fresh
-            # UI sign-in; keep the separate real expiry case and TTL unchanged.
-            tap('Sign out')
-            wait(lambda: account_notice('Choose a preview customer.'), 'signed out before bounded active-account case', 45)
+            # UI identity switch and sign-in; keep the separate real expiry case and TTL unchanged.
+            # B is selectable whether the older A grant is still ready or has
+            # already expired. A's own sign-in is disabled while A is active.
+            account_tap('Sign in as preview customer B')
+            wait(lambda: account_notice('Signed in as preview customer B.'), 'separate identity before bounded active-account case', 45)
             account_activation_started=time.monotonic()
-            tap('Sign in as preview customer A')
+            account_tap('Sign in as preview customer A')
             wait(lambda: account_notice('Signed in as preview customer A.'), 'fresh A for active-account background', 45)
-            tap('Your saved properties')
+            account_tap('Your saved properties')
             wait(lambda: account_notice('Saved property 1'), 'saved private page before account background', 45)
             account_age_before_home=time.monotonic()-account_activation_started
             assert account_age_before_home < 90, 'Active-account setup exceeded its real credential lifetime budget'
@@ -316,16 +331,16 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             capture(company,'account-background-return')
             (OUT/(company+'-account-task-resume.json')).write_text(json.dumps({'taskId':account_task,'processId':account_pid,'homeBackgroundVerified':True,'sameTaskAndProcessRestored':True,'privateSavedPageHidden':True,'freshUiSignInBeforeBackground':True,'secondsSinceActivationStartedBeforeHome':account_age_before_home,'secondsSinceActivationStartedAfterResume':account_age_after_resume,'credentialLifetimeSeconds':120,'deviceOrServerClockChanged':False})+'\n',encoding='utf-8')
             checks.append('HOME and same-task/process resume preserved the still-valid account while hiding and clearing the private saved page; no stale saved row remained displayed.')
-            tap('Sign in as preview customer B')
+            account_tap('Sign in as preview customer B')
             wait(lambda: account_notice('Signed in as preview customer B.'), 'actual current-pilot customer B activation', 45)
-            tap('Your saved properties')
+            account_tap('Your saved properties')
             wait(lambda: account_notice('You have no saved properties.'), 'actual B empty saved page', 45)
             assert find('Saved property 1') is None
             capture(company,'account-b-empty')
             checks.append('Switching to separately signed customer B cleared the former private page and read an empty saved list instead of inheriting customer A data.')
-            tap('Sign in as preview customer A')
+            account_tap('Sign in as preview customer A')
             wait(lambda: account_notice('Signed in as preview customer A.'), 'customer A signed back in', 45)
-            tap('Your saved properties')
+            account_tap('Your saved properties')
             wait(lambda: account_notice('Saved property 1'), 'A server-saved row retained after account switch', 45)
             tap('Remove saved property 1')
             wait(lambda: account_notice('Property removed from saved properties.'), 'actual favourite removal acknowledgement', 45)
@@ -333,15 +348,15 @@ for company in ([CANDIDATE['tenantSlug']] if CANDIDATE else ['realtime-estates',
             wait(lambda: account_notice('You have no saved properties.'), 'actual A saved list after removal', 45)
             capture(company,'account-a-removed')
             checks.append('Signing back in as A recovered its server-saved row; explicit versioned removal and original receipt settlement produced an empty saved list.')
-            tap('Sign out')
+            account_tap('Sign out')
             wait(lambda: account_notice('Choose a preview customer.'), 'actual native sign-out', 45)
             assert find('Saved property 1') is None and find('Your saved properties') is None
             assert rpc(backend,'state')['submittedAttempts'] == 0
             capture(company,'account-signed-out')
             checks.append('Explicit sign-out hid account-private saved controls and data without an enquiry or an automatically confirmed viewing; the guest enquiry journey then continued on the same selected public property.')
-            tap('Sign in as preview customer A')
+            account_tap('Sign in as preview customer A')
             wait(lambda: account_notice('Signed in as preview customer A.'),'fresh account for real credential expiry',45)
-            tap('Your saved properties')
+            account_tap('Your saved properties')
             wait(lambda: account_notice('You have no saved properties.'),'private page before real credential expiry',45)
             expiry_started=time.monotonic()
             wait(lambda: account_notice('Choose a preview customer.'),'real short credential expired and private page hidden',150)
