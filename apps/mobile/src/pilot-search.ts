@@ -1,25 +1,16 @@
-import { RENTAL_PERIODS } from '@realtor/domain';
+import { PROPERTY_TYPES, RENTAL_PERIODS } from '@realtor/domain';
 import type { MobilePilotConfig } from './pilot-catalogue.ts';
 import {
   createMobileReferenceSearchStore,
   emptyMobileReferenceFilters,
   prepareMobileReferenceSearch,
   type MobileSearchStorage,
+  type MobileReferenceFilters,
 } from './reference-search.ts';
 
-export interface MobilePilotFilters {
-  location: string;
-  min: string;
-  max: string;
-  beds: string;
-  purpose: 'rent' | 'sale';
-  period: 'day' | 'week' | 'month' | 'year';
-}
+export type MobilePilotFilters = MobileReferenceFilters;
 export const defaultMobilePilotFilters: Readonly<MobilePilotFilters> = Object.freeze({
-  location: '',
-  min: '',
-  max: '',
-  beds: '',
+  ...emptyMobileReferenceFilters,
   purpose: 'rent',
   period: 'month',
 });
@@ -38,8 +29,12 @@ function capture(input: unknown): MobilePilotFilters | null {
     result[key] = d.value;
   }
   if (
-    !['rent', 'sale'].includes(result.purpose!) ||
-    !RENTAL_PERIODS.includes(result.period as MobilePilotFilters['period'])
+    !['', 'rent', 'sale'].includes(result.purpose!) ||
+    !['', ...RENTAL_PERIODS].includes(result.period!) ||
+    !['', ...PROPERTY_TYPES].includes(result.type!) ||
+    !['', 'over'].includes(result.minMode!) ||
+    !['', 'at_least'].includes(result.bedsMode!) ||
+    !['catalogue', 'title', 'price_low', 'price_high'].includes(result.sort!)
   )
     return null;
   return result as unknown as MobilePilotFilters;
@@ -57,7 +52,7 @@ export function prepareMobilePilotSearch(input: unknown) {
     ? prepareMobileReferenceSearch(full(filters))
     : { status: 'invalid' as const, message: 'Check the search filters and try again.' };
 }
-/** Six visible public criteria only; no accounts, original writes or cached stock. */
+/** Shared visible public criteria only; no accounts, original writes or cached stock. */
 export function createMobilePilotSearchStore(
   storage: MobileSearchStorage,
   config: MobilePilotConfig,
@@ -68,28 +63,9 @@ export function createMobilePilotSearchStore(
     async load() {
       const saved = await store.load();
       if (saved.status !== 'ready') return saved;
-      const f = saved.filters;
-      // Never silently restore active criteria absent from this screen.
-      if (
-        f.type ||
-        f.minMode ||
-        f.bedsMode ||
-        f.privateBaths ||
-        f.sharedBaths ||
-        f.sort !== 'catalogue' ||
-        !f.purpose
-      )
-        return {
-          status: (await store.clear()) ? ('discarded' as const) : ('unavailable' as const),
-        };
-      const filters = capture({
-        location: f.location,
-        min: f.min,
-        max: f.max,
-        beds: f.beds,
-        purpose: f.purpose,
-        period: f.period || 'month',
-      });
+      // The current screen now renders the same complete public form as the
+      // reference catalogue. Existing v1 records already store these fields.
+      const filters = capture(saved.filters);
       if (!filters)
         return {
           status: (await store.clear()) ? ('discarded' as const) : ('unavailable' as const),

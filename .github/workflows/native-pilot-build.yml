@@ -8,6 +8,10 @@ on:
         required: true
         default: realtime-estates
         options: [realtime-estates, sample-homes]
+      customer:
+        description: Enable explicit synthetic customer accounts in this owned development candidate
+        type: boolean
+        default: false
       verify_native:
         description: Install exact candidate and exercise enquiry recovery on owned CI emulator
         type: boolean
@@ -21,11 +25,12 @@ concurrency:
 jobs:
   build-candidate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       REALTOR_ANDROID_PILOT_BUILD_POLICY: owned-debug-build-v1
       REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
       REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+      REALTOR_ANDROID_CUSTOMER_PILOT_MODE: ${{ inputs.customer && 'synthetic-mobile-customer-v1' || '' }}
       TENANT_SLUG: ${{ inputs.tenant }}
       EXPO_NO_TELEMETRY: '1'
     steps:
@@ -70,7 +75,7 @@ jobs:
           echo "REALTOR_LINUX_MEDIA_IMAGE_ID=$image_id" >> "$GITHUB_ENV"
       - name: Verify real gallery and ordered filter storage before candidate interaction
         if: ${{ inputs.verify_native }}
-        run: node --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs
+        run: node --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs apps/mobile/tests/pilot-saved-detail.test.mjs apps/mobile/tests/native-saved-properties.test.mjs
       - name: Prepare owned Android emulator for exact candidate
         if: ${{ inputs.verify_native }}
         env:

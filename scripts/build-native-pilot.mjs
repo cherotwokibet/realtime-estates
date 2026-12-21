@@ -11,6 +11,8 @@ import { previewApplicationId } from '@realtor/domain';
 assert(process.platform === 'linux' && process.env.GITHUB_ACTIONS === 'true');
 assert.equal(process.env.GITHUB_REPOSITORY, 'cherotwokibet/realtime-estates');
 assert.equal(process.env.REALTOR_ANDROID_PILOT_BUILD_POLICY, 'owned-debug-build-v1');
+const customerMode = process.env.REALTOR_ANDROID_CUSTOMER_PILOT_MODE;
+assert([undefined, '', 'synthetic-mobile-customer-v1'].includes(customerMode));
 const tenant = process.env.TENANT_SLUG;
 assert(['realtime-estates', 'sample-homes'].includes(tenant));
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -53,6 +55,7 @@ Object.assign(env, {
   MOBILE_PILOT_BUILD_VARIANT: 'owned-debug-v1',
   NODE_OPTIONS: '--max-old-space-size=1536 --dns-result-order=ipv4first',
 });
+if (customerMode) env.MOBILE_PILOT_CUSTOMER_MODE = customerMode;
 const expectedPackage = previewApplicationId(tenant) + '.connected';
 const receipt = {
   sourceCommit: process.env.GITHUB_SHA,
@@ -60,6 +63,7 @@ const receipt = {
   packageId: expectedPackage,
   status: 'started',
   profile: 'owned-debug-v1',
+  syntheticCustomerMode: customerMode || null,
   requiresMetro: true,
   embeddedApplicationBundleVerified: false,
   deviceInstalled: false,
@@ -93,6 +97,7 @@ try {
   assert(config.name.endsWith(' Connected Preview'));
   assert.equal(config.extra.mobilePilot.mode, 'synthetic-public-pilot-v1');
   assert.equal(config.extra.mobilePilot.apiOrigin, 'http://127.0.0.1:4101');
+  assert.equal(config.extra.mobilePilot.customerMode, customerMode || undefined);
   assert.equal(config.extra.nativeFirebase, undefined);
   assert.equal(config.extra.mobileReference, undefined);
   await writeFile(join(out, 'expo-public-config.json'), JSON.stringify(config, null, 2) + '\n');

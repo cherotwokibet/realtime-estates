@@ -118,7 +118,7 @@ test('invalid, private, accessor and unsupported filters never write or become a
   assert.equal(sale.input.period, undefined);
 });
 
-test('malformed, foreign and hidden active criteria are discarded rather than silently restored', async () => {
+test('malformed, foreign and unknown criteria are discarded rather than silently restored', async () => {
   const storage = memory(),
     scope = config(),
     store = createMobilePilotSearchStore(storage, scope);
@@ -138,7 +138,7 @@ test('malformed, foreign and hidden active criteria are discarded rather than si
       mode: scope.mode,
       tenantSlug: scope.tenantSlug,
       apiOrigin: scope.apiOrigin,
-      filters: { ...emptyMobileReferenceFilters, ...filters, type: 'studio' },
+      filters: { ...emptyMobileReferenceFilters, ...filters, type: 'unknown-kind' },
     }),
   ]) {
     storage.map.set(key, raw);
@@ -180,4 +180,96 @@ test('unavailable storage returns bounded outcomes while the valid public search
   assert.equal(await store.save(filters), false);
   assert.equal(await store.clear(), false);
   assert.equal(prepareMobilePilotSearch(filters).status, 'ready');
+});
+
+test('complete visible filters retain exact cents, canonical type, comparison modes, bathroom zero and ordering through storage remount', async () => {
+  const storage = memory();
+  const all = {
+    ...filters,
+    type: 'studio',
+    min: '20000.01',
+    max: '30000.02',
+    minMode: 'over',
+    bedsMode: 'at_least',
+    privateBaths: '0',
+    sharedBaths: '2',
+    sort: 'price_low',
+  };
+  const store = createMobilePilotSearchStore(storage, config());
+  assert.equal(await store.save(all), true);
+  const restored = await createMobilePilotSearchStore(storage, config()).load();
+  assert.deepEqual(restored, { status: 'ready', filters: all });
+  assert.deepEqual(prepareMobilePilotSearch(restored.filters), {
+    status: 'ready',
+    input: {
+      offset: 0,
+      sort: 'price_low',
+      location: all.location,
+      purpose: 'rent',
+      type: 'studio',
+      period: 'month',
+      min: '20000.01',
+      max: '30000.02',
+      minMode: 'over',
+      beds: '0',
+      bedsMode: 'at_least',
+      privateBaths: '0',
+      sharedBaths: '2',
+    },
+  });
+  assert.equal(await store.clear(), true);
+  assert.equal((await createMobilePilotSearchStore(storage, config()).load()).status, 'empty');
+});
+
+test('new visible criteria reject invented enum values and ambiguous price comparison without saving', async () => {
+  const storage = memory(),
+    store = createMobilePilotSearchStore(storage, config());
+  for (const value of [
+    { ...filters, type: 'invented' },
+    { ...filters, minMode: 'at_least' },
+    { ...filters, bedsMode: 'over' },
+    { ...filters, sort: 'private' },
+    { ...filters, privateBaths: '-1' },
+    { ...filters, sharedBaths: '101' },
+    { ...filters, purpose: '', period: '', sort: 'price_low' },
+  ]) {
+    assert.equal(prepareMobilePilotSearch(value).status, 'invalid');
+    assert.equal(await store.save(value), false);
+  }
+  assert.equal(storage.map.size, 0);
+  const anyPurpose = { ...defaultMobilePilotFilters, purpose: '', period: '' };
+  assert.equal(await store.save(anyPurpose), true);
+  assert.deepEqual((await store.load()).filters, anyPurpose);
+  assert.deepEqual(prepareMobilePilotSearch(anyPurpose), {
+    status: 'ready',
+    input: { offset: 0, sort: 'catalogue' },
+  });
+});
+
+test('existing v1 public records restore newly visible filters without changing their storage namespace', async () => {
+  const storage = memory(),
+    scope = config();
+  const existing = {
+    ...defaultMobilePilotFilters,
+    type: 'bedsitter',
+    minMode: 'over',
+    min: '10000.01',
+    beds: '0',
+    bedsMode: 'at_least',
+    privateBaths: '1',
+    sharedBaths: '0',
+    sort: 'title',
+  };
+  assert.equal(await createMobileReferenceSearchStore(storage, scope).save(existing), true);
+  const key = [...storage.map.keys()][0],
+    before = storage.map.get(key);
+  assert.deepEqual(await createMobilePilotSearchStore(storage, scope).load(), {
+    status: 'ready',
+    filters: existing,
+  });
+  assert.equal(storage.map.get(key), before);
+  assert.equal(
+    (await createMobilePilotSearchStore(storage, config('sample-homes')).load()).status,
+    'empty',
+  );
 });

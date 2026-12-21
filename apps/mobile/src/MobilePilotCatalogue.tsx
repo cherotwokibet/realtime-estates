@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AppState, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetch as expoFetch } from 'expo/fetch';
 import { type PublicPropertyV2, type PublicSearchInput } from '@realtor/api-client';
@@ -18,6 +18,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MobileCustomerSession } from './customer-session';
 import { PilotCustomerAccount, type PilotAccountControls } from './PilotCustomerAccount';
+import { ReferenceSearchForm } from './ReferenceSearchForm';
+import { mobileReferenceSearchSummary } from './reference-search';
 import { FavouriteDetail } from './ReferenceFavourites';
 import {
   createMobilePilotSearchStore,
@@ -58,16 +60,11 @@ function PilotCatalogueScreen({
   const [items, setItems] = useState<readonly PublicPropertyV2[]>([]);
   const [selected, setSelected] = useState<PublicPropertyV2 | null>(null);
   const [phase, setPhase] = useState<'idle' | 'loading' | 'ready' | 'unavailable'>('idle');
-  const [location, setLocation] = useState(''),
-    [min, setMin] = useState(''),
-    [max, setMax] = useState(''),
-    [beds, setBeds] = useState('');
+  const [filters, setFilters] = useState<MobilePilotFilters>({ ...defaultMobilePilotFilters });
   const [total, setTotal] = useState(0),
     [offset, setOffset] = useState(0);
   const [enquiryLocked, setEnquiryLocked] = useState(false);
   const [hasMore, setHasMore] = useState(false);
-  const [purpose, setPurpose] = useState<'rent' | 'sale'>('rent');
-  const [period, setPeriod] = useState<'day' | 'week' | 'month' | 'year'>('month');
   const active = useRef<AbortController | null>(null);
   const query = useRef<PublicSearchInput>({});
   const mounted = useRef(true);
@@ -124,15 +121,9 @@ function PilotCatalogueScreen({
     } else setDetailPhase('unavailable');
   }
   function applyFilters(f: MobilePilotFilters) {
-    setLocation(f.location);
-    setMin(f.min);
-    setMax(f.max);
-    setBeds(f.beds);
-    setPurpose(f.purpose);
-    setPeriod(f.period);
+    setFilters(f);
   }
   function search() {
-    const filters = { location, min, max, beds, purpose, period };
     const prepared = prepareMobilePilotSearch(filters);
     if (prepared.status !== 'ready') {
       setSearchError(prepared.message);
@@ -262,19 +253,6 @@ function PilotCatalogueScreen({
       subscription.remove();
     };
   }, [config, searchStore]);
-  const input = (label: string, value: string, change: (v: string) => void, numeric = false) => (
-    <View>
-      <Text style={s.copy}>{label}</Text>
-      <TextInput
-        accessibilityLabel={label}
-        value={value}
-        editable={restored}
-        onChangeText={change}
-        style={s.input}
-        keyboardType={numeric ? 'decimal-pad' : 'default'}
-      />
-    </View>
-  );
   const button = (label: string, action: () => void, disabled = false) => (
     <CatalogueButton label={label} onPress={action} disabled={disabled} styles={s} />
   );
@@ -388,26 +366,21 @@ function PilotCatalogueScreen({
                   {searchError}
                 </Text>
               )}
-              {input('Location', location, setLocation)}
-              <Text style={s.copy}>
-                Price basis: {purpose === 'sale' ? 'Sale price' : 'Rent per ' + period}
-              </Text>
-              {button('For sale', () => setPurpose('sale'), !restored)}
-              {(['day', 'week', 'month', 'year'] as const).map((value) => (
-                <CatalogueButton
-                  key={value}
-                  label={'Rent per ' + value}
-                  onPress={() => {
-                    setPurpose('rent');
-                    setPeriod(value);
-                  }}
+              {restored && (
+                <ReferenceSearchForm
+                  filters={filters}
+                  onChange={setFilters}
                   styles={s}
-                  disabled={!restored}
+                  initiallyExpanded
+                  compactChoices
+                  fieldLabels={{
+                    location: 'Location',
+                    min: 'Minimum price (KES)',
+                    max: 'Maximum price (KES)',
+                    beds: 'Bedrooms (0 for studio or bedsitter)',
+                  }}
                 />
-              ))}
-              {input('Minimum price (KES)', min, setMin, true)}
-              {input('Maximum price (KES)', max, setMax, true)}
-              {input('Exact bedrooms (0 for studio or bedsitter)', beds, setBeds, true)}
+              )}
               {button('Search published homes', search, phase === 'loading' || !restored)}
               {button('Clear saved search filters', clearFilters, !restored)}
               {phase === 'loading' && (
@@ -433,6 +406,11 @@ function PilotCatalogueScreen({
                       '–' +
                       (offset + items.length) +
                       '.'}
+                </Text>
+              )}
+              {phase === 'ready' && (
+                <Text style={s.copy}>
+                  Applied search: {mobileReferenceSearchSummary(query.current)}
                 </Text>
               )}
               {items.map((property) => (
