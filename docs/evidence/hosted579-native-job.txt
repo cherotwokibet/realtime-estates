@@ -1,0 +1,828 @@
+﻿2026-12-22T01:21:21.8806464Z Current runner version: '2.338.2'
+2026-12-22T01:21:21.8823314Z ##[group]Runner Image Provisioner
+2026-12-22T01:21:21.8824027Z Hosted Compute Agent
+2026-12-22T01:21:21.8824479Z Version: 20261111.635
+2026-12-22T01:21:21.8824920Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-22T01:21:21.8825479Z Build Date: 2026-11-11T01:49:01Z
+2026-12-22T01:21:21.8826005Z Worker ID: {9b843b38-99f6-4662-bbe4-cf7f46ddc05c}
+2026-12-22T01:21:21.8826549Z Region: us-east-1
+2026-12-22T01:21:21.8826941Z Cloud: AWS
+2026-12-22T01:21:21.8827338Z ##[endgroup]
+2026-12-22T01:21:21.8828313Z ##[group]Operating System
+2026-12-22T01:21:21.8828966Z Ubuntu
+2026-12-22T01:21:21.8829630Z 24.04.5
+2026-12-22T01:21:21.8830015Z LTS
+2026-12-22T01:21:21.8830357Z ##[endgroup]
+2026-12-22T01:21:21.8830759Z ##[group]Runner Image
+2026-12-22T01:21:21.8831182Z Image: ubuntu-24.04
+2026-12-22T01:21:21.8831590Z Version: 20261129.29.1
+2026-12-22T01:21:21.8832524Z Included Software: https://github.com/actions/runner-images/blob/ubuntu24/20261129.29/images/ubuntu/Ubuntu2404-Readme.md
+2026-12-22T01:21:21.8833764Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu24%2F20261129.29
+2026-12-22T01:21:21.8834489Z ##[endgroup]
+2026-12-22T01:21:21.8835359Z ##[group]GITHUB_TOKEN Permissions
+2026-12-22T01:21:21.8837084Z Contents: read
+2026-12-22T01:21:21.8837538Z Metadata: read
+2026-12-22T01:21:21.8837924Z ##[endgroup]
+2026-12-22T01:21:21.8839924Z Secret source: Actions
+2026-12-22T01:21:21.8840587Z Cache mode: write
+2026-12-22T01:21:21.8841061Z Prepare workflow directory
+2026-12-22T01:21:21.9185357Z Prepare all required actions
+2026-12-22T01:21:21.9235669Z Getting action download info
+2026-12-22T01:21:22.1779095Z Download action repository 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1' (SHA:3d3c42e5aac5ba805825da76410c181273ba90b1)
+2026-12-22T01:21:23.8962458Z Download action repository 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1' (SHA:949feb2413d6458794dcd2491c4babbbce0c15c1)
+2026-12-22T01:21:24.1020147Z Download action repository 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9' (SHA:cf430e030ddbb5b0abf93d22962f4752f3646cd9)
+2026-12-22T01:21:24.4157802Z Complete job name: native-pilot
+2026-12-22T01:21:24.4921226Z ##[group]Run actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+2026-12-22T01:21:24.4922706Z with:
+2026-12-22T01:21:24.4923521Z   persist-credentials: false
+2026-12-22T01:21:24.4924467Z   repository: cherotwokibet/realtime-estates
+2026-12-22T01:21:24.4931356Z   token: ***
+2026-12-22T01:21:24.4932102Z   ssh-strict: true
+2026-12-22T01:21:24.4932881Z   ssh-user: git
+2026-12-22T01:21:24.4933619Z   clean: true
+2026-12-22T01:21:24.4934390Z   sparse-checkout-cone-mode: true
+2026-12-22T01:21:24.4935301Z   fetch-depth: 1
+2026-12-22T01:21:24.4936075Z   fetch-tags: false
+2026-12-22T01:21:24.4936849Z   show-progress: true
+2026-12-22T01:21:24.4937632Z   lfs: false
+2026-12-22T01:21:24.4938391Z   submodules: false
+2026-12-22T01:21:24.4939350Z   set-safe-directory: true
+2026-12-22T01:21:24.4940224Z   allow-unsafe-pr-checkout: false
+2026-12-22T01:21:24.4941355Z env:
+2026-12-22T01:21:24.4942211Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:24.4943437Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:24.4944773Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:21:24.4946168Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:21:24.4947329Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:21:24.4948081Z ##[endgroup]
+2026-12-22T01:21:28.1743758Z Syncing repository: cherotwokibet/realtime-estates
+2026-12-22T01:21:28.1744984Z ##[group]Getting Git version info
+2026-12-22T01:21:28.1745443Z Working directory is '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-22T01:21:28.1746144Z [command]/usr/bin/git version
+2026-12-22T01:21:28.4840833Z git version 2.56.1
+2026-12-22T01:21:28.4857867Z ##[endgroup]
+2026-12-22T01:21:28.4865829Z Temporarily overriding HOME='/home/runner/work/_temp/e981bc3a-4d6f-4b69-8939-240119b582c6' before making global git config changes
+2026-12-22T01:21:28.4866927Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-22T01:21:28.4870015Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-22T01:21:28.5276805Z Deleting the contents of '/home/runner/work/realtime-estates/realtime-estates'
+2026-12-22T01:21:28.5279013Z ##[group]Determining repository object format
+2026-12-22T01:21:28.5280225Z ##[endgroup]
+2026-12-22T01:21:28.5280598Z ##[group]Initializing the repository
+2026-12-22T01:21:28.5284231Z [command]/usr/bin/git init /home/runner/work/realtime-estates/realtime-estates
+2026-12-22T01:21:28.5689618Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-22T01:21:28.5690256Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-22T01:21:28.5690686Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-22T01:21:28.5691175Z hint: call:
+2026-12-22T01:21:28.5691438Z hint:
+2026-12-22T01:21:28.5691736Z hint: 	git config --global init.defaultBranch <name>
+2026-12-22T01:21:28.5692061Z hint:
+2026-12-22T01:21:28.5692358Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-22T01:21:28.5692786Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-22T01:21:28.5693313Z hint:
+2026-12-22T01:21:28.5693584Z hint: 	git branch -m <name>
+2026-12-22T01:21:28.5693887Z hint:
+2026-12-22T01:21:28.5694346Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-22T01:21:28.5695010Z Initialized empty Git repository in /home/runner/work/realtime-estates/realtime-estates/.git/
+2026-12-22T01:21:28.5702041Z [command]/usr/bin/git remote add origin https://github.com/cherotwokibet/realtime-estates
+2026-12-22T01:21:28.5740838Z ##[endgroup]
+2026-12-22T01:21:28.5741328Z ##[group]Disabling automatic garbage collection
+2026-12-22T01:21:28.5743840Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-22T01:21:28.5765825Z ##[endgroup]
+2026-12-22T01:21:28.5766263Z ##[group]Setting up auth
+2026-12-22T01:21:28.5766727Z Removing SSH command configuration
+2026-12-22T01:21:28.5770334Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-22T01:21:28.5796431Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-22T01:21:29.0360940Z Removing HTTP extra header
+2026-12-22T01:21:29.0366481Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-22T01:21:29.0393260Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-22T01:21:29.0540630Z Removing includeIf entries pointing to credentials config files
+2026-12-22T01:21:29.0545392Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-22T01:21:29.0575817Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-22T01:21:29.0720627Z [command]/usr/bin/git config --file /home/runner/work/_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-22T01:21:29.0753383Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path /home/runner/work/_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:29.0775887Z [command]/usr/bin/git config --local includeIf.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path /home/runner/work/_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:29.0800029Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git.path /github/runner_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:29.0820740Z [command]/usr/bin/git config --local includeIf.gitdir:/github/workspace/.git/worktrees/*.path /github/runner_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:29.0839912Z ##[endgroup]
+2026-12-22T01:21:29.0840416Z ##[group]Fetching the repository
+2026-12-22T01:21:29.0845269Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +9d6560269cdfc66a88a27e2a2b7418c36a70d8cc:refs/remotes/origin/mobile-hosted579
+2026-12-22T01:21:41.8826186Z From https://github.com/cherotwokibet/realtime-estates
+2026-12-22T01:21:41.8827135Z  * [new ref]         9d6560269cdfc66a88a27e2a2b7418c36a70d8cc -> origin/mobile-hosted579
+2026-12-22T01:21:41.8834926Z [command]/usr/bin/git branch --list --remote origin/mobile-hosted579
+2026-12-22T01:21:41.8866989Z   origin/mobile-hosted579
+2026-12-22T01:21:41.8878993Z [command]/usr/bin/git rev-parse refs/remotes/origin/mobile-hosted579
+2026-12-22T01:21:41.8891686Z 9d6560269cdfc66a88a27e2a2b7418c36a70d8cc
+2026-12-22T01:21:41.8898423Z ##[endgroup]
+2026-12-22T01:21:41.8899165Z ##[group]Determining the checkout info
+2026-12-22T01:21:41.8899605Z ##[endgroup]
+2026-12-22T01:21:41.8906006Z [command]/usr/bin/git sparse-checkout disable
+2026-12-22T01:21:41.8979653Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-22T01:21:41.8980925Z ##[group]Checking out the ref
+2026-12-22T01:21:41.8989858Z [command]/usr/bin/git checkout --progress --force -B mobile-hosted579 refs/remotes/origin/mobile-hosted579
+2026-12-22T01:21:42.9131255Z Updating files:  70% (5089/7214)
+2026-12-22T01:21:42.9230928Z Updating files:  71% (5122/7214)
+2026-12-22T01:21:42.9259725Z Updating files:  72% (5195/7214)
+2026-12-22T01:21:42.9294884Z Updating files:  73% (5267/7214)
+2026-12-22T01:21:42.9316047Z Updating files:  74% (5339/7214)
+2026-12-22T01:21:42.9383083Z Updating files:  75% (5411/7214)
+2026-12-22T01:21:42.9423652Z Updating files:  76% (5483/7214)
+2026-12-22T01:21:42.9475687Z Updating files:  77% (5555/7214)
+2026-12-22T01:21:42.9503287Z Updating files:  78% (5627/7214)
+2026-12-22T01:21:42.9520740Z Updating files:  79% (5700/7214)
+2026-12-22T01:21:42.9551068Z Updating files:  80% (5772/7214)
+2026-12-22T01:21:42.9566236Z Updating files:  81% (5844/7214)
+2026-12-22T01:21:42.9583613Z Updating files:  82% (5916/7214)
+2026-12-22T01:21:42.9625567Z Updating files:  83% (5988/7214)
+2026-12-22T01:21:42.9653811Z Updating files:  84% (6060/7214)
+2026-12-22T01:21:42.9719502Z Updating files:  85% (6132/7214)
+2026-12-22T01:21:42.9745101Z Updating files:  86% (6205/7214)
+2026-12-22T01:21:42.9791769Z Updating files:  87% (6277/7214)
+2026-12-22T01:21:42.9832801Z Updating files:  88% (6349/7214)
+2026-12-22T01:21:42.9874576Z Updating files:  89% (6421/7214)
+2026-12-22T01:21:42.9933273Z Updating files:  90% (6493/7214)
+2026-12-22T01:21:42.9960175Z Updating files:  91% (6565/7214)
+2026-12-22T01:21:43.0006181Z Updating files:  92% (6637/7214)
+2026-12-22T01:21:43.0039163Z Updating files:  93% (6710/7214)
+2026-12-22T01:21:43.0083490Z Updating files:  94% (6782/7214)
+2026-12-22T01:21:43.0119455Z Updating files:  95% (6854/7214)
+2026-12-22T01:21:43.0140748Z Updating files:  96% (6926/7214)
+2026-12-22T01:21:43.0175827Z Updating files:  97% (6998/7214)
+2026-12-22T01:21:43.0210293Z Updating files:  98% (7070/7214)
+2026-12-22T01:21:43.0245869Z Updating files:  99% (7142/7214)
+2026-12-22T01:21:43.0246334Z Updating files: 100% (7214/7214)
+2026-12-22T01:21:43.0246791Z Updating files: 100% (7214/7214), done.
+2026-12-22T01:21:43.0310859Z Switched to a new branch 'mobile-hosted579'
+2026-12-22T01:21:43.0318460Z branch 'mobile-hosted579' set up to track 'origin/mobile-hosted579'.
+2026-12-22T01:21:43.0381045Z ##[endgroup]
+2026-12-22T01:21:43.0421570Z [command]/usr/bin/git log -1 --format=%H
+2026-12-22T01:21:43.0442148Z 9d6560269cdfc66a88a27e2a2b7418c36a70d8cc
+2026-12-22T01:21:43.0448048Z ##[group]Removing auth
+2026-12-22T01:21:43.0448406Z Removing SSH command configuration
+2026-12-22T01:21:43.0451207Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-22T01:21:43.0475649Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-22T01:21:43.0635122Z Removing HTTP extra header
+2026-12-22T01:21:43.0637299Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-22T01:21:43.0666261Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-22T01:21:43.0810946Z Removing includeIf entries pointing to credentials config files
+2026-12-22T01:21:43.0813586Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-22T01:21:43.0835200Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-22T01:21:43.0836292Z includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-22T01:21:43.0836979Z includeif.gitdir:/github/workspace/.git.path
+2026-12-22T01:21:43.0837411Z includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-22T01:21:43.0841066Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path
+2026-12-22T01:21:43.0858641Z /home/runner/work/_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:43.0864673Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git.path \/home\/runner\/work\/_temp\/git\-credentials\-9c422ff8\-1d93\-42f3\-ade0\-cbc9f99b6459\.config
+2026-12-22T01:21:43.0886722Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path
+2026-12-22T01:21:43.0904700Z /home/runner/work/_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:43.0914701Z [command]/usr/bin/git config --local --unset includeif.gitdir:/home/runner/work/realtime-estates/realtime-estates/.git/worktrees/*.path \/home\/runner\/work\/_temp\/git\-credentials\-9c422ff8\-1d93\-42f3\-ade0\-cbc9f99b6459\.config
+2026-12-22T01:21:43.0942191Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git.path
+2026-12-22T01:21:43.0960006Z /github/runner_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:43.0964732Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git.path \/github\/runner_temp\/git\-credentials\-9c422ff8\-1d93\-42f3\-ade0\-cbc9f99b6459\.config
+2026-12-22T01:21:43.0987639Z [command]/usr/bin/git config --local --get-all includeif.gitdir:/github/workspace/.git/worktrees/*.path
+2026-12-22T01:21:43.1004998Z /github/runner_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config
+2026-12-22T01:21:43.1011674Z [command]/usr/bin/git config --local --unset includeif.gitdir:/github/workspace/.git/worktrees/*.path \/github\/runner_temp\/git\-credentials\-9c422ff8\-1d93\-42f3\-ade0\-cbc9f99b6459\.config
+2026-12-22T01:21:43.1036670Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-22T01:21:43.1184162Z Removing credentials config '/home/runner/work/_temp/git-credentials-9c422ff8-1d93-42f3-ade0-cbc9f99b6459.config'
+2026-12-22T01:21:43.1189586Z ##[endgroup]
+2026-12-22T01:21:43.1368276Z ##[group]Run actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+2026-12-22T01:21:43.1368637Z with:
+2026-12-22T01:21:43.1369144Z   node-version: 24.19.0
+2026-12-22T01:21:43.1369373Z   cache: npm
+2026-12-22T01:21:43.1369605Z   check-latest: false
+2026-12-22T01:21:43.1371417Z   token: ***
+2026-12-22T01:21:43.1371744Z   package-manager-cache: true
+2026-12-22T01:21:43.1372015Z env:
+2026-12-22T01:21:43.1372311Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:43.1372655Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:43.1373007Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:21:43.1373386Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:21:43.1373705Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:21:43.1373922Z ##[endgroup]
+2026-12-22T01:21:43.3260193Z Attempting to download 24.19.0...
+2026-12-22T01:21:43.8461316Z Acquiring 24.19.0 - x64 from https://github.com/actions/node-versions/releases/download/24.19.0-30872449280/node-24.19.0-linux-x64.tar.gz
+2026-12-22T01:21:44.4789136Z Extracting ...
+2026-12-22T01:21:44.4915209Z [command]/usr/bin/tar xz --strip 1 --warning=no-unknown-keyword --overwrite -C /home/runner/work/_temp/1176bfd2-d3db-4d18-b167-4135f2dd13a0 -f /home/runner/work/_temp/af62d47d-1a3d-4e72-b26a-57d99f58b9e2
+2026-12-22T01:21:45.5223401Z Adding to the cache ...
+2026-12-22T01:21:46.4323188Z ##[group]Environment details
+2026-12-22T01:21:47.0635533Z node: v24.19.0
+2026-12-22T01:21:47.0636091Z npm: 11.17.0
+2026-12-22T01:21:47.0636444Z yarn: 1.22.22
+2026-12-22T01:21:47.0637118Z ##[endgroup]
+2026-12-22T01:21:47.0648913Z [command]/opt/hostedtoolcache/node/24.19.0/x64/bin/npm config get cache
+2026-12-22T01:21:47.1380646Z /home/runner/.npm
+2026-12-22T01:21:47.1972022Z Cache hit for: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-22T01:21:48.3066727Z Received 255852544 of 296706356 (86.2%), 243.3 MBs/sec
+2026-12-22T01:21:48.5590500Z Received 296706356 of 296706356 (100.0%), 226.2 MBs/sec
+2026-12-22T01:21:48.5596765Z Cache Size: ~283 MB (296706356 B)
+2026-12-22T01:21:48.5641425Z [command]/usr/bin/tar -xf /home/runner/work/_temp/7c47d1a1-0457-4fbf-83a9-c529a9f3e82b/cache.tzst -P -C /home/runner/work/realtime-estates/realtime-estates --use-compress-program unzstd
+2026-12-22T01:21:48.7639921Z Cache restored successfully
+2026-12-22T01:21:48.7747038Z Cache restored from key: node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7
+2026-12-22T01:21:48.7900351Z ##[group]Run npm ci --no-audit --no-fund
+2026-12-22T01:21:48.7900737Z [36;1mnpm ci --no-audit --no-fund[0m
+2026-12-22T01:21:49.6059770Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:21:49.6060336Z env:
+2026-12-22T01:21:49.6060677Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:49.6061038Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:49.6061401Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:21:49.6061805Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:21:49.6062174Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:21:49.6062404Z ##[endgroup]
+2026-12-22T01:21:54.2229748Z npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+2026-12-22T01:21:54.3944288Z npm warn deprecated uuid@7.0.3: uuid@10 and below is no longer supported.  For ESM codebases, update to uuid@latest.  For CommonJS codebases, use uuid@11 (but be aware this version will likely be deprecated in 2028).
+2026-12-22T01:21:58.9702944Z 
+2026-12-22T01:21:58.9703804Z added 717 packages in 9s
+2026-12-22T01:21:58.9712716Z npm warn allow-scripts 2 packages have install scripts not yet covered by allowScripts:
+2026-12-22T01:21:58.9713683Z npm warn allow-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+2026-12-22T01:21:58.9714627Z npm warn allow-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+2026-12-22T01:21:58.9715234Z npm warn allow-scripts
+2026-12-22T01:21:58.9716080Z npm warn allow-scripts Run `npm approve-scripts --allow-scripts-pending` to review, or `npm approve-scripts <pkg>` to allow.
+2026-12-22T01:21:59.0328636Z ##[group]Run npm run build:packages && npm run build --workspace=@realtor/api
+2026-12-22T01:21:59.0329546Z [36;1mnpm run build:packages && npm run build --workspace=@realtor/api[0m
+2026-12-22T01:21:59.0361588Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:21:59.0361896Z env:
+2026-12-22T01:21:59.0362285Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:59.0362627Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:21:59.0362977Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:21:59.0363402Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:21:59.0363709Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:21:59.0363972Z ##[endgroup]
+2026-12-22T01:21:59.1161579Z 
+2026-12-22T01:21:59.1162250Z > realtor-platform@0.1.0 build:packages
+2026-12-22T01:21:59.1163378Z > npm run build --workspace=@realtor/domain && npm run build --workspace=@realtor/demo && npm run build --workspace=@realtor/api-client && npm run build --workspace=@realtor/media && npm run build --workspace=@realtor/browser-auth
+2026-12-22T01:21:59.1164059Z 
+2026-12-22T01:21:59.2115610Z 
+2026-12-22T01:21:59.2116359Z > @realtor/domain@0.1.0 build
+2026-12-22T01:21:59.2116950Z > tsc -p tsconfig.json
+2026-12-22T01:21:59.2117367Z 
+2026-12-22T01:22:01.1867994Z 
+2026-12-22T01:22:01.1869169Z > @realtor/demo@0.1.0 build
+2026-12-22T01:22:01.1869717Z > tsc -p tsconfig.json
+2026-12-22T01:22:01.1869944Z 
+2026-12-22T01:22:01.9473465Z 
+2026-12-22T01:22:01.9474545Z > @realtor/api-client@0.1.0 build
+2026-12-22T01:22:01.9474948Z > tsc -p tsconfig.json
+2026-12-22T01:22:01.9475108Z 
+2026-12-22T01:22:03.2850961Z 
+2026-12-22T01:22:03.2851847Z > @realtor/media@0.1.0 build
+2026-12-22T01:22:03.2852243Z > tsc -p tsconfig.json
+2026-12-22T01:22:03.2852472Z 
+2026-12-22T01:22:04.7188434Z 
+2026-12-22T01:22:04.7189442Z > @realtor/browser-auth@0.1.0 build
+2026-12-22T01:22:04.7189957Z > tsc -p tsconfig.json
+2026-12-22T01:22:04.7190287Z 
+2026-12-22T01:22:05.6778328Z 
+2026-12-22T01:22:05.6779315Z > @realtor/api@0.1.0 build
+2026-12-22T01:22:05.6779711Z > tsc -p tsconfig.json
+2026-12-22T01:22:05.6779960Z 
+2026-12-22T01:22:07.7200724Z ##[group]Run python -B -m unittest discover -s scripts -p 'test_native_pilot_navigation.py'
+2026-12-22T01:22:07.7201284Z [36;1mpython -B -m unittest discover -s scripts -p 'test_native_pilot_navigation.py'[0m
+2026-12-22T01:22:07.7230446Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:07.7230776Z env:
+2026-12-22T01:22:07.7231058Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:07.7231407Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:07.7231822Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:07.7232209Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:07.7232542Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:07.7232785Z ##[endgroup]
+2026-12-22T01:22:07.7683134Z .......
+2026-12-22T01:22:07.7683697Z ----------------------------------------------------------------------
+2026-12-22T01:22:07.7684083Z Ran 7 tests in 0.001s
+2026-12-22T01:22:07.7684247Z 
+2026-12-22T01:22:07.7684457Z OK
+2026-12-22T01:22:07.7760101Z ##[group]Run npm run typecheck --workspace=@realtor/mobile
+2026-12-22T01:22:07.7760491Z [36;1mnpm run typecheck --workspace=@realtor/mobile[0m
+2026-12-22T01:22:07.7783133Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:07.7783396Z env:
+2026-12-22T01:22:07.7783702Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:07.7784056Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:07.7784405Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:07.7784826Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:07.7785151Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:07.7785381Z ##[endgroup]
+2026-12-22T01:22:07.8622626Z 
+2026-12-22T01:22:07.8623085Z > @realtor/mobile@0.1.0 typecheck
+2026-12-22T01:22:07.8623396Z > tsc --noEmit
+2026-12-22T01:22:07.8623500Z 
+2026-12-22T01:22:09.5115771Z ##[group]Run set -euo pipefail
+2026-12-22T01:22:09.5116094Z [36;1mset -euo pipefail[0m
+2026-12-22T01:22:09.5116494Z [36;1m/usr/bin/docker --host=unix:///var/run/docker.sock pull node:24.19.0-bookworm-slim[0m
+2026-12-22T01:22:09.5117176Z [36;1mimage_id="$(/usr/bin/docker --host=unix:///var/run/docker.sock image inspect --format '{{.Id}}' node:24.19.0-bookworm-slim)"[0m
+2026-12-22T01:22:09.5117623Z [36;1mtest "${#image_id}" = 71[0m
+2026-12-22T01:22:09.5117923Z [36;1mecho "REALTOR_LINUX_MEDIA_IMAGE_ID=$image_id" >> "$GITHUB_ENV"[0m
+2026-12-22T01:22:09.5149197Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-22T01:22:09.5149613Z env:
+2026-12-22T01:22:09.5149881Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:09.5150245Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:09.5150611Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:09.5151101Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:09.5151424Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:09.5151637Z ##[endgroup]
+2026-12-22T01:22:11.9614592Z 24.19.0-bookworm-slim: Pulling from library/node
+2026-12-22T01:22:12.1208515Z a8ac7f6c67ab: Pulling fs layer
+2026-12-22T01:22:12.1209533Z 990581063f5c: Pulling fs layer
+2026-12-22T01:22:12.1209973Z 4996e33358ab: Pulling fs layer
+2026-12-22T01:22:12.1210540Z f95897c2a1fb: Pulling fs layer
+2026-12-22T01:22:12.1211070Z c35748eaa5ec: Pulling fs layer
+2026-12-22T01:22:12.1211531Z f95897c2a1fb: Waiting
+2026-12-22T01:22:12.1211949Z c35748eaa5ec: Waiting
+2026-12-22T01:22:12.1712806Z 990581063f5c: Verifying Checksum
+2026-12-22T01:22:12.1713706Z 990581063f5c: Download complete
+2026-12-22T01:22:12.2287258Z f95897c2a1fb: Verifying Checksum
+2026-12-22T01:22:12.2288060Z f95897c2a1fb: Download complete
+2026-12-22T01:22:12.2726470Z c35748eaa5ec: Verifying Checksum
+2026-12-22T01:22:12.2726910Z c35748eaa5ec: Download complete
+2026-12-22T01:22:12.4261449Z a8ac7f6c67ab: Verifying Checksum
+2026-12-22T01:22:12.4261977Z a8ac7f6c67ab: Download complete
+2026-12-22T01:22:12.6455788Z 4996e33358ab: Verifying Checksum
+2026-12-22T01:22:12.6456646Z 4996e33358ab: Download complete
+2026-12-22T01:22:13.0832765Z a8ac7f6c67ab: Pull complete
+2026-12-22T01:22:13.1285745Z 990581063f5c: Pull complete
+2026-12-22T01:22:13.9049402Z 4996e33358ab: Pull complete
+2026-12-22T01:22:13.9320488Z f95897c2a1fb: Pull complete
+2026-12-22T01:22:13.9351520Z c35748eaa5ec: Pull complete
+2026-12-22T01:22:13.9373706Z Digest: sha256:a9f5f7c91a432850b2a8a7797adf5eadb6c733ceed61167806cee7ea7fbc29df
+2026-12-22T01:22:13.9382834Z Status: Downloaded newer image for node:24.19.0-bookworm-slim
+2026-12-22T01:22:13.9388398Z docker.io/library/node:24.19.0-bookworm-slim
+2026-12-22T01:22:13.9566325Z ##[group]Run node --test --test-concurrency=1 apps/mobile/tests/native-pilot-fixture.test.mjs
+2026-12-22T01:22:13.9566894Z [36;1mnode --test --test-concurrency=1 apps/mobile/tests/native-pilot-fixture.test.mjs[0m
+2026-12-22T01:22:13.9596269Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:13.9596523Z env:
+2026-12-22T01:22:13.9596870Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:13.9597245Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:13.9597639Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:13.9598029Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:13.9598335Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:13.9599055Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:22:13.9599480Z ##[endgroup]
+2026-12-22T01:22:17.9025187Z ✔ native rehearsal guest bridge holds committed replies until restored and preserves the original mobile enquiry in both actual signed SQL company contexts (3742.169129ms)
+2026-12-22T01:22:21.1194958Z ✔ a committed original mobile enquiry survives actual publication pause while new commands and public discovery refuse it in both companies (3220.840944ms)
+2026-12-22T01:22:21.1544113Z ℹ tests 2
+2026-12-22T01:22:21.1544691Z ℹ suites 0
+2026-12-22T01:22:21.1545094Z ℹ pass 2
+2026-12-22T01:22:21.1545321Z ℹ fail 0
+2026-12-22T01:22:21.1545961Z ℹ cancelled 0
+2026-12-22T01:22:21.1546253Z ℹ skipped 0
+2026-12-22T01:22:21.1546478Z ℹ todo 0
+2026-12-22T01:22:21.1546741Z ℹ duration_ms 7166.797999
+2026-12-22T01:22:21.1602718Z ##[group]Run node --test --test-concurrency=1 apps/mobile/tests/pilot-photos.test.mjs
+2026-12-22T01:22:21.1603278Z [36;1mnode --test --test-concurrency=1 apps/mobile/tests/pilot-photos.test.mjs[0m
+2026-12-22T01:22:21.1632187Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:21.1632454Z env:
+2026-12-22T01:22:21.1632762Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:21.1633125Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:21.1634870Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:21.1635428Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:21.1635917Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:21.1636599Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:22:21.1637190Z ##[endgroup]
+2026-12-22T01:22:21.3488478Z ✔ both connected brands load bounded anonymous bytes from the exact configured listing revision (22.001501ms)
+2026-12-22T01:22:21.3492880Z ✔ connected gallery keeps loopback and configured-company restrictions before any request (0.422348ms)
+2026-12-22T01:22:21.3494175Z ✔ missing, denied and malformed connected photos expose no bytes and never retry (1.087454ms)
+2026-12-22T01:22:21.3495283Z ✔ leaving a connected photo aborts a held reply and cancels its eventual body (2.093341ms)
+2026-12-22T01:22:21.3569850Z ℹ tests 4
+2026-12-22T01:22:21.3570254Z ℹ suites 0
+2026-12-22T01:22:21.3570531Z ℹ pass 4
+2026-12-22T01:22:21.3570847Z ℹ fail 0
+2026-12-22T01:22:21.3571083Z ℹ cancelled 0
+2026-12-22T01:22:21.3571332Z ℹ skipped 0
+2026-12-22T01:22:21.3571595Z ℹ todo 0
+2026-12-22T01:22:21.3571852Z ℹ duration_ms 166.478716
+2026-12-22T01:22:21.3634001Z ##[group]Run node --test --test-concurrency=1 apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs apps/mobile/tests/pilot-saved-detail.test.mjs apps/mobile/tests/native-saved-properties.test.mjs
+2026-12-22T01:22:21.3635304Z [36;1mnode --test --test-concurrency=1 apps/mobile/tests/pilot-search.test.mjs apps/mobile/tests/reference-search-storage.test.mjs apps/mobile/tests/pilot-saved-detail.test.mjs apps/mobile/tests/native-saved-properties.test.mjs[0m
+2026-12-22T01:22:21.3662474Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:21.3662731Z env:
+2026-12-22T01:22:21.3662992Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:21.3663338Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:21.3663693Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:21.3664082Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:21.3664456Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:21.3664850Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:22:21.3665277Z ##[endgroup]
+2026-12-22T01:22:21.5387303Z ✔ inactive sessions do not read; one bounded page uses only validated server cursors and first/reload navigation (25.605164ms)
+2026-12-22T01:22:21.5389025Z ✔ first page resets cursor while keeping only the current page and no credential in snapshot (2.411521ms)
+2026-12-22T01:22:21.5390012Z ✔ foreign accounts, malformed pagination, duplicate/out-of-order IDs and oversized pages refuse without stale data (6.447671ms)
+2026-12-22T01:22:21.5396540Z ✔ cursor overlap fails and reload retries that exact page without retaining the previous page (1.482045ms)
+2026-12-22T01:22:21.5397733Z ✔ property navigation is current-page available-only and contains no auth, scope, cursor or tracking fields (1.800581ms)
+2026-12-22T01:22:21.5398935Z ✔ trusted public link configuration rejects accessors, credentials, paths and foreign schemes (0.792932ms)
+2026-12-22T01:22:21.5460356Z ✔ leaving the page cancels only its read and late ignored transport replies cannot repopulate it (7.4903ms)
+2026-12-22T01:22:21.5469689Z ✔ logout and account switch discard private list/cursors and late replies from the old account (1.825694ms)
+2026-12-22T01:22:21.5496442Z ✔ expiry clears the page and cancels pending reads with deterministic timer advancement (2.990236ms)
+2026-12-22T01:22:21.5820806Z ✔ timeout and transport/authorization errors distinguish retryable view failure from session refusal (32.152734ms)
+2026-12-22T01:22:21.5830745Z ✔ read cancellation is isolated from another list read on the same account (0.982535ms)
+2026-12-22T01:22:21.5831945Z ✔ disposing a list cancels its outstanding read and permanently prevents further reads or links (0.957284ms)
+2026-12-22T01:22:21.7403517Z ✔ saved detail uses a fresh anonymous ID-only public query and keeps exact cents and studio zero (33.518034ms)
+2026-12-22T01:22:21.7407334Z ✔ unavailable, foreign, cancelled and malformed saved detail never opens old cached stock (3.603413ms)
+2026-12-22T01:22:21.8748145Z ✔ current pilot restores exact cents and studio zero across store remounts, scoped by company, origin and mode (3.872376ms)
+2026-12-22T01:22:21.8750227Z ✔ invalid, private, accessor and unsupported filters never write or become a public query (0.720489ms)
+2026-12-22T01:22:21.8751334Z ✔ malformed, foreign and unknown criteria are discarded rather than silently restored (0.719027ms)
+2026-12-22T01:22:21.8804709Z ✔ a timed-out old save cannot overtake clear across a current-pilot remount (10.694277ms)
+2026-12-22T01:22:21.9131446Z ✔ unavailable storage returns bounded outcomes while the valid public search remains usable (31.248618ms)
+2026-12-22T01:22:21.9136405Z ✔ complete visible filters retain exact cents, canonical type, comparison modes, bathroom zero and ordering through storage remount (0.443939ms)
+2026-12-22T01:22:21.9138007Z ✔ new visible criteria reject invented enum values and ambiguous price comparison without saving (0.418778ms)
+2026-12-22T01:22:21.9139331Z ✔ existing v1 public records restore newly visible filters without changing their storage namespace (0.310351ms)
+2026-12-22T01:22:22.0354549Z ✔ saved filters survive a fresh controller while companies and API origins remain separate (2.279621ms)
+2026-12-22T01:22:22.0361743Z ✔ corrupt, oversized, mismatched and future or private fields are discarded before reuse (1.081003ms)
+2026-12-22T01:22:22.0362860Z ✔ a late save cannot overwrite a later clear across controller remounts (0.362988ms)
+2026-12-22T01:22:22.0363604Z ✔ storage failures stay contained and do not poison later operations (1.282888ms)
+2026-12-22T01:22:22.0398483Z ✔ a stalled restore returns unavailable without applying late saved filters (6.071789ms)
+2026-12-22T01:22:22.0500564Z ✔ timed-out writes remain ordered before clear even after both UI waits end (9.86026ms)
+2026-12-22T01:22:22.0553496Z ℹ tests 28
+2026-12-22T01:22:22.0553917Z ℹ suites 0
+2026-12-22T01:22:22.0554318Z ℹ pass 28
+2026-12-22T01:22:22.0554689Z ℹ fail 0
+2026-12-22T01:22:22.0554973Z ℹ cancelled 0
+2026-12-22T01:22:22.0555359Z ℹ skipped 0
+2026-12-22T01:22:22.0555654Z ℹ todo 0
+2026-12-22T01:22:22.0555999Z ℹ duration_ms 660.741896
+2026-12-22T01:22:22.0617237Z ##[group]Run node --test --test-concurrency=1 apps/api/dev/pilot-customer.test.mjs
+2026-12-22T01:22:22.0617728Z [36;1mnode --test --test-concurrency=1 apps/api/dev/pilot-customer.test.mjs[0m
+2026-12-22T01:22:22.0646666Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:22.0646959Z env:
+2026-12-22T01:22:22.0647224Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:22.0647588Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:22.0647952Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:22.0648329Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:22.0648656Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:22.0649218Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:22:22.0649646Z ##[endgroup]
+2026-12-22T01:22:24.4403869Z ✔ separate customer bridge forwards only explicit customer routes and retains upstream identity checks (2149.978613ms)
+2026-12-22T01:22:27.7155529Z ✔ current catalogue opt-in binds two real signed customers to the same public SQL listing (3279.760796ms)
+2026-12-22T01:22:29.1993006Z ✔ guest catalogue remains without customer routes and invalid combinations refuse before startup (1489.410499ms)
+2026-12-22T01:22:29.2347828Z ℹ tests 3
+2026-12-22T01:22:29.2348074Z ℹ suites 0
+2026-12-22T01:22:29.2348374Z ℹ pass 3
+2026-12-22T01:22:29.2348646Z ℹ fail 0
+2026-12-22T01:22:29.2349063Z ℹ cancelled 0
+2026-12-22T01:22:29.2349367Z ℹ skipped 0
+2026-12-22T01:22:29.2349619Z ℹ todo 0
+2026-12-22T01:22:29.2349893Z ℹ duration_ms 7131.778172
+2026-12-22T01:22:29.2408657Z ##[group]Run node --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs
+2026-12-22T01:22:29.2409402Z [36;1mnode --test --test-concurrency=1 apps/mobile/tests/native-gallery-fixture.test.mjs[0m
+2026-12-22T01:22:29.2437100Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:22:29.2437440Z env:
+2026-12-22T01:22:29.2437713Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:29.2438043Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:29.2438464Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:29.2439036Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:29.2439381Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:29.2439786Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:22:29.2440200Z ##[endgroup]
+2026-12-22T01:22:34.2137867Z ✔ real native realtime-estates backend creates and publishes its actual four-photo studio before Android starts (4811.467859ms)
+2026-12-22T01:22:37.7433742Z ✔ real native sample-homes backend creates and publishes its actual four-photo studio before Android starts (3529.780105ms)
+2026-12-22T01:22:37.7849361Z ℹ tests 2
+2026-12-22T01:22:37.7849768Z ℹ suites 0
+2026-12-22T01:22:37.7850203Z ℹ pass 2
+2026-12-22T01:22:37.7850508Z ℹ fail 0
+2026-12-22T01:22:37.7850776Z ℹ cancelled 0
+2026-12-22T01:22:37.7851112Z ℹ skipped 0
+2026-12-22T01:22:37.7851343Z ℹ todo 0
+2026-12-22T01:22:37.7851609Z ℹ duration_ms 8513.137142
+2026-12-22T01:22:37.7917948Z ##[group]Run set -euo pipefail
+2026-12-22T01:22:37.7918341Z [36;1mset -euo pipefail[0m
+2026-12-22T01:22:37.7918659Z [36;1mexport PATH="$ANDROID_HOME/platform-tools:$PATH"[0m
+2026-12-22T01:22:37.7919420Z [36;1mecho "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"[0m
+2026-12-22T01:22:37.7919764Z [36;1mcommand -v adb[0m
+2026-12-22T01:22:37.7920004Z [36;1madb version[0m
+2026-12-22T01:22:37.7920243Z [36;1mtest -c /dev/kvm[0m
+2026-12-22T01:22:37.7920505Z [36;1msudo setfacl -m "u:$(id -u):rw" /dev/kvm[0m
+2026-12-22T01:22:37.7921014Z [36;1m"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'system-images;android-36;google_apis;x86_64' 'emulator' </dev/null[0m
+2026-12-22T01:22:37.7921475Z [36;1mmkdir -p "$ANDROID_AVD_HOME"[0m
+2026-12-22T01:22:37.7922095Z [36;1mprintf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name realtor-pilot-ci --package 'system-images;android-36;google_apis;x86_64' --device pixel_4[0m
+2026-12-22T01:22:37.7923071Z [36;1mcurl --fail --location --output "$RUNNER_TEMP/expo-go-57.0.9.apk" 'https://github.com/expo/expo-go-releases/releases/download/Expo-Go-57.0.9/Expo-Go-57.0.9.apk'[0m
+2026-12-22T01:22:37.7923869Z [36;1mecho '14c18828a3d04e43922245920bd941b978fd1c7a5aec88a0188032f0bb4972ce  '"$RUNNER_TEMP/expo-go-57.0.9.apk" | sha256sum --check[0m
+2026-12-22T01:22:37.7924410Z [36;1m"$ANDROID_HOME/platform-tools/adb" start-server[0m
+2026-12-22T01:22:37.7924739Z [36;1mtest -f "$HOME/.android/adbkey"[0m
+2026-12-22T01:22:37.7925422Z [36;1m"$ANDROID_HOME/emulator/emulator" -avd realtor-pilot-ci -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 1536 >"$RUNNER_TEMP/realtor-emulator.txt" 2>&1 &[0m
+2026-12-22T01:22:37.7926056Z [36;1mbooted=false[0m
+2026-12-22T01:22:37.7926398Z [36;1mfor attempt in $(seq 1 120); do[0m
+2026-12-22T01:22:37.7926923Z [36;1m  if [ "$(adb -s emulator-5554 shell getprop sys.boot_completed 2>>"$RUNNER_TEMP/realtor-adb.txt" | tr -d '\r')" = '1' ]; then booted=true; break; fi[0m
+2026-12-22T01:22:37.7927531Z [36;1m  if [ "$((attempt % 15))" = '0' ]; then adb devices -l | tee -a "$RUNNER_TEMP/realtor-adb.txt"; fi[0m
+2026-12-22T01:22:37.7927904Z [36;1m  sleep 2[0m
+2026-12-22T01:22:37.7928151Z [36;1mdone[0m
+2026-12-22T01:22:37.7928367Z [36;1mtest "$booted" = true[0m
+2026-12-22T01:22:37.7928991Z [36;1mtest "$(adb -s emulator-5554 emu avd name | head -1 | tr -d '\r')" = 'realtor-pilot-ci'[0m
+2026-12-22T01:22:37.7929530Z [36;1mtest "$(adb -s emulator-5554 shell getprop ro.kernel.qemu | tr -d '\r')" = '1'[0m
+2026-12-22T01:22:37.7930031Z [36;1madb -s emulator-5554 shell settings put global window_animation_scale 0[0m
+2026-12-22T01:22:37.7930505Z [36;1madb -s emulator-5554 shell settings put global transition_animation_scale 0[0m
+2026-12-22T01:22:37.7930933Z [36;1madb -s emulator-5554 shell settings put global animator_duration_scale 0[0m
+2026-12-22T01:22:37.7931335Z [36;1madb -s emulator-5554 shell wm size 720x1280[0m
+2026-12-22T01:22:37.7931659Z [36;1madb -s emulator-5554 shell wm density 320[0m
+2026-12-22T01:22:37.7931995Z [36;1madb -s emulator-5554 install "$RUNNER_TEMP/expo-go-57.0.9.apk"[0m
+2026-12-22T01:22:37.7960981Z shell: /usr/bin/bash --noprofile --norc -e -o pipefail {0}
+2026-12-22T01:22:37.7961383Z env:
+2026-12-22T01:22:37.7961683Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:37.7962014Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:22:37.7962405Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:22:37.7962782Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:22:37.7963115Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:22:37.7963497Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:22:37.7964009Z   ANDROID_AVD_HOME: /home/runner/work/_temp/realtor-native-pilot-avd
+2026-12-22T01:22:37.7964312Z ##[endgroup]
+2026-12-22T01:22:37.8371272Z /usr/local/lib/android/sdk/platform-tools/adb
+2026-12-22T01:22:38.1944573Z Android Debug Bridge version 1.0.41
+2026-12-22T01:22:38.1945025Z Version 37.0.3-16887417
+2026-12-22T01:22:38.1945397Z Installed as /usr/local/lib/android/sdk/platform-tools/adb
+2026-12-22T01:22:38.1945766Z Running on Linux 7.0.0-1018-aws (x86_64)
+2026-12-22T01:22:45.6643479Z Loading package information...                                                  
+2026-12-22T01:22:45.7252599Z Loading local repository...                                                     
+2026-12-22T01:22:45.7255471Z [                                       ] 3% Loading local repository...        
+2026-12-22T01:22:46.5657872Z [                                       ] 3% Fetch remote repository...         
+2026-12-22T01:22:46.9273795Z [=                                      ] 3% Fetch remote repository...         
+2026-12-22T01:22:46.9931176Z [=                                      ] 4% Fetch remote repository...         
+2026-12-22T01:22:47.0229918Z [=                                      ] 5% Fetch remote repository...         
+2026-12-22T01:22:47.0447324Z [==                                     ] 5% Fetch remote repository...         
+2026-12-22T01:22:47.0717172Z [==                                     ] 6% Fetch remote repository...         
+2026-12-22T01:22:47.1679991Z [==                                     ] 7% Fetch remote repository...         
+2026-12-22T01:22:47.1693044Z [==                                     ] 7% Computing updates...               
+2026-12-22T01:22:47.1756832Z [===                                    ] 8% Computing updates...               
+2026-12-22T01:22:47.2320087Z [===                                    ] 10% Computing updates...              
+2026-12-22T01:22:47.2601367Z [===                                    ] 10% Installing Android Emulator       
+2026-12-22T01:22:47.3753234Z [===                                    ] 10% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.5528143Z [====                                   ] 10% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.6349980Z [====                                   ] 11% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.7065678Z [====                                   ] 12% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.7784358Z [=====                                  ] 13% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.8415127Z [=====                                  ] 14% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.8809455Z [=====                                  ] 15% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.9055252Z [======                                 ] 15% Downloading emulator-linux_x64-169
+2026-12-22T01:22:47.9659346Z [======                                 ] 16% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.0271478Z [======                                 ] 17% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.0835375Z [=======                                ] 18% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.1370657Z [=======                                ] 19% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.1604996Z [=======                                ] 20% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.1892539Z [========                               ] 20% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.2287429Z [========                               ] 21% Downloading emulator-linux_x64-169
+2026-12-22T01:22:48.2880662Z [========                               ] 21% Unzipping...                      
+2026-12-22T01:22:48.2881569Z [========                               ] 21% Unzipping... emulator/            
+2026-12-22T01:22:48.2882279Z [========                               ] 21% Unzipping... emulator/resources/  
+2026-12-22T01:22:48.3186800Z [========                               ] 21% Unzipping... emulator/qsn         
+2026-12-22T01:22:48.3774669Z [========                               ] 21% Unzipping... emulator/emulator    
+2026-12-22T01:22:48.4005352Z [========                               ] 21% Unzipping... emulator/netsimd     
+2026-12-22T01:22:48.5077897Z [========                               ] 22% Unzipping... emulator/netsimd     
+2026-12-22T01:22:48.5078494Z [========                               ] 22% Unzipping... emulator/bin64/      
+2026-12-22T01:22:48.5079118Z [========                               ] 22% Unzipping... emulator/qemu/       
+2026-12-22T01:22:48.5089577Z [========                               ] 22% Unzipping... emulator/NOTICE.txt  
+2026-12-22T01:22:48.5257085Z [========                               ] 22% Unzipping... emulator/crashpad_han
+2026-12-22T01:22:48.5260113Z [========                               ] 22% Unzipping... emulator/source.prope
+2026-12-22T01:22:48.5838196Z [========                               ] 22% Unzipping... emulator/nimble_bridg
+2026-12-22T01:22:48.5839194Z [========                               ] 22% Unzipping... emulator/LICENSE     
+2026-12-22T01:22:48.5839833Z [========                               ] 22% Unzipping... emulator/lib/        
+2026-12-22T01:22:48.5916314Z [========                               ] 22% Unzipping... emulator/qemu-img    
+2026-12-22T01:22:48.5917295Z [========                               ] 22% Unzipping... emulator/include/    
+2026-12-22T01:22:48.5922353Z [========                               ] 22% Unzipping... emulator/NOTICE.csv  
+2026-12-22T01:22:48.5923433Z [========                               ] 22% Unzipping... emulator/lib64/      
+2026-12-22T01:22:48.6077089Z [========                               ] 22% Unzipping... emulator/emulator-che
+2026-12-22T01:22:48.6269847Z [========                               ] 22% Unzipping... emulator/crashreport 
+2026-12-22T01:22:48.6289797Z [========                               ] 22% Unzipping... emulator/mksdcard    
+2026-12-22T01:22:48.6446000Z [========                               ] 22% Unzipping... emulator/resources/To
+2026-12-22T01:22:48.6508986Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-22T01:22:48.6512486Z [========                               ] 22% Unzipping... emulator/resources/To
+2026-12-22T01:22:48.6524927Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-22T01:22:48.6641770Z [========                               ] 22% Unzipping... emulator/resources/To
+2026-12-22T01:22:48.6642633Z [========                               ] 22% Unzipping... emulator/resources/ma
+2026-12-22T01:22:48.6666000Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-22T01:22:48.6666734Z [========                               ] 22% Unzipping... emulator/resources/sk
+2026-12-22T01:22:48.6691610Z [========                               ] 22% Unzipping... emulator/resources/de
+2026-12-22T01:22:48.6692426Z [========                               ] 22% Unzipping... emulator/resources/ma
+2026-12-22T01:22:48.6703392Z [========                               ] 22% Unzipping... emulator/resources/po
+2026-12-22T01:22:48.6738009Z [========                               ] 22% Unzipping... emulator/resources/ma
+2026-12-22T01:22:48.6761970Z [=========                              ] 23% Unzipping... emulator/resources/ma
+2026-12-22T01:22:48.6803307Z [=========                              ] 23% Unzipping... emulator/resources/sk
+2026-12-22T01:22:48.6813586Z [=========                              ] 23% Unzipping... emulator/resources/ma
+2026-12-22T01:22:48.6843628Z [=========                              ] 23% Unzipping... emulator/bin64/e2fsck
+2026-12-22T01:22:48.6874631Z [=========                              ] 23% Unzipping... emulator/bin64/fsck.e
+2026-12-22T01:22:48.6897260Z [=========                              ] 23% Unzipping... emulator/bin64/tune2f
+2026-12-22T01:22:48.6909533Z [=========                              ] 23% Unzipping... emulator/bin64/resize
+2026-12-22T01:22:48.6930444Z [=========                              ] 23% Unzipping... emulator/bin64/mkfs.e
+2026-12-22T01:22:49.0187786Z [=========                              ] 23% Unzipping... emulator/qemu/linux-x
+2026-12-22T01:22:49.3599167Z [=========                              ] 24% Unzipping... emulator/qemu/linux-x
+2026-12-22T01:22:49.5204873Z [=========                              ] 25% Unzipping... emulator/qemu/linux-x
+2026-12-22T01:22:49.7038451Z [==========                             ] 25% Unzipping... emulator/qemu/linux-x
+2026-12-22T01:22:49.7115526Z [==========                             ] 26% Unzipping... emulator/qemu/linux-x
+2026-12-22T01:22:49.7119626Z [==========                             ] 26% Unzipping... emulator/lib/emulator
+2026-12-22T01:22:49.7120407Z [==========                             ] 26% Unzipping... emulator/lib/rtc_serv
+2026-12-22T01:22:49.7121258Z [==========                             ] 26% Unzipping... emulator/lib/advanced
+2026-12-22T01:22:49.7121923Z [==========                             ] 26% Unzipping... emulator/lib/cmake/  
+2026-12-22T01:22:49.7123882Z [==========                             ] 26% Unzipping... emulator/lib/emulator
+2026-12-22T01:22:49.7124839Z [==========                             ] 26% Unzipping... emulator/lib/control_
+2026-12-22T01:22:49.7126536Z [==========                             ] 26% Unzipping... emulator/lib/emulated
+2026-12-22T01:22:49.7128175Z [==========                             ] 26% Unzipping... emulator/lib/rtc_serv
+2026-12-22T01:22:49.7130786Z [==========                             ] 26% Unzipping... emulator/lib/emu-orig
+2026-12-22T01:22:49.7133738Z [==========                             ] 26% Unzipping... emulator/lib/hardware
+2026-12-22T01:22:49.7134366Z [==========                             ] 26% Unzipping... emulator/lib/pkgconfi
+2026-12-22T01:22:49.7135011Z [==========                             ] 26% Unzipping... emulator/lib/pc-bios/
+2026-12-22T01:22:49.7135938Z [==========                             ] 26% Unzipping... emulator/lib/snapshot
+2026-12-22T01:22:49.7137661Z [==========                             ] 26% Unzipping... emulator/lib/adb_serv
+2026-12-22T01:22:49.7144867Z [==========                             ] 26% Unzipping... emulator/lib/hostapd.
+2026-12-22T01:22:49.7146640Z [==========                             ] 26% Unzipping... emulator/lib/grpc_end
+2026-12-22T01:22:49.7165534Z [==========                             ] 26% Unzipping... emulator/lib/ca-bundl
+2026-12-22T01:22:49.7167973Z [==========                             ] 26% Unzipping... emulator/lib/ui_contr
+2026-12-22T01:22:49.7172654Z [==========                             ] 26% Unzipping... emulator/lib/snapshot
+2026-12-22T01:22:49.7175550Z [==========                             ] 26% Unzipping... emulator/lib/ice_conf
+2026-12-22T01:22:49.7483966Z [==========                             ] 26% Unzipping... emulator/lib/libflatb
+2026-12-22T01:22:49.7490097Z [==========                             ] 26% Unzipping... emulator/lib/emulator
+2026-12-22T01:22:49.7491939Z [==========                             ] 26% Unzipping... emulator/lib/waterfal
+2026-12-22T01:22:49.7494154Z [==========                             ] 26% Unzipping... emulator/lib/emulated
+2026-12-22T01:22:49.7502517Z [==========                             ] 26% Unzipping... emulator/lib/cmake/fl
+2026-12-22T01:22:49.7503831Z [==========                             ] 26% Unzipping... emulator/lib/pkgconfi
+2026-12-22T01:22:49.7637363Z [==========                             ] 26% Unzipping... emulator/lib/pc-bios/
+2026-12-22T01:22:49.7679030Z [==========                             ] 26% Unzipping... emulator/include/flat
+2026-12-22T01:22:49.7743785Z [==========                             ] 26% Unzipping... emulator/lib64/libgli
+2026-12-22T01:22:49.7861540Z [==========                             ] 26% Unzipping... emulator/lib64/libpro
+2026-12-22T01:22:49.7862330Z [==========                             ] 26% Unzipping... emulator/lib64/qt/   
+2026-12-22T01:22:49.8242789Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-22T01:22:49.8922617Z [==========                             ] 26% Unzipping... emulator/lib64/libgfx
+2026-12-22T01:22:49.8923271Z [==========                             ] 26% Unzipping... emulator/lib64/gles_l
+2026-12-22T01:22:49.8928357Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-22T01:22:49.8929059Z [==========                             ] 26% Unzipping... emulator/lib64/vulkan
+2026-12-22T01:22:49.8929457Z [==========                             ] 26% Unzipping... emulator/lib64/gles_s
+2026-12-22T01:22:49.8931934Z [==========                             ] 26% Unzipping... emulator/lib64/libemu
+2026-12-22T01:22:49.9045394Z [==========                             ] 26% Unzipping... emulator/lib64/libpro
+2026-12-22T01:22:50.0526345Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-22T01:22:50.0545894Z [==========                             ] 26% Unzipping... emulator/lib64/libtcm
+2026-12-22T01:22:50.0548168Z [==========                             ] 26% Unzipping... emulator/lib64/libima
+2026-12-22T01:22:50.0622321Z [==========                             ] 26% Unzipping... emulator/lib64/libc++
+2026-12-22T01:22:50.0934929Z [==========                             ] 26% Unzipping... emulator/lib64/liband
+2026-12-22T01:22:50.0977439Z [==========                             ] 26% Unzipping... emulator/lib64/libabs
+2026-12-22T01:22:50.0978246Z [==========                             ] 26% Unzipping... emulator/lib64/gles_a
+2026-12-22T01:22:50.1042981Z [==========                             ] 26% Unzipping... emulator/lib64/libsha
+2026-12-22T01:22:50.1107387Z [==========                             ] 26% Unzipping... emulator/lib64/libc++
+2026-12-22T01:22:50.1107993Z [==========                             ] 26% Unzipping... emulator/lib64/qt/res
+2026-12-22T01:22:50.1108684Z [==========                             ] 26% Unzipping... emulator/lib64/qt/lib
+2026-12-22T01:22:50.1109710Z [==========                             ] 26% Unzipping... emulator/lib64/qt/tra
+2026-12-22T01:22:50.1110280Z [==========                             ] 26% Unzipping... emulator/lib64/qt/plu
+2026-12-22T01:22:50.1117475Z [==========                             ] 26% Unzipping... emulator/lib64/qt/res
+2026-12-22T01:22:50.1833784Z [==========                             ] 27% Unzipping... emulator/lib64/qt/res
+2026-12-22T01:22:50.2707306Z [==========                             ] 27% Unzipping... emulator/lib64/qt/lib
+2026-12-22T01:22:50.6445758Z [===========                            ] 28% Unzipping... emulator/lib64/qt/lib
+2026-12-22T01:22:51.0249149Z [===========                            ] 29% Unzipping... emulator/lib64/qt/lib
+2026-12-22T01:22:51.2395436Z [===========                            ] 30% Unzipping... emulator/lib64/qt/lib
+2026-12-22T01:22:51.3283190Z [============                           ] 30% Unzipping... emulator/lib64/qt/lib
+2026-12-22T01:22:51.4314218Z [============                           ] 30% Unzipping... emulator/lib64/qt/tra
+2026-12-22T01:22:51.4414808Z [============                           ] 30% Unzipping... emulator/lib64/qt/plu
+2026-12-22T01:22:51.4533208Z [============                           ] 30% Unzipping... emulator/lib64/gles_l
+2026-12-22T01:22:51.5196952Z [============                           ] 31% Unzipping... emulator/lib64/gles_l
+2026-12-22T01:22:51.8240921Z [============                           ] 31% Unzipping... emulator/lib64/vulkan
+2026-12-22T01:22:52.1314115Z [============                           ] 32% Unzipping... emulator/lib64/vulkan
+2026-12-22T01:22:52.1966829Z [============                           ] 32% Unzipping... emulator/lib64/gles_s
+2026-12-22T01:22:52.2519802Z [============                           ] 32% Unzipping... emulator/lib64/gles_a
+2026-12-22T01:22:52.2819683Z [=============                          ] 33% Unzipping... emulator/lib64/gles_a
+2026-12-22T01:22:52.3922483Z [=====================                  ] 55% Unzipping... emulator/lib64/gles_a
+2026-12-22T01:22:52.4115518Z [=====================                  ] 55% Installing Google APIs Intel x86_6
+2026-12-22T01:22:52.4464318Z [=====================                  ] 55% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:52.5858172Z [======================                 ] 55% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:52.8811393Z [======================                 ] 56% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:53.2227410Z [======================                 ] 57% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:53.5363631Z [=======================                ] 58% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:53.8256203Z [=======================                ] 59% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:54.0229910Z [=======================                ] 60% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:54.1859084Z [========================               ] 60% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:54.4983600Z [========================               ] 61% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:54.8559810Z [========================               ] 62% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:55.2187284Z [=========================              ] 63% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:55.5360985Z [=========================              ] 64% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:55.7001510Z [=========================              ] 65% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:55.8719763Z [==========================             ] 65% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:56.0749974Z [==========================             ] 66% Downloading x86_64-36_r07.zip... e
+2026-12-22T01:22:56.0750806Z [==========================             ] 66% Unzipping... emulator/lib64/gles_a
+2026-12-22T01:22:56.2795046Z [==========================             ] 66% Unzipping... x86_64/NOTICE.txt    
+2026-12-22T01:22:56.2796416Z [==========================             ] 66% Unzipping... x86_64/VerifiedBootPa
+2026-12-22T01:22:56.2796980Z [==========================             ] 66% Unzipping... x86_64/advancedFeatur
+2026-12-22T01:22:56.2797876Z [==========================             ] 66% Unzipping... x86_64/build.prop    
+2026-12-22T01:22:56.2798681Z [==========================             ] 66% Unzipping... x86_64/data/empty_dat
+2026-12-22T01:22:56.2800850Z [==========================             ] 66% Unzipping... x86_64/data/local.pro
+2026-12-22T01:22:56.2802235Z [==========================             ] 66% Unzipping... x86_64/data/misc/Gold
+2026-12-22T01:22:56.2804194Z [==========================             ] 66% Unzipping... x86_64/data/misc/emul
+2026-12-22T01:22:56.2808354Z [==========================             ] 66% Unzipping... x86_64/data/misc/mode
+2026-12-22T01:22:56.2814785Z [==========================             ] 66% Unzipping... x86_64/data/misc/pixe
+2026-12-22T01:22:56.3662099Z [==========================             ] 66% Unzipping... x86_64/encryptionkey.
+2026-12-22T01:22:56.4945134Z [==========================             ] 66% Unzipping... x86_64/kernel-ranchu 
+2026-12-22T01:22:56.4946545Z [==========================             ] 66% Unzipping... x86_64/kernel_cmdline
+2026-12-22T01:22:56.5090449Z [==========================             ] 66% Unzipping... x86_64/ramdisk.img   
+2026-12-22T01:22:56.5091280Z [==========================             ] 66% Unzipping... x86_64/source.propert
+2026-12-22T01:22:56.8963151Z [==========================             ] 66% Unzipping... x86_64/system.img    
+2026-12-22T01:22:58.4045057Z [==========================             ] 67% Unzipping... x86_64/system.img    
+2026-12-22T01:23:00.0687498Z [===========================            ] 68% Unzipping... x86_64/system.img    
+2026-12-22T01:23:01.4060583Z [===========================            ] 69% Unzipping... x86_64/system.img    
+2026-12-22T01:23:02.2334163Z [===========================            ] 70% Unzipping... x86_64/system.img    
+2026-12-22T01:23:02.9989840Z [============================           ] 70% Unzipping... x86_64/system.img    
+2026-12-22T01:23:04.8475175Z [============================           ] 71% Unzipping... x86_64/system.img    
+2026-12-22T01:23:06.1870478Z [============================           ] 72% Unzipping... x86_64/system.img    
+2026-12-22T01:23:07.9449349Z [=============================          ] 73% Unzipping... x86_64/system.img    
+2026-12-22T01:23:09.5891040Z [=============================          ] 74% Unzipping... x86_64/system.img    
+2026-12-22T01:23:10.4726950Z [=============================          ] 75% Unzipping... x86_64/system.img    
+2026-12-22T01:23:11.0720532Z [==============================         ] 75% Unzipping... x86_64/system.img    
+2026-12-22T01:23:11.3614447Z [==============================         ] 76% Unzipping... x86_64/system.img    
+2026-12-22T01:23:22.5215722Z [==============================         ] 77% Unzipping... x86_64/system.img    
+2026-12-22T01:23:23.0040198Z [==============================         ] 77% Unzipping... x86_64/vendor.img    
+2026-12-22T01:23:23.1360670Z [==============================         ] 78% Unzipping... x86_64/vendor.img    
+2026-12-22T01:23:23.1361568Z [=======================================] 100% Unzipping... x86_64/vendor.img   
+2026-12-22T01:23:23.1454650Z 
+2026-12-22T01:23:23.6843569Z Loading local repository...                                                     
+2026-12-22T01:23:23.6844740Z [=========                              ] 25% Loading local repository...       
+2026-12-22T01:23:23.6849094Z [=========                              ] 25% Fetch remote repository...        
+2026-12-22T01:23:23.6850221Z [=======================================] 100% Fetch remote repository...       
+2026-12-22T01:23:24.2696766Z Auto-selecting single ABI x86_64
+2026-12-22T01:23:24.5212263Z   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+2026-12-22T01:23:24.5212801Z                                  Dload  Upload   Total   Spent    Left  Speed
+2026-12-22T01:23:24.5213479Z 
+2026-12-22T01:23:24.6542441Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-22T01:23:24.6543017Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-22T01:23:24.6543521Z   0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+2026-12-22T01:23:25.5648572Z 
+2026-12-22T01:23:26.6320125Z  39  199M   39 77.7M    0     0  74.4M      0  0:00:02  0:00:01  0:00:01 74.4M
+2026-12-22T01:23:26.8403357Z  84  199M   84  169M    0     0  80.1M      0  0:00:02  0:00:02 --:--:-- 85.8M
+2026-12-22T01:23:26.8403982Z 100  199M  100  199M    0     0  85.9M      0  0:00:02  0:00:02 --:--:-- 95.2M
+2026-12-22T01:23:26.9796208Z /home/runner/work/_temp/expo-go-57.0.9.apk: OK
+2026-12-22T01:23:26.9812053Z * daemon not running; starting now at tcp:5037
+2026-12-22T01:23:27.0948901Z * daemon started successfully
+2026-12-22T01:23:55.2611337Z List of devices attached
+2026-12-22T01:23:55.2612660Z emulator-5554          device product:sdk_gphone64_x86_64 model:sdk_gphone64_x86_64 device:emu64xa transport_id:1
+2026-12-22T01:23:55.2613276Z 
+2026-12-22T01:24:26.7273727Z Performing Streamed Install
+2026-12-22T01:24:26.7282283Z Success
+2026-12-22T01:24:26.7321253Z ##[group]Run python scripts/verify-native-pilot.py
+2026-12-22T01:24:26.7321757Z [36;1mpython scripts/verify-native-pilot.py[0m
+2026-12-22T01:24:26.7361814Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:24:26.7362176Z env:
+2026-12-22T01:24:26.7362712Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:24:26.7363160Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:24:26.7363624Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:24:26.7364086Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:24:26.7364510Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:24:26.7365029Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:24:26.7365582Z ##[endgroup]
+2026-12-22T01:37:44.8101512Z {"policy": "actual-android-connected-pilot-v1", "tenantSlug": "realtime-estates", "runtime": "Expo Go 57.0.9 / React Native 0.86.3", "packageId": "host.exp.exponent", "ownedApkInstalled": false, "apkSha256": null, "androidApi": "36", "abi": "x86_64", "tests": ["Current maintained connected catalogue rendered in Expo Go on the owned Android x86_64 emulator.", "Four images from an ordinary signed creation/upload/conversion/attachment/approval pipeline loaded through the current anonymous publication API and actual Android Image onLoad; each native image and exact public WebP bytes are retained.", "Explicit previous navigation returned to photo three with the same original public bytes; no automatic retry or unrelated photo request occurred.", "Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.", "The current owned native catalogue activated signed preview customer A and saved the exact newly published property through the same SQL service.", "Customer A opened the maintained native saved-properties controller and read its saved row from the current catalogue API.", "Opening the saved row dispatched a fresh anonymous ID-only public query for that exact current listing, then rendered current details and the corresponding real public image rather than joining cached search stock.", "HOME and same-task/process resume preserved the still-valid account while hiding and clearing the private saved page; no stale saved row remained displayed.", "Switching to separately signed customer B cleared the former private page and read an empty saved list instead of inheriting customer A data.", "Signing back in as A recovered its server-saved row; explicit versioned removal and original receipt settlement produced an empty saved list.", "Explicit sign-out hid account-private saved controls and data without an enquiry or an automatically confirmed viewing; the guest enquiry journey then continued on the same selected public property.", "The actual short-lived signed account expired while its private saved page was open; the native UI returned to signed-out controls and hid private rows without changing any device/server clock.", "An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.", "Background and foreground retained the original unconfirmed enquiry in the running native app.", "A real signed staff publication-pause operation committed while the native original enquiry was still unconfirmed.", "Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing.", "A fresh native request from the stale selected listing was refused with actual HTTP404, no second enquiry and no retry/send control.", "A real new native search omitted the paused listing while the original enquiry receipt and version remained unchanged.", "After the original writes finished, a full owned-app process restart restored exact-cent and studio-zero filters from actual device storage before its first real public read, without another enquiry.", "Explicit clear acknowledged actual device removal, reset the visible criteria and dispatched a default public query.", "A second full owned-app process restart kept filters cleared and left the completed original enquiry unchanged.", "The maintained complete native form selected canonical studio, strict exact-cent bounds, at-least studio zero, private/shared bathroom zero and price ordering; the actual public API received every selected criterion.", "A full process replacement restored every complete-form input and its real typed query; explicit clear followed by another replacement removed all advanced criteria without changing the original enquiry.", "The first company saved a distinctive public filter marker for the next company without clearing installed app data."], "state": {"submittedAttempts": 2, "distinctOperationKeys": 1, "distinctReceipts": 1, "firstReplyLostAfterCommit": true, "enquiry": {"id": "842113aa-a3c5-43d6-a471-5bba9976ad1f", "listingId": "d5df88ba-66c5-43d2-be78-612016f77be6", "origin": "mobile", "version": "1"}, "viewingCount": 0, "lastSearch": {"id": "d5df88ba-66c5-43d2-be78-612016f77be6", "limit": "1", "offset": "0"}, "searchCount": 3, "lastSearchResultIds": ["d5df88ba-66c5-43d2-be78-612016f77be6"], "publicationStatus": "paused", "refusedEnquiryStatuses": [], "refusedPhotoRequests": [], "photoReads": [{"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/1ec0490d-3d22-4eeb-9ce8-013fc0d7167a/69141c39-0c5c-4d7c-80f6-9b552587e65b.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/ada793c8-1ea4-448a-80ef-5f26b308efa8/5865fd53-9651-464e-a10c-6463c655f36a.webp", "status": 200, "bytes": 3088, "sha256": "78e45c3e7540b74d3442a8a8e3b6a084cde48df2ddf47be524490cda5a591b4c"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/707fd4fd-b854-4179-b26e-1b05b51d9d67/393e5405-97ad-467a-acbf-28491bc6b4ea.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/ad17ed89-0796-4221-a8d1-b8d680f0aa68/1d96ef1c-5c95-4555-bf26-c17b29c8fca4.webp", "status": 200, "bytes": 3310, "sha256": "d466830eed4c3ca7e062a58514e040487b8d155393203b871be2a6a80944d5a3"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/707fd4fd-b854-4179-b26e-1b05b51d9d67/393e5405-97ad-467a-acbf-28491bc6b4ea.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/1ec0490d-3d22-4eeb-9ce8-013fc0d7167a/69141c39-0c5c-4d7c-80f6-9b552587e65b.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/1ec0490d-3d22-4eeb-9ce8-013fc0d7167a/69141c39-0c5c-4d7c-80f6-9b552587e65b.webp", "status": 404, "bytes": 131, "sha256": null}], "actualGallery": true, "addedNativeEnquiries": 1}, "pauseOperation": {"paused": true, "listingId": "d5df88ba-66c5-43d2-be78-612016f77be6", "listingVersion": "4", "publicPhotoRefusedAfterPause": true}, "pauseState": {"submittedAttempts": 3, "distinctOperationKeys": 2, "distinctReceipts": 1, "firstReplyLostAfterCommit": true, "enquiry": {"id": "842113aa-a3c5-43d6-a471-5bba9976ad1f", "listingId": "d5df88ba-66c5-43d2-be78-612016f77be6", "origin": "mobile", "version": "1"}, "viewingCount": 0, "lastSearch": {"sort": "catalogue", "purpose": "rent", "period": "month", "min": "20000.01", "max": "20000.01", "beds": "0", "limit": "20", "offset": "0"}, "searchCount": 4, "lastSearchResultIds": [], "publicationStatus": "paused", "refusedEnquiryStatuses": [404], "refusedPhotoRequests": [], "photoReads": [{"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/1ec0490d-3d22-4eeb-9ce8-013fc0d7167a/69141c39-0c5c-4d7c-80f6-9b552587e65b.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/ada793c8-1ea4-448a-80ef-5f26b308efa8/5865fd53-9651-464e-a10c-6463c655f36a.webp", "status": 200, "bytes": 3088, "sha256": "78e45c3e7540b74d3442a8a8e3b6a084cde48df2ddf47be524490cda5a591b4c"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/707fd4fd-b854-4179-b26e-1b05b51d9d67/393e5405-97ad-467a-acbf-28491bc6b4ea.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/ad17ed89-0796-4221-a8d1-b8d680f0aa68/1d96ef1c-5c95-4555-bf26-c17b29c8fca4.webp", "status": 200, "bytes": 3310, "sha256": "d466830eed4c3ca7e062a58514e040487b8d155393203b871be2a6a80944d5a3"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/707fd4fd-b854-4179-b26e-1b05b51d9d67/393e5405-97ad-467a-acbf-28491bc6b4ea.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/1ec0490d-3d22-4eeb-9ce8-013fc0d7167a/69141c39-0c5c-4d7c-80f6-9b552587e65b.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/d5df88ba-66c5-43d2-be78-612016f77be6/revisions/1/photos/1ec0490d-3d22-4eeb-9ce8-013fc0d7167a/69141c39-0c5c-4d7c-80f6-9b552587e65b.webp", "status": 404, "bytes": 131, "sha256": null}], "actualGallery": true, "addedNativeEnquiries": 1}, "nativeUiVerified": true, "networkFaultBridgeUsed": true, "galleryBytesVerified": true, "linuxMediaImageId": "sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24", "nativeGalleryNavigationVerified": true, "newPublicationApiVerified": true, "nativeNewListingCreationVerified": false, "publicationPauseVerified": true, "customerUiVerified": true, "savedDetailNavigationVerified": true, "activeAccountLifecycleVerified": true, "publicFilterPersistenceVerified": true, "filterPersistence": {"initialFilters": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": ""}, "restoredFilters": {"Location": "", "Minimum price (KES)": "20000.01", "Maximum price (KES)": "20000.01", "Bedrooms (0 for studio or bedsitter)": "0"}, "clearedFilters": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": ""}, "reopenedAfterClear": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": ""}, "restoreProcess": {"oldPid": "3070", "newPid": "9205", "processChanged": true}, "clearProcess": {"oldPid": "9205", "newPid": "9748", "processChanged": true}, "restoredQuery": {"sort": "catalogue", "purpose": "rent", "period": "month", "min": "20000.01", "max": "20000.01", "beds": "0", "limit": "20", "offset": "0"}, "clearedQuery": {"sort": "catalogue", "purpose": "rent", "period": "month", "limit": "20", "offset": "0"}, "inheritedMarkerRefused": false, "priorCompanyMarker": null, "completedOriginalUnchanged": true, "unconfirmedWriteAppKillRecoveryVerified": false, "retainedMarkerForNextCompany": "realtime-estates-only"}, "fullFilterPersistenceVerified": true, "fullFilterPersistence": {"appliedQuery": {"type": "studio", "min": "10000.01", "max": "30000.02", "minMode": "over", "beds": "0", "bedsMode": "at_least", "privateBaths": "0", "sharedBaths": "0", "sort": "price_low", "purpose": "rent", "period": "month"}, "restoredQuery": {"sort": "price_low", "purpose": "rent", "type": "studio", "period": "month", "min": "10000.01", "max": "30000.02", "minMode": "over", "beds": "0", "privateBaths": "0", "sharedBaths": "0", "bedsMode": "at_least", "limit": "20", "offset": "0"}, "clearedQuery": {"sort": "catalogue", "purpose": "rent", "period": "month", "limit": "20", "offset": "0"}, "restoredFields": {"Location": "", "Minimum price (KES)": "10000.01", "Maximum price (KES)": "30000.02", "Bedrooms (0 for studio or bedsitter)": "0", "Minimum private bathrooms": "0", "Minimum shared bathrooms": "0"}, "clearedFields": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": "", "Minimum private bathrooms": "", "Minimum shared bathrooms": ""}, "restoreProcess": {"oldPid": "9748", "newPid": "11137", "processChanged": true}, "clearProcess": {"oldPid": "11137", "newPid": "11563", "processChanged": true}, "completedOriginalUnchanged": true}, "unconfirmedWriteAppKillRecoveryVerified": false, "physicalDeviceVerified": false, "standaloneApkVerified": false, "managedProviderVerified": false}
+2026-12-22T01:49:40.8031501Z {"policy": "actual-android-connected-pilot-v1", "tenantSlug": "sample-homes", "runtime": "Expo Go 57.0.9 / React Native 0.86.3", "packageId": "host.exp.exponent", "ownedApkInstalled": false, "apkSha256": null, "androidApi": "36", "abi": "x86_64", "tests": ["Current maintained connected catalogue rendered in Expo Go on the owned Android x86_64 emulator.", "The second company reopened the same installed app without clearing its data and refused the first company's retained public search marker.", "Four images from an ordinary signed creation/upload/conversion/attachment/approval pipeline loaded through the current anonymous publication API and actual Android Image onLoad; each native image and exact public WebP bytes are retained.", "Explicit previous navigation returned to photo three with the same original public bytes; no automatic retry or unrelated photo request occurred.", "Exact public price bounds and studio zero filter open the corresponding maintained SQL publication.", "The current owned native catalogue activated signed preview customer A and saved the exact newly published property through the same SQL service.", "Customer A opened the maintained native saved-properties controller and read its saved row from the current catalogue API.", "Opening the saved row dispatched a fresh anonymous ID-only public query for that exact current listing, then rendered current details and the corresponding real public image rather than joining cached search stock.", "HOME and same-task/process resume preserved the still-valid account while hiding and clearing the private saved page; no stale saved row remained displayed.", "Switching to separately signed customer B cleared the former private page and read an empty saved list instead of inheriting customer A data.", "Signing back in as A recovered its server-saved row; explicit versioned removal and original receipt settlement produced an empty saved list.", "Explicit sign-out hid account-private saved controls and data without an enquiry or an automatically confirmed viewing; the guest enquiry journey then continued on the same selected public property.", "The actual short-lived signed account expired while its private saved page was open; the native UI returned to signed-out controls and hid private rows without changing any device/server clock.", "An actual native enquiry committed through signed SQL before the fixture deliberately dropped its successful reply.", "Background and foreground retained the original unconfirmed enquiry in the running native app.", "A real signed staff publication-pause operation committed while the native original enquiry was still unconfirmed.", "Explicit native retry recovered the original receipt with one operation key, one enquiry and no automatically confirmed viewing.", "A fresh native request from the stale selected listing was refused with actual HTTP404, no second enquiry and no retry/send control.", "A real new native search omitted the paused listing while the original enquiry receipt and version remained unchanged.", "After the original writes finished, a full owned-app process restart restored exact-cent and studio-zero filters from actual device storage before its first real public read, without another enquiry.", "Explicit clear acknowledged actual device removal, reset the visible criteria and dispatched a default public query.", "A second full owned-app process restart kept filters cleared and left the completed original enquiry unchanged.", "The maintained complete native form selected canonical studio, strict exact-cent bounds, at-least studio zero, private/shared bathroom zero and price ordering; the actual public API received every selected criterion.", "A full process replacement restored every complete-form input and its real typed query; explicit clear followed by another replacement removed all advanced criteria without changing the original enquiry."], "state": {"submittedAttempts": 2, "distinctOperationKeys": 1, "distinctReceipts": 1, "firstReplyLostAfterCommit": true, "enquiry": {"id": "fd0d9779-01bd-46a0-9c79-e63e9acec882", "listingId": "9877cd6e-a4d2-418f-a143-f223040e8c06", "origin": "mobile", "version": "1"}, "viewingCount": 0, "lastSearch": {"id": "9877cd6e-a4d2-418f-a143-f223040e8c06", "limit": "1", "offset": "0"}, "searchCount": 3, "lastSearchResultIds": ["9877cd6e-a4d2-418f-a143-f223040e8c06"], "publicationStatus": "paused", "refusedEnquiryStatuses": [], "refusedPhotoRequests": [], "photoReads": [{"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/3266452b-a7a5-469d-985a-6492ce87dc0d/a875b641-15d9-4653-a3fb-ac5662806134.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/a31712ed-8b02-4ee0-892d-bd9c80a991de/4600a92c-d626-41e6-b321-3c7bb65f5e62.webp", "status": 200, "bytes": 3088, "sha256": "78e45c3e7540b74d3442a8a8e3b6a084cde48df2ddf47be524490cda5a591b4c"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/b83e6785-d7bc-4030-ad0f-73991730e3ec/caf9c4bc-5f9e-4c96-b350-e41bc74f03a2.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/2af16008-fa07-413b-9747-e45e0c3c4f24/6b8a9db0-7c72-484f-b724-c1a22e05ed32.webp", "status": 200, "bytes": 3310, "sha256": "d466830eed4c3ca7e062a58514e040487b8d155393203b871be2a6a80944d5a3"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/b83e6785-d7bc-4030-ad0f-73991730e3ec/caf9c4bc-5f9e-4c96-b350-e41bc74f03a2.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/3266452b-a7a5-469d-985a-6492ce87dc0d/a875b641-15d9-4653-a3fb-ac5662806134.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/3266452b-a7a5-469d-985a-6492ce87dc0d/a875b641-15d9-4653-a3fb-ac5662806134.webp", "status": 404, "bytes": 131, "sha256": null}], "actualGallery": true, "addedNativeEnquiries": 1}, "pauseOperation": {"paused": true, "listingId": "9877cd6e-a4d2-418f-a143-f223040e8c06", "listingVersion": "4", "publicPhotoRefusedAfterPause": true}, "pauseState": {"submittedAttempts": 3, "distinctOperationKeys": 2, "distinctReceipts": 1, "firstReplyLostAfterCommit": true, "enquiry": {"id": "fd0d9779-01bd-46a0-9c79-e63e9acec882", "listingId": "9877cd6e-a4d2-418f-a143-f223040e8c06", "origin": "mobile", "version": "1"}, "viewingCount": 0, "lastSearch": {"sort": "catalogue", "purpose": "rent", "period": "month", "min": "20000.01", "max": "20000.01", "beds": "0", "limit": "20", "offset": "0"}, "searchCount": 4, "lastSearchResultIds": [], "publicationStatus": "paused", "refusedEnquiryStatuses": [404], "refusedPhotoRequests": [], "photoReads": [{"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/3266452b-a7a5-469d-985a-6492ce87dc0d/a875b641-15d9-4653-a3fb-ac5662806134.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/a31712ed-8b02-4ee0-892d-bd9c80a991de/4600a92c-d626-41e6-b321-3c7bb65f5e62.webp", "status": 200, "bytes": 3088, "sha256": "78e45c3e7540b74d3442a8a8e3b6a084cde48df2ddf47be524490cda5a591b4c"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/b83e6785-d7bc-4030-ad0f-73991730e3ec/caf9c4bc-5f9e-4c96-b350-e41bc74f03a2.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/2af16008-fa07-413b-9747-e45e0c3c4f24/6b8a9db0-7c72-484f-b724-c1a22e05ed32.webp", "status": 200, "bytes": 3310, "sha256": "d466830eed4c3ca7e062a58514e040487b8d155393203b871be2a6a80944d5a3"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/b83e6785-d7bc-4030-ad0f-73991730e3ec/caf9c4bc-5f9e-4c96-b350-e41bc74f03a2.webp", "status": 200, "bytes": 3296, "sha256": "b26eb8692407f42e0ad80ab27874cf5c7ad9911e685d822af309cb003b5ab763"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/3266452b-a7a5-469d-985a-6492ce87dc0d/a875b641-15d9-4653-a3fb-ac5662806134.webp", "status": 200, "bytes": 2642, "sha256": "b4ab82a67195cabd2eeeda0a6b2ebb6666e59541ac380966de80411077267ec4"}, {"path": "/v2/public/listings/9877cd6e-a4d2-418f-a143-f223040e8c06/revisions/1/photos/3266452b-a7a5-469d-985a-6492ce87dc0d/a875b641-15d9-4653-a3fb-ac5662806134.webp", "status": 404, "bytes": 131, "sha256": null}], "actualGallery": true, "addedNativeEnquiries": 1}, "nativeUiVerified": true, "networkFaultBridgeUsed": true, "galleryBytesVerified": true, "linuxMediaImageId": "sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24", "nativeGalleryNavigationVerified": true, "newPublicationApiVerified": true, "nativeNewListingCreationVerified": false, "publicationPauseVerified": true, "customerUiVerified": true, "savedDetailNavigationVerified": true, "activeAccountLifecycleVerified": true, "publicFilterPersistenceVerified": true, "filterPersistence": {"initialFilters": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": ""}, "restoredFilters": {"Location": "", "Minimum price (KES)": "20000.01", "Maximum price (KES)": "20000.01", "Bedrooms (0 for studio or bedsitter)": "0"}, "clearedFilters": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": ""}, "reopenedAfterClear": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": ""}, "restoreProcess": {"oldPid": "12206", "newPid": "16346", "processChanged": true}, "clearProcess": {"oldPid": "16346", "newPid": "16871", "processChanged": true}, "restoredQuery": {"sort": "catalogue", "purpose": "rent", "period": "month", "min": "20000.01", "max": "20000.01", "beds": "0", "limit": "20", "offset": "0"}, "clearedQuery": {"sort": "catalogue", "purpose": "rent", "period": "month", "limit": "20", "offset": "0"}, "inheritedMarkerRefused": true, "priorCompanyMarker": "realtime-estates-only", "completedOriginalUnchanged": true, "unconfirmedWriteAppKillRecoveryVerified": false}, "fullFilterPersistenceVerified": true, "fullFilterPersistence": {"appliedQuery": {"type": "studio", "min": "10000.01", "max": "30000.02", "minMode": "over", "beds": "0", "bedsMode": "at_least", "privateBaths": "0", "sharedBaths": "0", "sort": "price_low", "purpose": "rent", "period": "month"}, "restoredQuery": {"sort": "price_low", "purpose": "rent", "type": "studio", "period": "month", "min": "10000.01", "max": "30000.02", "minMode": "over", "beds": "0", "privateBaths": "0", "sharedBaths": "0", "bedsMode": "at_least", "limit": "20", "offset": "0"}, "clearedQuery": {"sort": "catalogue", "purpose": "rent", "period": "month", "limit": "20", "offset": "0"}, "restoredFields": {"Location": "", "Minimum price (KES)": "10000.01", "Maximum price (KES)": "30000.02", "Bedrooms (0 for studio or bedsitter)": "0", "Minimum private bathrooms": "0", "Minimum shared bathrooms": "0"}, "clearedFields": {"Location": "", "Minimum price (KES)": "", "Maximum price (KES)": "", "Bedrooms (0 for studio or bedsitter)": "", "Minimum private bathrooms": "", "Minimum shared bathrooms": ""}, "restoreProcess": {"oldPid": "16871", "newPid": "18178", "processChanged": true}, "clearProcess": {"oldPid": "18178", "newPid": "18608", "processChanged": true}, "completedOriginalUnchanged": true}, "unconfirmedWriteAppKillRecoveryVerified": false, "physicalDeviceVerified": false, "standaloneApkVerified": false, "managedProviderVerified": false}
+2026-12-22T01:49:40.9020043Z ##[group]Run actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+2026-12-22T01:49:40.9020361Z with:
+2026-12-22T01:49:40.9020574Z   name: native-pilot-9d6560269cdfc66a88a27e2a2b7418c36a70d8cc
+2026-12-22T01:49:40.9020828Z   retention-days: 3
+2026-12-22T01:49:40.9021003Z   if-no-files-found: error
+2026-12-22T01:49:40.9021447Z   path: /home/runner/work/_temp/realtor-native-pilot-evidence
+/home/runner/work/_temp/realtor-emulator.txt
+/home/runner/work/_temp/realtor-adb.txt
+
+2026-12-22T01:49:40.9021918Z   compression-level: 6
+2026-12-22T01:49:40.9022096Z   overwrite: false
+2026-12-22T01:49:40.9022265Z   include-hidden-files: false
+2026-12-22T01:49:40.9022445Z   archive: true
+2026-12-22T01:49:40.9022590Z env:
+2026-12-22T01:49:40.9022760Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:49:40.9023025Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:49:40.9023309Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:49:40.9023659Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:49:40.9023924Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:49:40.9024238Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:49:40.9024569Z ##[endgroup]
+2026-12-22T01:49:41.0521824Z Multiple search paths detected. Calculating the least common ancestor of all paths
+2026-12-22T01:49:41.0523345Z The least common ancestor is /home/runner/work/_temp. This will be the root directory of the artifact
+2026-12-22T01:49:41.0524393Z With the provided path, there will be 129 files uploaded
+2026-12-22T01:49:41.0525081Z Artifact name is valid!
+2026-12-22T01:49:41.0525461Z Root directory input is valid!
+2026-12-22T01:49:41.4044168Z Uploading artifact: native-pilot-9d6560269cdfc66a88a27e2a2b7418c36a70d8cc.zip
+2026-12-22T01:49:41.4045070Z Beginning upload of artifact content to blob storage
+2026-12-22T01:49:42.0356774Z Uploaded bytes 6804738
+2026-12-22T01:49:42.0529983Z Finished uploading artifact content to blob storage!
+2026-12-22T01:49:42.0530872Z SHA256 digest of uploaded artifact is a299242337ecdbf95310ccbd1da18f3c211180be10832f52edc826da916f386b
+2026-12-22T01:49:42.0531273Z Finalizing artifact upload
+2026-12-22T01:49:42.4323202Z Artifact native-pilot-9d6560269cdfc66a88a27e2a2b7418c36a70d8cc successfully finalized. Artifact ID 17500218630
+2026-12-22T01:49:42.4323982Z Artifact native-pilot-9d6560269cdfc66a88a27e2a2b7418c36a70d8cc has been successfully uploaded! Final size is 6804738 bytes. Artifact ID is 17500218630
+2026-12-22T01:49:42.4326094Z Artifact download URL: https://github.com/cherotwokibet/realtime-estates/actions/runs/50943787011/artifacts/17500218630
+2026-12-22T01:49:42.4441863Z ##[group]Run if [ "$(adb -s emulator-5554 emu avd name 2>/dev/null | head -1 | tr -d '\r')" = 'realtor-pilot-ci' ]; then adb -s emulator-5554 emu kill; fi
+2026-12-22T01:49:42.4442834Z [36;1mif [ "$(adb -s emulator-5554 emu avd name 2>/dev/null | head -1 | tr -d '\r')" = 'realtor-pilot-ci' ]; then adb -s emulator-5554 emu kill; fi[0m
+2026-12-22T01:49:42.4506711Z shell: /usr/bin/bash -e {0}
+2026-12-22T01:49:42.4506937Z env:
+2026-12-22T01:49:42.4507147Z   REALTOR_ANDROID_PILOT_POLICY: owned-disposable-ci-v1
+2026-12-22T01:49:42.4507433Z   REALTOR_LINUX_MEDIA_POLICY: owned-disposable-ci-v1
+2026-12-22T01:49:42.4507734Z   REALTOR_ANDROID_NATIVE_GALLERY_MODE: owned-linux-publication-v1
+2026-12-22T01:49:42.4508075Z   REALTOR_ANDROID_CUSTOMER_PILOT_MODE: synthetic-mobile-customer-v1
+2026-12-22T01:49:42.4508348Z   EXPO_NO_TELEMETRY: 1
+2026-12-22T01:49:42.4508669Z   REALTOR_LINUX_MEDIA_IMAGE_ID: sha256:622f209f6c16ba5af4d9a337cae6577d096f17174b904cfc6a5b0c81a2679c24
+2026-12-22T01:49:42.4509200Z ##[endgroup]
+2026-12-22T01:49:42.4603289Z OK: killing emulator, bye bye
+2026-12-22T01:49:42.4603735Z OK
+2026-12-22T01:49:42.4665669Z Post job cleanup.
+2026-12-22T01:49:42.5543766Z Cache hit occurred on the primary key node-cache-Linux-x64-npm-82625ee3acd2a082890cdfae666be5685b62d737f367b2ef136249c683a37ac7, not saving cache.
+2026-12-22T01:49:42.5623004Z Post job cleanup.
+2026-12-22T01:49:42.6271738Z [command]/usr/bin/git version
+2026-12-22T01:49:42.6312116Z git version 2.56.1
+2026-12-22T01:49:42.6335310Z Temporarily overriding HOME='/home/runner/work/_temp/c3917535-5774-4495-b615-5becc4f54610' before making global git config changes
+2026-12-22T01:49:42.6336347Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-22T01:49:42.6338355Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/realtime-estates/realtime-estates
+2026-12-22T01:49:42.6364050Z Removing SSH command configuration
+2026-12-22T01:49:42.6368816Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-22T01:49:42.6395919Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-22T01:49:42.6605531Z Removing HTTP extra header
+2026-12-22T01:49:42.6607703Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-22T01:49:42.6632557Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-22T01:49:42.6809357Z Removing includeIf entries pointing to credentials config files
+2026-12-22T01:49:42.6813575Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-22T01:49:42.6835715Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-22T01:49:42.7117561Z Cleaning up orphan processes
+2026-12-22T01:49:42.7338170Z Terminate orphan process: pid (3811) (adb)
+2026-12-22T01:49:42.7357912Z Terminate orphan process: pid (3819) (qemu-system-x86_64-headless)
+2026-12-22T01:49:42.7387780Z Terminate orphan process: pid (3828) (crashpad_handler)
+2026-12-22T01:49:42.7406825Z Terminate orphan process: pid (3887) (netsimd)
+2026-12-22T01:49:42.7478063Z Terminate orphan process: pid (9568) (emulator)
+

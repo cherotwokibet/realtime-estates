@@ -83,13 +83,21 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  syntheticRegression579: {
+    path: 'docs/evidence/2026-12-22-hosted579-synthetic.json',
+    counts: null,
+    commit: '9d6560269cdfc66a88a27e2a2b7418c36a70d8cc',
+    observedDate: '2026-12-22',
+    environment:
+      'After the hosted client composition changes, both current explicit synthetic Android catalogues again pass48 native groups/49 original frames/eight public WebPs/eight full process transitions on owned Android36/x86_64 Expo Go. Current complete filters, saved ID/details, favourites, actual account expiry/background hiding and viewing-request original/pause/refusal recovery remain verified. Original6804738-byte artifact/run50943787011 and strict independent verifier retained; all eight Foundation50943781315 jobs passed on the same exact9d source. Hosted Firebase UI was not selected, separate backend580 is not covered by this full CI, and owned APKs remain578. No physical/iOS/production/provider/operator/release-gate acceptance.',
+  },
   hostedComposition579: {
     path: 'docs/evidence/hosted579-local.json',
     counts: null,
     commit: '9d6560269cdfc66a88a27e2a2b7418c36a70d8cc',
     observedDate: '2026-12-22',
     environment:
-      'Explicit optional hosted native client composition:29 focused checks including7new,22 account/saved lifecycle checks and11 controlled HTTP/SQL test records(parent plus10scenarios),33 private gateway requests/one actual anonymous public HTTP read/61 injected provider checks passed. Maintained current catalogue/account/saved navigation shares the verified session; public transport contains no private identity, stale old-account replies are refused and hosted public preferences separate company UUID/slug/origin. Both brands and third validated manifest pass configuration checks. Restricted PGlite and plain loopback HTTP with declared-HTTPS mapping; Firebase/workload authority injected. No actual TLS/provider/managed SQL/React/native-hosted UI or new APK pass. Production public routing remains implementation work;09-1 and release gates stay open. Exact-source CI and current synthetic Android regression are separately pending.',
+      'Explicit optional hosted native client composition:29 focused checks including7new,22 account/saved lifecycle checks and11 controlled HTTP/SQL test records(parent plus10scenarios),33 private gateway requests/one actual anonymous public HTTP read/61 injected provider checks passed. Maintained current catalogue/account/saved navigation shares the verified session; public transport contains no private identity, stale old-account replies are refused and hosted public preferences separate company UUID/slug/origin. Both brands and third validated manifest pass configuration checks. Restricted PGlite and plain loopback HTTP with declared-HTTPS mapping; Firebase/workload authority injected. No actual TLS/provider/managed SQL/React/native-hosted UI or new APK pass. Production public routing remains implementation work;09-1 and release gates stay open. Exact-source full regression and current synthetic Android evidence are recorded separately; no hosted UI pass is inferred.',
   },
   completeMobile577: {
     path: 'docs/evidence/2026-12-22-search577.json',
@@ -2401,6 +2409,7 @@ const reviewed = [
     [
       'hostedComposition579',
       'searchControls577',
+      'syntheticRegression579',
       'completeMobile577',
       'ownedAccountRealtime578',
       'ownedAccountSample578',
@@ -2467,6 +2476,7 @@ const reviewed = [
     'partial',
     [
       'searchControls577',
+      'syntheticRegression579',
       'completeMobile577',
       'ownedAccountRealtime578',
       'ownedAccountSample578',
@@ -2603,6 +2613,7 @@ const reviewed = [
     26,
     'partial',
     [
+      'syntheticRegression579',
       'completeMobile577',
       'ownedAccountRealtime578',
       'ownedAccountSample578',
@@ -2637,6 +2648,7 @@ const reviewed = [
     'partial',
     [
       'hostedComposition579',
+      'syntheticRegression579',
       'completeMobile577',
       'ownedAccountRealtime578',
       'ownedAccountSample578',
@@ -2662,6 +2674,7 @@ const reviewed = [
     29,
     'partial',
     [
+      'syntheticRegression579',
       'completeMobile577',
       'ownedAccountRealtime578',
       'ownedAccountSample578',
