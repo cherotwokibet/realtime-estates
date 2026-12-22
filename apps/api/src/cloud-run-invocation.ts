@@ -1,3 +1,4 @@
+import { publicSearchQuery } from './public-search.js';
 type Environment = Readonly<Record<string, string | undefined>>;
 export interface CloudRunInvocationConfig {
   readonly policy: 'cloud-run-invocation-v1';
@@ -62,6 +63,20 @@ export function createCloudRunInvocationTransport(
   input: CloudRunInvocationConfig,
   dependencies: Dependencies = {},
 ): typeof fetch {
+  return invocationTransport(input, dependencies, false);
+}
+/** Separate server workload lane: exact anonymous GET public search only, no user bearer or private route. */
+export function createPublicSearchInvocationTransport(
+  input: CloudRunInvocationConfig,
+  dependencies: Dependencies = {},
+): typeof fetch {
+  return invocationTransport(input, dependencies, true);
+}
+function invocationTransport(
+  input: CloudRunInvocationConfig,
+  dependencies: Dependencies,
+  publicSearch: boolean,
+): typeof fetch {
   if (input.policy !== 'cloud-run-invocation-v1') throw Error('Invalid invocation policy.');
   const audience = canonicalOrigin(input.audience),
     timeout = dependencies.timeoutMs ?? 5000;
@@ -103,16 +118,26 @@ export function createCloudRunInvocationTransport(
     try {
       const request = new Request(input, init),
         u = new URL(request.url);
+      let unexpectedPublicHeader = false;
+      if (publicSearch)
+        request.headers.forEach((_value, key) => {
+          if (key !== 'accept') unexpectedPublicHeader = true;
+        });
       if (
         u.origin !== audience ||
         u.hash ||
         u.username ||
         u.password ||
-        !/^\/v2\/(customer|staff)\//.test(u.pathname) ||
-        !['GET', 'POST'].includes(request.method) ||
-        !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
-          request.headers.get('authorization') ?? '',
-        ) ||
+        (publicSearch
+          ? u.pathname !== '/v2/properties/search' ||
+            request.method !== 'GET' ||
+            request.body !== null ||
+            unexpectedPublicHeader
+          : !/^\/v2\/(customer|staff)\//.test(u.pathname) ||
+            !['GET', 'POST'].includes(request.method) ||
+            !/^Bearer [A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(
+              request.headers.get('authorization') ?? '',
+            )) ||
         [
           'x-serverless-authorization',
           'cookie',
@@ -123,6 +148,7 @@ export function createCloudRunInvocationTransport(
         ].some((h) => request.headers.has(h))
       )
         throw Error('Invalid private request.');
+      if (publicSearch) publicSearchQuery(u.searchParams);
       const deadline = new AbortController();
       timer = setTimeout(() => deadline.abort(), timeout);
       signal = AbortSignal.any([request.signal, deadline.signal]);

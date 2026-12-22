@@ -1,3 +1,4 @@
+import { createPublicSearchInvocationTransport } from '../dist/cloud-run-invocation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -14,7 +15,7 @@ const base = {
   policy: 'realtor-staging-api-v1',
   projectId: 'realtor-synthetic-staging',
   tenantId: T,
-  applicationOrigin: 'https://private-api.synthetic.invalid',
+  applicationOrigin: 'https://synthetic-api-123456.africa-south1.run.app',
   privacyNoticeVersion: 'synthetic-public-580',
 };
 const selected = { ...base, publicSearchMode: 'hosted-public-search-v1' };
@@ -131,6 +132,38 @@ test('opted-in private HTTP envelope reads current fixed-company SQL anonymously
     assert(!result.body.includes('PRIVATE TEST ADDRESS'));
     assert(!result.body.includes('actorId'));
     assert(!result.headers['set-cookie']);
+    assert.equal(authorizations, 0);
+    let workloadRequests = 0;
+    const invoke = createPublicSearchInvocationTransport(
+      { policy: 'cloud-run-invocation-v1', audience: base.applicationOrigin },
+      {
+        client: async () => ({
+          getRequestHeaders: async () =>
+            new Headers({ Authorization: 'Bearer synthetic.workload.signature' }),
+        }),
+        transport: async (request) => {
+          workloadRequests++;
+          assert.equal(request.headers.get('authorization'), null);
+          assert.equal(
+            request.headers.get('x-serverless-authorization'),
+            'Bearer synthetic.workload.signature',
+          );
+          const target = new URL(request.url);
+          const actual = await wire(
+            target.pathname + target.search,
+            Object.fromEntries(request.headers),
+          );
+          return new Response(actual.body, { status: actual.status, headers: actual.headers });
+        },
+      },
+    );
+    const invoked = await invoke(
+      base.applicationOrigin + '/v2/properties/search?id=' + LISTING + '&limit=1',
+      { headers: { Accept: 'application/json' } },
+    );
+    assert.equal(invoked.status, 200);
+    assert.equal((await invoked.json()).items[0].id, LISTING);
+    assert.equal(workloadRequests, 1);
     assert.equal(authorizations, 0);
     const foreign = await wire(
       '/v2/properties/search?id=00000000-0000-4000-8000-000000000200&limit=1',

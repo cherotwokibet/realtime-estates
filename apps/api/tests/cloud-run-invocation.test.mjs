@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import {
   createCloudRunInvocationTransport,
+  createPublicSearchInvocationTransport,
   readCloudRunInvocationEnvironment,
 } from '../dist/cloud-run-invocation.js';
 const audience = 'https://synthetic-api-123456.africa-south1.run.app';
@@ -277,4 +278,74 @@ test('real loopback HTTP receives separate service/user credentials and a commit
     server.closeAllConnections();
     await new Promise((r) => server.close(r));
   }
+});
+
+test('separate anonymous public transport obtains only server workload authority and leaves the private lane closed', async () => {
+  let acquired = 0,
+    calls = 0;
+  const dependencies = {
+    client: async () => ({
+      getRequestHeaders: async () => {
+        acquired++;
+        return new Headers({ Authorization: service });
+      },
+    }),
+    transport: async (req) => {
+      calls++;
+      assert.equal(new URL(req.url).pathname, '/v2/properties/search');
+      assert.equal(req.method, 'GET');
+      assert.equal(req.headers.get('authorization'), null);
+      assert.equal(req.headers.get('x-serverless-authorization'), service);
+      assert.equal(req.credentials, 'omit');
+      assert.equal(req.redirect, 'error');
+      assert.equal(req.cache, 'no-store');
+      return new Response('{}');
+    },
+  };
+  const publicTransport = createPublicSearchInvocationTransport(config, dependencies);
+  assert.equal(
+    (
+      await publicTransport(audience + '/v2/properties/search?limit=1', {
+        headers: { Accept: 'application/json' },
+      })
+    ).status,
+    200,
+  );
+  assert.equal(acquired, 1);
+  assert.equal(calls, 1);
+  const privateTransport = createCloudRunInvocationTransport(config, dependencies);
+  await assert.rejects(privateTransport(audience + '/v2/properties/search?limit=1', { headers }));
+  await assert.rejects(publicTransport(url, { headers }));
+  assert.equal(acquired, 1);
+  assert.equal(calls, 1);
+});
+
+test('public workload transport refuses user identity, writes, foreign routes/origins and ambiguous scope before acquiring service authority', async () => {
+  let acquired = 0,
+    calls = 0;
+  const publicTransport = createPublicSearchInvocationTransport(config, {
+    client: async () => {
+      acquired++;
+      throw Error('must not acquire');
+    },
+    transport: async () => {
+      calls++;
+      return new Response('{}');
+    },
+  });
+  const target = audience + '/v2/properties/search';
+  for (const [u, init] of [
+    [target, { headers }],
+    [target, { method: 'POST' }],
+    [target, { headers: { Cookie: 'session=synthetic' } }],
+    [target, { headers: { 'X-Tenant-Id': 'synthetic' } }],
+    [url, {}],
+    [target + '?tenantId=x', {}],
+    [target + '?limit=1&limit=2', {}],
+    ['https://other.run.app/v2/properties/search', {}],
+    [target + '#fragment', {}],
+  ])
+    await assert.rejects(publicTransport(u, init));
+  assert.equal(acquired, 0);
+  assert.equal(calls, 0);
 });
