@@ -1,6 +1,7 @@
 """Actual maintained native interaction, only on the owned disposable CI AVD."""
 from pathlib import Path
 from native_pilot_geometry import app_scroll_bounds
+from native_pilot_navigation import seek_visible
 import subprocess, os, sys, json, time, re, hashlib, urllib.request, xml.etree.ElementTree as ET, signal
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -69,22 +70,27 @@ def find(label, partial=False, root=None, class_name=None):
                 return node
     return None
 
-def scroll(down=True):
-    b = app_scroll_bounds(tree(), PACKAGE)
+def scroll(down=True, root=None):
+    b = app_scroll_bounds(root if root is not None else tree(), PACKAGE)
     x = (b[0] + b[2]) // 2
     top, bottom = b[1] + (b[3]-b[1]) // 4, b[1] + 3*(b[3]-b[1]) // 4
     adb('shell', 'input', 'swipe', str(x), str(bottom if down else top), str(x), str(top if down else bottom), '250')
 
+def viewport_fingerprint(root):
+    nodes=[n for n in root.iter('node') if n.attrib.get('package')==PACKAGE] or list(root.iter('node'))
+    keys=['class','text','content-desc','bounds','enabled','checked','selected','focused']
+    return tuple(tuple(n.attrib.get(k,'') for k in keys) for n in nodes)
+
+
+def locate(label, partial=False, class_name=None, directions=((True,8),(False,16))):
+    return seek_visible(tree,lambda t:find(label,partial,root=t,class_name=class_name),lambda down,t:scroll(down,root=t),viewport_fingerprint,directions)
+
+
 def tap(label, partial=False, class_name=None):
-    for direction, count in [(True, 8), (False, 16)]:
-        for _ in range(count):
-            node = find(label, partial, class_name=class_name)
-            if node is not None:
-                b = bounds(node)
-                adb('shell', 'input', 'tap', str((b[0]+b[2])//2), str((b[1]+b[3])//2))
-                return
-            scroll(direction)
-    raise AssertionError('Native control not found: ' + label)
+    node=locate(label,partial,class_name)
+    if node is None: raise AssertionError('Native control not found: '+label)
+    b=bounds(node)
+    adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
 
 def type_value(label, value):
     tap(label, class_name='android.widget.EditText')
@@ -92,54 +98,34 @@ def type_value(label, value):
     adb('shell', 'input', 'keyevent', 'KEYCODE_BACK')
 
 def field_value(label):
-    for direction, count in [(True, 8), (False, 16)]:
-        for _ in range(count):
-            node = find(label, class_name='android.widget.EditText')
-            if node is not None:
-                return node.attrib.get('text', '')
-            scroll(direction)
-    raise AssertionError('Native field not found: ' + label)
+    node=locate(label,class_name='android.widget.EditText')
+    if node is None: raise AssertionError('Native field not found: '+label)
+    return node.attrib.get('text','')
 
 def notice_visible(label):
-    if find(label) is not None:
+    t=tree()
+    if find(label,root=t) is not None:
         return True
-    scroll(False)
+    scroll(False,root=t)
     return False
 
 def account_notice(label):
-    # Account controls precede catalogue details. Search toward the header first
-    # rather than spending a short credential's lifetime below the current view.
-    for direction,count in [(False,5),(True,10)]:
-        for _ in range(count):
-            if find(label) is not None: return True
-            scroll(direction)
-    return False
+    return locate(label,directions=((False,5),(True,10))) is not None
+
 
 def account_tap(label):
-    for direction,count in [(False,8),(True,12)]:
-        for _ in range(count):
-            node=find(label)
-            if node is not None:
-                b=bounds(node)
-                adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
-                return
-            scroll(direction)
-    raise AssertionError('Native account control not found: '+label)
+    node=locate(label,directions=((False,8),(True,12)))
+    if node is None: raise AssertionError('Native account control not found: '+label)
+    b=bounds(node)
+    adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
+
 
 def tap_choice(group_label, option_label):
-    # Android flattens the parent radiogroup. The maintained radio now exposes
-    # its full group/option context directly, also distinguishing both At least
-    # choices for screen-reader users. Still require a visible enabled radio.
     qualified=group_label+': '+option_label
-    for direction,count in [(False,8),(True,18)]:
-        for _ in range(count):
-            node=find(qualified,class_name='android.widget.RadioButton')
-            if node is not None:
-                b=bounds(node)
-                adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
-                return
-            scroll(direction)
-    raise AssertionError('Native qualified radio not found: '+qualified)
+    node=locate(qualified,class_name='android.widget.RadioButton',directions=((False,8),(True,18)))
+    if node is None: raise AssertionError('Native qualified radio not found: '+qualified)
+    b=bounds(node)
+    adb('shell','input','tap',str((b[0]+b[2])//2),str((b[1]+b[3])//2))
 
 def package_pid():
     result = subprocess.run([str(ADB), '-s', SERIAL, 'shell', 'pidof', PACKAGE], text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)

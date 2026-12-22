@@ -9,7 +9,7 @@ source = meta['sourceCommit']
 observed_date = datetime.datetime.fromisoformat(meta['githubArtifact']['created_at'].replace('Z','+00:00')).astimezone(datetime.timezone(datetime.timedelta(hours=3))).date().isoformat()
 assert run['sourceCommit'] == source and run['runId'] == meta['runId']
 subprocess.check_call(['git','merge-base','--is-ancestor',source,'HEAD'])
-subprocess.check_call(['git','diff','--quiet',source,'HEAD','--','apps','packages','database','config','package.json','package-lock.json','scripts/native-pilot-fixture.mjs','scripts/native-pilot-gallery-fixture.mjs','scripts/native-pilot-backend.mjs','scripts/verify-native-pilot.py'])
+subprocess.check_call(['git','diff','--quiet',source,'HEAD','--','apps','packages','database','config','package.json','package-lock.json','scripts/native-pilot-fixture.mjs','scripts/native-pilot-gallery-fixture.mjs','scripts/native-pilot-backend.mjs','scripts/verify-native-pilot.py','scripts/native_pilot_navigation.py'])
 archive = e/meta['archiveFile']
 assert archive.stat().st_size == meta['archiveBytes']
 assert hashlib.sha256(archive.read_bytes()).hexdigest() == meta['archiveSha256']

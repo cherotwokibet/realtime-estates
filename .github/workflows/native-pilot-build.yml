@@ -43,6 +43,8 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npm run build:packages
+      - name: Verify bounded owned navigation before Android
+        run: python -B -m unittest discover -s scripts -p 'test_native_pilot_navigation.py'
       - name: Typecheck the maintained mobile UI before building the APK
         run: npm run typecheck --workspace=@realtor/mobile
       - name: Build explicit owned debug candidate
