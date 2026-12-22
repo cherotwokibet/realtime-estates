@@ -1,5 +1,5 @@
 import { PROPERTY_TYPES, RENTAL_PERIODS } from '@realtor/domain';
-import type { MobilePilotConfig } from './pilot-catalogue.ts';
+import type { MobilePublicCatalogueConfig } from './pilot-catalogue.ts';
 import {
   createMobileReferenceSearchStore,
   emptyMobileReferenceFilters,
@@ -55,7 +55,7 @@ export function prepareMobilePilotSearch(input: unknown) {
 /** Shared visible public criteria only; no accounts, original writes or cached stock. */
 export function createMobilePilotSearchStore(
   storage: MobileSearchStorage,
-  config: MobilePilotConfig,
+  config: MobilePublicCatalogueConfig,
   waitMs = 3000,
 ) {
   const store = createMobileReferenceSearchStore(storage, config, waitMs);

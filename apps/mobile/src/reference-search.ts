@@ -1,3 +1,7 @@
+import {
+  readHostedMobileCatalogueConfig,
+  type HostedMobileCatalogueConfig,
+} from './hosted-catalogue.ts';
 import type { PublicSearchInput } from '@realtor/api-client';
 import { kesFromMajor, PROPERTY_TYPES, RENTAL_PERIODS } from '@realtor/domain';
 import type { MobileReferenceConfig } from './reference-catalogue.js';
@@ -112,7 +116,9 @@ export interface MobileSearchStorage {
   removeItem(key: string): Promise<unknown>;
 }
 type Scope =
-  Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }> | MobilePilotConfig;
+  | Extract<MobileReferenceConfig, { mode: 'synthetic-reference-public-v1' }>
+  | MobilePilotConfig
+  | HostedMobileCatalogueConfig;
 type RestoredSearch =
   | { status: 'ready'; filters: MobileReferenceFilters }
   | { status: 'empty' | 'discarded' | 'unavailable' };
@@ -153,8 +159,13 @@ export function createMobileReferenceSearchStore(
       scope.tenantSlug,
       true,
     );
+  if (scope.mode === 'hosted-public-catalogue-v1') readHostedMobileCatalogueConfig(scope);
   const namespace =
-    scope.mode === 'synthetic-public-pilot-v1' ? 'pilot-search' : 'reference-search';
+    scope.mode === 'hosted-public-catalogue-v1'
+      ? 'hosted-search:' + scope.tenantId
+      : scope.mode === 'synthetic-public-pilot-v1'
+        ? 'pilot-search'
+        : 'reference-search';
   const key = `realtor:${namespace}:v1:${scope.tenantSlug}:${encodeURIComponent(scope.apiOrigin)}`;
   let queues = storageQueues.get(storage);
   if (!queues) {

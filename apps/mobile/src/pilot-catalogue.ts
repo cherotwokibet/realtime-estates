@@ -1,3 +1,8 @@
+import type { MobileCustomerSession } from './customer-session.ts';
+import {
+  readHostedMobileCatalogueConfig,
+  type HostedMobileCatalogueConfig,
+} from './hosted-catalogue.ts';
 import {
   RealtorApiClient,
   type PublicPropertyV2,
@@ -12,6 +17,8 @@ export interface MobilePilotConfig {
   readonly allowLoopbackHttp: true;
   readonly customerMode?: 'synthetic-mobile-customer-v1';
 }
+export type MobilePublicCatalogueConfig = MobilePilotConfig | HostedMobileCatalogueConfig;
+
 /** Explicit guest pilot; no Firebase, staff token or production fallback. */
 export function readMobilePilotConfig(
   input: unknown,
@@ -61,14 +68,25 @@ export function readMobilePilotConfig(
   });
 }
 export async function loadMobilePilotCatalogue(
-  config: MobilePilotConfig,
+  config: MobilePublicCatalogueConfig,
   search: PublicSearchInput = {},
   signal?: AbortSignal,
   transport: typeof fetch = fetch,
 ) {
+  if (config.mode === 'hosted-public-catalogue-v1') readHostedMobileCatalogueConfig(config);
+  else
+    readMobilePilotConfig(
+      {
+        mode: config.mode,
+        apiOrigin: config.apiOrigin,
+        allowLoopbackHttp: config.allowLoopbackHttp,
+      },
+      config.tenantSlug,
+      true,
+    );
   const api = new RealtorApiClient({
     baseUrl: config.apiOrigin,
-    allowLoopbackHttp: true,
+    allowLoopbackHttp: config.allowLoopbackHttp,
     privacyNoticeVersion: 'synthetic-staff-notice-v1',
     fetch: transport,
   });
@@ -77,7 +95,7 @@ export async function loadMobilePilotCatalogue(
 
 /** A fresh anonymous ID-only lookup; never join a private saved row to cached stock. */
 export async function readMobilePilotProperty(
-  config: MobilePilotConfig,
+  config: MobilePublicCatalogueConfig,
   id: string,
   signal: AbortSignal,
   transport: typeof fetch = fetch,
@@ -100,7 +118,7 @@ export async function readMobilePilotProperty(
   }
 }
 export function mobilePilotPhotoUrl(
-  config: MobilePilotConfig,
+  config: MobilePublicCatalogueConfig,
   property: PublicPropertyV2,
   index: number,
 ): string | null {
@@ -123,4 +141,26 @@ export function mobilePilotPhotoUrl(
     match[2] +
     '.webp'
   );
+}
+
+/** Account-scoped navigation may read public data anonymously, but cannot return a late old-account result. */
+export async function readMobileSavedProperty(
+  config: MobilePublicCatalogueConfig,
+  session: MobileCustomerSession,
+  id: string,
+  signal: AbortSignal,
+  transport: typeof fetch = fetch,
+): Promise<{ status: 'found'; property: PublicPropertyV2 } | { status: 'unavailable' | 'error' }> {
+  const account = session.snapshot(),
+    revision = session.revision();
+  if (account.status !== 'ready' || account.phase !== 'idle' || signal.aborted)
+    return { status: 'error' };
+  const result = await readMobilePilotProperty(config, id, signal, transport);
+  const current = session.snapshot();
+  return signal.aborted ||
+    session.revision() !== revision ||
+    current.status !== 'ready' ||
+    current.phase !== 'idle'
+    ? { status: 'error' }
+    : result;
 }

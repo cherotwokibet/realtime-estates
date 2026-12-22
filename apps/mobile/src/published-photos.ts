@@ -1,3 +1,7 @@
+import {
+  readHostedMobileCatalogueConfig,
+  type HostedMobileCatalogueConfig,
+} from './hosted-catalogue.ts';
 import { RealtorApiClient, type PublicPhoto } from '@realtor/api-client';
 import type { MobileReferenceConfig } from './reference-catalogue.ts';
 import { readMobilePilotConfig, type MobilePilotConfig } from './pilot-catalogue.ts';
@@ -5,7 +9,8 @@ import { mobileWebpDataUri } from './image-data-uri.ts';
 export type MobilePhotoResult =
   | Readonly<{ status: 'off' | 'empty' | 'unavailable' }>
   | Readonly<{ status: 'ready'; uri: string; alt: string; index: number; count: number }>;
-export type MobilePhotoConfig = MobileReferenceConfig | MobilePilotConfig;
+export type MobilePhotoConfig =
+  MobileReferenceConfig | MobilePilotConfig | HostedMobileCatalogueConfig;
 const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}',
   id = new RegExp('^' + uuid + '$'),
   key = new RegExp('^synthetic/(' + uuid + ')/(' + uuid + ')/(' + uuid + ')[.]webp$');
@@ -28,7 +33,8 @@ export async function loadMobilePhoto(
 ): Promise<MobilePhotoResult> {
   if (
     config.mode !== 'synthetic-reference-public-v1' &&
-    config.mode !== 'synthetic-public-pilot-v1'
+    config.mode !== 'synthetic-public-pilot-v1' &&
+    config.mode !== 'hosted-public-catalogue-v1'
   )
     return Object.freeze({ status: 'off' });
   if (config.mode === 'synthetic-reference-public-v1' && config.photoMode === undefined)
@@ -43,6 +49,8 @@ export async function loadMobilePhoto(
     if (signal.aborted) throw Error();
     if (config.mode === 'synthetic-reference-public-v1') {
       if (config.photoMode !== 'synthetic-native-v1') throw Error();
+    } else if (config.mode === 'hosted-public-catalogue-v1') {
+      readHostedMobileCatalogueConfig(config);
     } else {
       // The connected pilot already loads photos, but must use the same bounded
       // anonymous byte reader. Preserve its development-only loopback boundary.
@@ -91,6 +99,8 @@ export async function loadMobilePhoto(
       const k = own(p, 'key'),
         a = own(p, 'alt');
       const match = typeof k === 'string' ? key.exec(k) : null;
+      if (config.mode === 'hosted-public-catalogue-v1' && match?.[1] !== config.tenantId)
+        throw Error();
       if (!match || typeof a !== 'string' || a.length > 1000 || seen.has(k)) throw Error();
       seen.add(k);
       if (i === index) {

@@ -5,6 +5,8 @@ export interface NativeFirebaseConfig {
   /** Reviewed public Firebase-authorized customer gateway, never a private Cloud Run IAM URL. */
   readonly apiOrigin: string;
   readonly propertyLinkOrigin?: string;
+  /** Explicit reviewed anonymous v2 catalogue/photo API, separate from customer authority. */
+  readonly publicCatalogueOrigin?: string;
   readonly firebase: Readonly<{
     apiKey: string;
     projectId: string;
@@ -37,6 +39,7 @@ export function readNativeFirebaseConfig(value: unknown): NativeFirebaseConfig |
       'apiOrigin',
       'firebase',
       ...(value && Object.hasOwn(value, 'propertyLinkOrigin') ? ['propertyLinkOrigin'] : []),
+      ...(value && Object.hasOwn(value, 'publicCatalogueOrigin') ? ['publicCatalogueOrigin'] : []),
     ]);
     if (Object.hasOwn(c, 'propertyLinkOrigin') && typeof c.propertyLinkOrigin !== 'string')
       return fail();
@@ -44,6 +47,11 @@ export function readNativeFirebaseConfig(value: unknown): NativeFirebaseConfig |
       typeof c.propertyLinkOrigin === 'string'
         ? propertyLinkOrigin(c.propertyLinkOrigin).origin
         : undefined;
+    const publicCatalogueOrigin = Object.hasOwn(c, 'publicCatalogueOrigin')
+      ? typeof c.publicCatalogueOrigin === 'string'
+        ? propertyLinkOrigin(c.publicCatalogueOrigin).origin
+        : fail()
+      : undefined;
     const f = record(c.firebase, ['apiKey', 'projectId', 'authDomain', 'appId']);
     if (
       c.mode !== 'firebase-native-customer-v1' ||
@@ -78,6 +86,7 @@ export function readNativeFirebaseConfig(value: unknown): NativeFirebaseConfig |
       tenantId: c.tenantId,
       apiOrigin: c.apiOrigin,
       ...(links ? { propertyLinkOrigin: links } : {}),
+      ...(publicCatalogueOrigin ? { publicCatalogueOrigin } : {}),
       firebase: Object.freeze({
         apiKey: f.apiKey,
         projectId: f.projectId,

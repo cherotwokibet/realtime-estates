@@ -25,6 +25,10 @@ import { createCloudRunInvocationTransport } from '../../api/dist/cloud-run-invo
 import { PostgresTransactionDatabase } from '../../api/dist/database.js';
 import { createFirebaseMobileSignIn } from '../dist/tests/src/firebase-customer-sign-in.js';
 import { createNativeSavedProperties } from '../dist/tests/src/native-saved-properties.js';
+import { createApiService } from '../../api/dist/service.js';
+import { createDevelopmentServer } from '../../api/dist/http.js';
+import { resolveHostedMobileCatalogue } from '../dist/tests/src/hosted-catalogue.js';
+import { readMobileSavedProperty } from '../dist/tests/src/pilot-catalogue.js';
 
 const id = (n) => '00000000-0000-4000-8000-' + String(n).padStart(12, '0');
 const CUSTOMER = id(13),
@@ -42,6 +46,7 @@ const nativeConfig = {
   mode: 'firebase-native-customer-v1',
   tenantId: T,
   apiOrigin: gatewayOrigin,
+  publicCatalogueOrigin: 'https://public-catalogue.synthetic.invalid',
   firebase: {
     projectId: api.projectId,
     authDomain: api.projectId + '.firebaseapp.com',
@@ -54,7 +59,8 @@ process.env.NODE_ENV = 'production';
 
 test('native customer protocol reaches the maintained HTTP envelope, hosted API and isolated SQL', async (t) => {
   const db = await fixture();
-  let server, privateServer, client, saved;
+  let server, privateServer, publicServer, client, saved;
+  let publicReads = 0;
   let operation = 9000,
     seed = 5000,
     generation = 8000;
@@ -293,6 +299,18 @@ test('native customer protocol reaches the maintained HTTP envelope, hosted API 
     server = createHostedApiServer(gatewayOrigin, gateway);
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
+    publicServer = createDevelopmentServer(
+      createApiService({
+        tenantId: T,
+        database,
+        privacyNoticeVersion: api.privacyNoticeVersion,
+        verifyAuthorization: async () => {
+          throw Error('Anonymous catalogue must never request a private identity.');
+        },
+      }),
+    );
+    publicServer.listen(0, '127.0.0.1');
+    await once(publicServer, 'listening');
     client = createFirebaseMobileSignIn(nativeConfig, {
       fetch: transport,
       uuid: () => id(++generation),
@@ -341,6 +359,59 @@ test('native customer protocol reaches the maintained HTTP envelope, hosted API 
         assert.equal(saved.snapshot().page.items[0].listingId, LISTING);
         assert.equal(saved.snapshot().page.items[0].available, true);
         assert.ok(saved.propertyUrl(LISTING).endsWith('/properties/' + LISTING));
+      },
+    );
+    await t.test(
+      'hosted saved navigation anonymously reopens the exact current SQL publication through a separate HTTP envelope',
+      async () => {
+        const catalogue = resolveHostedMobileCatalogue(nativeConfig, 'realtime-estates');
+        const selected = saved.availablePropertyId(LISTING);
+        assert.equal(selected, LISTING);
+        const beforePrivate = attempts.length;
+        const opened = await readMobileSavedProperty(
+          catalogue,
+          client.session,
+          selected,
+          new AbortController().signal,
+          async (url, options) => {
+            const target = new URL(url);
+            assert.equal(target.origin, nativeConfig.publicCatalogueOrigin);
+            assert.deepEqual(Object.fromEntries(target.searchParams), {
+              id: LISTING,
+              limit: '1',
+              offset: '0',
+            });
+            assert.equal(options.credentials, 'omit');
+            assert.equal(options.redirect, 'error');
+            const headers = new Headers(options.headers);
+            for (const key of [
+              'authorization',
+              'cookie',
+              'x-tenant-id',
+              'x-actor-id',
+              'x-serverless-authorization',
+            ])
+              assert(!headers.has(key));
+            publicReads++;
+            const actual = await fetch(
+              'http://127.0.0.1:' + publicServer.address().port + target.pathname + target.search,
+              options,
+            );
+            const result = new Response(actual.body, {
+              status: actual.status,
+              headers: actual.headers,
+            });
+            // Declared-HTTPS mapping for owned plain loopback HTTP only; no TLS/provider claim.
+            Object.defineProperty(result, 'url', { value: url });
+            return result;
+          },
+        );
+        assert.equal(opened.status, 'found');
+        assert.equal(opened.property.id, LISTING);
+        assert.equal(opened.property.title, 'Synthetic Langata apartment');
+        assert.equal(opened.property.amountMinor, 2000000);
+        assert.equal(attempts.length, beforePrivate);
+        assert.equal(publicReads, 1);
       },
     );
     await t.test(
@@ -558,6 +629,8 @@ test('native customer protocol reaches the maintained HTTP envelope, hosted API 
         gateway: 'customer-only',
         privateInvocation: 'injected-service-credential',
         wireRequests: wireCalls.length,
+        anonymousPublicHttpReads: publicReads,
+        hostedCatalogueUiVerified: false,
         injectedProviderChecks: providerChecked,
         realTlsVerified: false,
         realFirebaseVerified: false,
@@ -567,7 +640,7 @@ test('native customer protocol reaches the maintained HTTP envelope, hosted API 
   } finally {
     saved?.dispose();
     client?.dispose();
-    for (const listener of [server, privateServer]) {
+    for (const listener of [server, privateServer, publicServer]) {
       if (!listener) continue;
       listener.closeAllConnections();
       await new Promise((resolve) => listener.close(resolve));

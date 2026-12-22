@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { fetch as expoFetch } from 'expo/fetch';
 import { type PublicPropertyV2, type PublicSearchInput } from '@realtor/api-client';
 import { formatKes, kesFromMinor } from '@realtor/domain';
-import { getDemoTheme } from '@realtor/demo';
+import { resolveMobileCompany } from './deployment-company';
 import { KeyboardForm } from './KeyboardForm';
 import { CatalogueButton } from './ReferenceCatalogueButton';
 import { createReferenceCatalogueStyles } from './reference-theme';
@@ -12,8 +12,9 @@ import { SyntheticPropertyEnquiry } from './SyntheticPropertyEnquiry';
 import PublishedPhotoGallery from './PublishedPhotoGallery';
 import {
   loadMobilePilotCatalogue,
-  readMobilePilotProperty,
+  readMobileSavedProperty,
   type MobilePilotConfig,
+  type MobilePublicCatalogueConfig,
 } from './pilot-catalogue';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { MobileCustomerSession } from './customer-session';
@@ -33,7 +34,7 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
   return config.customerMode ? (
     <PilotCustomerAccount key={scope} config={config}>
       {(session, controls) => (
-        <PilotCatalogueScreen
+        <PublicCatalogueScreen
           config={config}
           customerSession={session}
           customerControls={controls}
@@ -41,21 +42,29 @@ export function MobilePilotCatalogue({ config }: { config: MobilePilotConfig }) 
       )}
     </PilotCustomerAccount>
   ) : (
-    <PilotCatalogueScreen key={scope} config={config} />
+    <PublicCatalogueScreen key={scope} config={config} />
   );
 }
-function PilotCatalogueScreen({
+export function PublicCatalogueScreen({
   config,
   customerSession,
   customerControls,
 }: {
-  config: MobilePilotConfig;
+  config: MobilePublicCatalogueConfig;
   customerSession?: MobileCustomerSession;
   customerControls?: PilotAccountControls;
 }) {
   const s = useMemo(
-    () => StyleSheet.create(createReferenceCatalogueStyles(getDemoTheme(config.tenantSlug))),
-    [config.tenantSlug],
+    () =>
+      StyleSheet.create(
+        createReferenceCatalogueStyles(
+          resolveMobileCompany(
+            config.tenantSlug,
+            config.mode === 'hosted-public-catalogue-v1' ? config.companyBrand : undefined,
+          ).theme,
+        ),
+      ),
+    [config],
   );
   const [items, setItems] = useState<readonly PublicPropertyV2[]>([]);
   const [selected, setSelected] = useState<PublicPropertyV2 | null>(null);
@@ -100,8 +109,9 @@ function PilotCatalogueScreen({
     detailRead.current = controller;
     setSelected(null);
     setDetailPhase('loading');
-    const result = await readMobilePilotProperty(
+    const result = await readMobileSavedProperty(
       config,
+      customerSession,
       id,
       controller.signal,
       expoFetch as unknown as typeof fetch,
@@ -268,8 +278,9 @@ function PilotCatalogueScreen({
             Published homes
           </Text>
           <Text style={s.notice}>
-            Synthetic pilot. Listings and enquiries share the web and staff preview. No real stock,
-            contact delivery or booking.
+            {config.mode === 'hosted-public-catalogue-v1'
+              ? 'Published homes. Sign in to manage your saved properties.'
+              : 'Synthetic pilot. Listings and enquiries share the web and staff preview. No real stock, contact delivery or booking.'}
           </Text>
           {customerControls?.({
             openProperty: (id) => void openSavedProperty(id),
@@ -347,12 +358,14 @@ function PilotCatalogueScreen({
               {customerSession && (
                 <FavouriteDetail session={customerSession} listingId={selected.id} styles={s} />
               )}
-              <SyntheticPropertyEnquiry
-                config={config}
-                selected={{ property: selected }}
-                styles={s}
-                onLockChange={setEnquiryLocked}
-              />
+              {config.mode === 'synthetic-public-pilot-v1' && (
+                <SyntheticPropertyEnquiry
+                  config={config}
+                  selected={{ property: selected }}
+                  styles={s}
+                  onLockChange={setEnquiryLocked}
+                />
+              )}
             </>
           ) : (
             <>
@@ -390,8 +403,7 @@ function PilotCatalogueScreen({
               )}
               {phase === 'unavailable' && (
                 <Text accessibilityRole="alert" style={s.error}>
-                  Homes could not be loaded. Check the search values and preview connection, then
-                  retry.
+                  Homes could not be loaded. Check the search values and connection, then retry.
                 </Text>
               )}
               {(phase === 'unavailable' || phase === 'idle') &&

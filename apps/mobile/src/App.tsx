@@ -314,7 +314,14 @@ function AppContent() {
   }
   if (pilotConfig) return <MobilePilotCatalogue config={pilotConfig} />;
   if (firebaseConfig)
-    return <FirebaseCustomerAccount key={JSON.stringify(firebaseConfig)} config={firebaseConfig} />;
+    return (
+      <FirebaseCustomerAccount
+        key={JSON.stringify(firebaseConfig)}
+        config={firebaseConfig}
+        tenantSlug={tenantSlug}
+        companyBrand={company.brandConfig ?? undefined}
+      />
+    );
   if (referenceConfig.mode === 'error')
     return (
       <SafeAreaView>
