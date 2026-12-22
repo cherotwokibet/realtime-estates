@@ -1,3 +1,9 @@
+## Separate public workload transport — sourcebb9552e0
+
+The backend candidate now also exports a separate server-only public-search invocation transport. It admits only an anonymous GET to the fixed private audience's exact /v2/properties/search path, validates supported query shapes before acquiring service authority, and accepts only the public Accept header. The existing private transport still requires a Firebase user bearer and customer/staff paths; public calls cannot reach them. Shared workload acquisition/deadline/cancellation/redirect/no-retry handling remains in one internal implementation.
+
+Actual API types and18 targeted cases passed, preserving all14 existing cases and adding4 bounded public-mode cases. A composed synthetic workload request actually crosses the listening private HTTP envelope into the restricted fixed-company SQL projection, with no user Authorization and zero Firebase verifier calls. Other tests refuse public user credentials, writes, foreign origins/routes and duplicate/authority query values before token acquisition. All Google credentials remain injected and loopback HTTP is not TLS/IAM proof. The first transport typecheck failed because Headers.keys is absent from existing DOM declarations; supported forEach enumeration fixed it without changing declarations or the exact allowlist. Original failure retained. This branch remains unmerged and has no whole-source CI claim; a narrow public/Next gateway and photos are still implementation work.
+
 # Default-off private hosted public search
 
 22 December 2026 EAT. Boniface with Codex. Separate source branch hosted-public580, source8c4f713f838377edd7edff9b8c9faf77a8e03d80, in owned sparse realtor-hosted-public-preview worktree. Primary mobile-hosted579 remains on its exact runtime source while its CI runs; this backend candidate is not merged or deployed.

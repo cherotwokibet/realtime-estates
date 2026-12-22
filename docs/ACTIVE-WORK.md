@@ -1,3 +1,9 @@
+## Active580 backend candidate;579 regression running — 22 December 2026
+
+Primary `mobile-hosted579` retains exact runtime9d656026 and all notes/evidence. Foundation50943781315 and synthetic customer Android50943787011 are running; do not redispatch or claim a pass. Separate owned sparse `realtor-hosted-public-preview`/`hosted-public580` is clean/pushed atbb9552e0: default-off private API public search plus a disjoint server-only workload transport.18 targeted API/HTTP/restrictedSQL tests and types passed; whole-source580CI, primary merge, public/Next gateway and photos remain open. See hosted-public-search580.md and hosted580-* canonical evidence. No new hosted UI/provider/IAM/TLS claim.
+
+Next retain579 actual terminal results and publish bounded source progress preserving at least1257 browsernotes/manual27, verified578 APKs,60/97/62%,all14open gates. Then merge580 and complete public gateway/photo wiring. Billingdisabled/KES10,000total/vendoroldlive preserved. Entries below are historical.
+
 ## Current work: hosted mobile composition579 — 22 December 2026
 
 Primary continuation branch is `mobile-hosted579`, from verified checkpoint578 metadata `fd03ffdb`. Previous five578 workflows all succeeded; none needs redispatch. Private dashboard479/sourcefbe4eda, current verified578 APKs,60/97 tasks (62%), all14 launch gates open. Browser1257notes/manual27 preserved. Older entries below are historical.
