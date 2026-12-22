@@ -83,6 +83,14 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  hostedComposition579: {
+    path: 'docs/evidence/hosted579-local.json',
+    counts: null,
+    commit: '9d6560269cdfc66a88a27e2a2b7418c36a70d8cc',
+    observedDate: '2026-12-22',
+    environment:
+      'Explicit optional hosted native client composition:29 focused checks including7new,22 account/saved lifecycle checks and11 controlled HTTP/SQL test records(parent plus10scenarios),33 private gateway requests/one actual anonymous public HTTP read/61 injected provider checks passed. Maintained current catalogue/account/saved navigation shares the verified session; public transport contains no private identity, stale old-account replies are refused and hosted public preferences separate company UUID/slug/origin. Both brands and third validated manifest pass configuration checks. Restricted PGlite and plain loopback HTTP with declared-HTTPS mapping; Firebase/workload authority injected. No actual TLS/provider/managed SQL/React/native-hosted UI or new APK pass. Production public routing remains implementation work;09-1 and release gates stay open. Exact-source CI and current synthetic Android regression are separately pending.',
+  },
   completeMobile577: {
     path: 'docs/evidence/2026-12-22-search577.json',
     counts: null,
@@ -2240,6 +2248,7 @@ const reviewed = [
     4,
     'partial',
     [
+      'hostedComposition579',
       'privateOwnedWebBootstrap565',
       'privateOwnedFloorPlanTransport564',
       'privateOwnedFloorPlanOwner563',
@@ -2390,6 +2399,7 @@ const reviewed = [
     10,
     'partial',
     [
+      'hostedComposition579',
       'searchControls577',
       'completeMobile577',
       'ownedAccountRealtime578',
@@ -2626,6 +2636,7 @@ const reviewed = [
     28,
     'partial',
     [
+      'hostedComposition579',
       'completeMobile577',
       'ownedAccountRealtime578',
       'ownedAccountSample578',
