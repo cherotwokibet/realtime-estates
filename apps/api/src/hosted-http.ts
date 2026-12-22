@@ -1,5 +1,5 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { isHostedApiPath } from './hosted-api.js';
+import { isHostedApiPath, type HostedApiConfig } from './hosted-api.js';
 class EnvelopeError extends Error {
   constructor(readonly status: number) {
     super('Invalid staging request.');
@@ -9,7 +9,19 @@ class EnvelopeError extends Error {
 export function createHostedApiServer(
   origin: string,
   handler: (request: Request) => Promise<Response>,
+  options: Readonly<{ publicSearchMode?: HostedApiConfig['publicSearchMode'] }> = {},
 ) {
+  if (!options || Object.getPrototypeOf(options) !== Object.prototype)
+    throw Error('Invalid hosted HTTP route configuration.');
+  const keys = Reflect.ownKeys(options),
+    selected = Object.getOwnPropertyDescriptor(options, 'publicSearchMode');
+  if (
+    keys.some((k) => k !== 'publicSearchMode') ||
+    (selected && (!selected.enumerable || !Object.hasOwn(selected, 'value'))) ||
+    ![undefined, 'hosted-public-search-v1'].includes(selected?.value)
+  )
+    throw Error('Invalid hosted HTTP route configuration.');
+  const publicSearchMode: HostedApiConfig['publicSearchMode'] = selected?.value;
   const configured = new URL(origin);
   if (configured.protocol !== 'https:' || configured.origin !== origin)
     throw Error('HTTPS staging origin required.');
@@ -42,9 +54,14 @@ export function createHostedApiServer(
         throw new EnvelopeError(400);
       const method = incoming.method ?? 'GET';
       const health = raw === '/healthz';
-      if (!health && !isHostedApiPath(url.pathname)) throw new EnvelopeError(404);
+      if (!health && !isHostedApiPath(url.pathname, publicSearchMode)) throw new EnvelopeError(404);
       if (!['GET', 'POST'].includes(method) || (health && method !== 'GET'))
         throw new EnvelopeError(405);
+      if (
+        url.pathname === '/v2/properties/search' &&
+        (method !== 'GET' || incoming.headers.authorization !== undefined)
+      )
+        throw new EnvelopeError(method !== 'GET' ? 405 : 400);
       for (const name of Object.keys(incoming.headers))
         if (
           name.startsWith('if-') ||

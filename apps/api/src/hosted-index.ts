@@ -9,6 +9,7 @@ async function main() {
   const server = createHostedApiServer(
     settings.config.applicationOrigin,
     createHostedApiHandler(settings.config, database),
+    { publicSearchMode: settings.config.publicSearchMode },
   );
   try {
     await new Promise<void>((resolve, reject) => {

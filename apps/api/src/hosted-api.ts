@@ -12,6 +12,8 @@ export interface HostedApiConfig {
   readonly applicationOrigin: string;
   readonly privacyNoticeVersion: string;
   readonly authTenantId?: string;
+  /** Default-off anonymous current public search inside the existing IAM-private service. */
+  readonly publicSearchMode?: 'hosted-public-search-v1';
 }
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 export function validateHostedApiConfig(value: unknown): HostedApiConfig {
@@ -29,12 +31,14 @@ export function validateHostedApiConfig(value: unknown): HostedApiConfig {
           'applicationOrigin',
           'privacyNoticeVersion',
           'authTenantId',
+          'publicSearchMode',
         ].includes(k),
     ) ||
     ['policy', 'projectId', 'tenantId', 'applicationOrigin', 'privacyNoticeVersion'].some(
       (k) => !keys.includes(k),
     ) ||
     v.policy !== 'realtor-staging-api-v1' ||
+    (v.publicSearchMode !== undefined && v.publicSearchMode !== 'hosted-public-search-v1') ||
     typeof v.projectId !== 'string' ||
     !/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(v.projectId) ||
     typeof v.tenantId !== 'string' ||
@@ -112,8 +116,15 @@ const customer = new RegExp(
   '^/v2/customer/(?:account|favourites(?:/' + U + ')?|favourite-operations/' + U + ')$',
 );
 const staff = new RegExp('^/v2/staff/(?:session|branches(?:/(?:operations/)?' + U + ')?)$');
-export function isHostedApiPath(path: string) {
-  return customer.test(path) || staff.test(path);
+export function isHostedApiPath(
+  path: string,
+  publicSearchMode?: HostedApiConfig['publicSearchMode'],
+) {
+  return (
+    customer.test(path) ||
+    staff.test(path) ||
+    (publicSearchMode === 'hosted-public-search-v1' && path === '/v2/properties/search')
+  );
 }
 const reply = (status: number, code: string) =>
   Response.json(
@@ -171,9 +182,11 @@ export function createHostedApiHandler(
       'x-assigned-agent-id',
     ])
       if (request.headers.has(h)) return reply(400, 'IDENTITY_REFUSED');
-    if (!isHostedApiPath(url.pathname)) return reply(404, 'NOT_FOUND');
+    if (!isHostedApiPath(url.pathname, config.publicSearchMode)) return reply(404, 'NOT_FOUND');
     if (!['GET', 'POST'].includes(request.method)) return reply(405, 'METHOD_NOT_ALLOWED');
     if (request.signal.aborted) return reply(408, 'REQUEST_CANCELLED');
+    if (url.pathname === '/v2/properties/search' && request.headers.has('authorization'))
+      return reply(400, 'IDENTITY_REFUSED');
     // Whitelist before invoking the shared service: no synthetic extension or unrelated route is exposed.
     return url.pathname.startsWith('/v2/customer/')
       ? customerHandler(request)
