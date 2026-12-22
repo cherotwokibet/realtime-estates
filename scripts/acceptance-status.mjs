@@ -83,6 +83,30 @@ for (const commit of Object.values(commits))
     stdio: 'pipe',
   });
 const definitions = {
+  completeMobile577: {
+    path: 'docs/evidence/2026-12-22-search577.json',
+    counts: null,
+    commit: 'a76859b86799e9f24b8759ac8b2ff580cf5ebcd3',
+    observedDate: '2026-12-22',
+    environment:
+      'Both configured companies pass the current complete native catalogue journey in the same installed Expo Go on owned Android36/x86_64:48 groups,49 PNGs,eight independently correlated public WebPs and eight actual process transitions. Complete strict price/studio/bathroom/sort fields restore and clear; signed A/B saved-row isolation, fresh anonymous saved ID/detail and photo HTTP bytes, account HOME/resume hiding, actual signed expiry, explicit viewing-request original recovery and signed publication pause/refusals pass. All eight integrated-main application regression jobs50934325019 passed with byte-identical app/config/lock files. Saved-detail capture is at title/price; no saved-detail onscreen photo decoding claim. Four separate gallery frames require actual Image onLoad. No uncertain-write app-kill, physical/iOS/offline/production/hosted provider/operator or full release-case acceptance.',
+  },
+  ownedAccountRealtime578: {
+    path: 'docs/evidence/2026-12-22-account578-realtime-estates.json',
+    counts: null,
+    commit: '6bf4f2151c5b07ecd9e45e8d3aba86a95e87d763',
+    observedDate: '2026-12-22',
+    environment:
+      'Exact Realtime owned account-enabled debug APK built, package/signature/ABI/hash inspected and installed on owned Android36/x86_64. Original artifact and24 PNGs verify23 native groups and four full process transitions: complete public search persistence/clear, real four-photo gallery, signed A/B favourites/detail/lifecycle/actual expiry and viewing-request lost-reply/pause recovery. Strict independent ZIP/run/source/config checks and all eight byte-identical integrated-main regression jobs passed. Requires Metro and synthetic loopback API; separate packages do not establish same-installed-app company isolation. Saved-detail onscreen photo decode, physical/iOS/offline/production/provider/operator acceptance remain unverified.',
+  },
+  ownedAccountSample578: {
+    path: 'docs/evidence/2026-12-22-account578-sample-homes.json',
+    counts: null,
+    commit: '6bf4f2151c5b07ecd9e45e8d3aba86a95e87d763',
+    observedDate: '2026-12-22',
+    environment:
+      'Exact Sample Homes owned account-enabled debug APK built, package/signature/ABI/hash inspected and installed on owned Android36/x86_64. Original artifact and24 PNGs verify23 native groups and four full process transitions: complete public search persistence/clear, real four-photo gallery, signed A/B favourites/detail/lifecycle/actual expiry and viewing-request lost-reply/pause recovery. Strict independent ZIP/run/source/config checks and all eight byte-identical integrated-main regression jobs passed. Requires Metro and synthetic loopback API; separate packages do not establish same-installed-app company isolation. Saved-detail onscreen photo decode, physical/iOS/offline/production/provider/operator acceptance remain unverified.',
+  },
   searchControls577: {
     path: 'docs/evidence/search577-local.json',
     counts: null,
@@ -2367,6 +2391,9 @@ const reviewed = [
     'partial',
     [
       'searchControls577',
+      'completeMobile577',
+      'ownedAccountRealtime578',
+      'ownedAccountSample578',
       'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
@@ -2430,6 +2457,9 @@ const reviewed = [
     'partial',
     [
       'searchControls577',
+      'completeMobile577',
+      'ownedAccountRealtime578',
+      'ownedAccountSample578',
       'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
@@ -2563,6 +2593,9 @@ const reviewed = [
     26,
     'partial',
     [
+      'completeMobile577',
+      'ownedAccountRealtime578',
+      'ownedAccountSample578',
       'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
@@ -2593,6 +2626,9 @@ const reviewed = [
     28,
     'partial',
     [
+      'completeMobile577',
+      'ownedAccountRealtime578',
+      'ownedAccountSample578',
       'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
@@ -2615,6 +2651,9 @@ const reviewed = [
     29,
     'partial',
     [
+      'completeMobile577',
+      'ownedAccountRealtime578',
+      'ownedAccountSample578',
       'customerPilot575',
       'ownedGallery574',
       'nativeFilters573',
@@ -2853,7 +2892,7 @@ for (const fix of fixes) {
 }
 const data = {
   schemaVersion: 1,
-  updatedAt: '2026-12-21',
+  updatedAt: '2026-12-22',
   owner: 'Boniface + Codex',
   purpose: 'Execution traceability, not product or release acceptance',
   originalReport: {
