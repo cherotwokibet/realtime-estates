@@ -66,6 +66,10 @@ with zipfile.ZipFile(archive) as z:
         assert final['lastSearch']['min'] == final['lastSearch']['max'] == '20000.01' and final['lastSearch']['beds'] == '0'
         assert final['enquiry']['listingId'] not in final['lastSearchResultIds']
         assert final['enquiry']['id'] in z.read(prefix+company+'-received.xml').decode()
+        received_xml = z.read(prefix+company+'-received.xml').decode()
+        assert 'Your viewing request was received.' in received_xml
+        uncertain_xml = z.read(prefix+company+'-uncertain.xml').decode()
+        assert 'Request a viewing' in uncertain_xml and 'The result is unconfirmed.' in uncertain_xml
         assert c['customerUiVerified'] is True
         assert c['savedDetailNavigationVerified'] is True and c['activeAccountLifecycleVerified'] is True
         detail = json.loads(z.read(prefix+company+'-account-saved-detail.json'))
